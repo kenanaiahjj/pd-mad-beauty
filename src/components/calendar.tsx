@@ -1,0 +1,278 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, CircleHelp, Plus } from "lucide-react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { toast } from "sonner";
+import { PX, useCalendarDrag, type Target } from "@/components/calendar-drag";
+import { NeedsMoving } from "@/components/needs-moving";
+import { FEE, STATUS } from "@/components/booking-status";
+import { usePanels } from "@/components/panels";
+import { SelectField } from "@/components/select-field";
+import { Button } from "@/components/ui/button";
+import { act } from "@/lib/demo/act";
+import { awayWhy, dropProblem, getBooking, getCustomer, getLounge, getService, getStaff, hasLeft, hoursOn, isFree, linesAfter, moveVisit, shiftOn, staffFor } from "@/lib/demo/rules";
+import { useDemo } from "@/lib/demo/store";
+import { addDays, clock, dateLabel, minuteOf, toMs } from "@/lib/demo/time";
+import type { Booking } from "@/lib/demo/types";
+import { cn } from "@/lib/utils";
+
+/** Visits where two or more staff work at the same time: V1, V2 and so on. */
+function linked(bookings: Booking[]) {
+  const ids = bookings
+    .filter((b) => b.lines.some((x, i) => b.lines.some((y, j) => i !== j && x.staffId !== y.staffId && x.start < y.start + y.minutes && y.start < x.start + x.minutes)))
+    .map((b) => b.id);
+  return new Map(ids.map((id, i) => [id, `V${i + 1}`]));
+}
+
+type Plan = Target & { bookingId: string; lineId: string; day: string };
+
+const LOUNGE_KEY = "mad-beauty-calendar-lounge";
+/** The lounge this device last looked at, so a front desk doesn't pick it every time. */
+function lastLounge(ids: string[]) {
+  try {
+    const id = localStorage.getItem(LOUNGE_KEY) ?? "";
+    return ids.includes(id) ? id : "";
+  } catch {
+    return "";
+  }
+}
+
+const canMove = (b: Booking) => b.status === "confirmed" || b.status === "pending_review";
+
+function annotation(b: Booking) {
+  const channel = { app: "App", walk_in: "Walk-in", phone: "Phone", messenger: "Messenger", staff: "Staff" }[b.via];
+  return `${channel} · ${b.feeStatus === "due" ? "Fee due" : FEE[b.feeStatus]}`;
+}
+
+function look(b: Booking) {
+  if (b.status === "pending_fee" || b.status === "pending_review") return "border-dashed border-warn-foreground/60 bg-warn";
+  if (b.status === "completed") return "bg-secondary text-muted-foreground";
+  if (b.status === "no_show") return "bg-bad text-bad-foreground";
+  return "border-primary/20 bg-accent";
+}
+
+export function Calendar() {
+  const { state: s, now } = useDemo();
+  const [day, setDay] = useState(s.day);
+  const [lounge, setLounge] = useState(() => lastLounge(s.lounges.map((l) => l.id)));
+  const [person, setPerson] = useState("");
+  const { show, busy } = usePanels();
+  const [hover, setHover] = useState<Target | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [help, setHelp] = useState(false);
+
+  const shown = s.bookings.filter((b) => b.day === day && b.status !== "cancelled");
+  const marks = linked(shown);
+  // Someone who left keeps a column on days they still have visits
+  const staff = s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!person || x.id === person) && (!hasLeft(x, day) || shown.some((b) => b.lines.some((l) => l.staffId === x.id))));
+  // The longest day of the week, so the grid keeps its height as days change. A visit outside new hours still shows.
+  const opening = s.lounges.flatMap((l) => [l, ...Object.values(l.otherHours)]);
+  const shifts = s.staff.flatMap((x) => [x, ...Object.values(x.otherShifts)]);
+  const lines = shown.flatMap((b) => b.lines);
+  const from = Math.min(...opening.map((h) => h.opens), ...shifts.map((x) => x.starts), ...lines.map((l) => Math.floor(l.start / 60) * 60));
+  const to = Math.max(...opening.map((h) => h.closes), ...shifts.map((x) => x.ends), ...lines.map((l) => l.start + l.minutes));
+  const marksAt = Array.from({ length: Math.ceil((to - from) / 60) + 1 }, (_, i) => from + i * 60).filter((m) => m <= to);
+  const height = (to - from) * PX;
+  const minute = minuteOf(now);
+
+  const { scroller, ghost, press, drag, held, target } = useCalendarDrag({
+    from, day, setDay,
+    onDrop({ bookingId, lineId }, { staffId, start }) {
+      const b = getBooking(s, bookingId);
+      const line = b.lines.find((l) => l.id === lineId)!;
+      const sameTime = b.day === day && line.start === start;
+      if (sameTime && line.staffId === staffId) return;
+      const problem = dropProblem(s, now, bookingId, lineId, day, start, staffId);
+      if (problem) toast.error(problem);
+      else if (sameTime) act((st, at) => moveVisit(st, at, bookingId, lineId, day, start, staffId), `${getService(s, line.serviceId).name} is now with ${getStaff(s, staffId).name}`, (st, at) => moveVisit(st, at, bookingId, lineId, day, start, line.staffId));
+      else setPlan({ bookingId, lineId, day, start, staffId });
+    },
+  });
+
+  // Where the visit would land: under the pointer, or waiting for a yes
+  const landing: Plan | null = drag ? target && { ...target, day, bookingId: drag.bookingId, lineId: drag.lineId } : plan;
+  const landingLines = landing?.day === day ? linesAfter(getBooking(s, landing.bookingId), landing.lineId, landing.start, landing.staffId) : [];
+  const problem = drag && landing ? dropProblem(s, now, landing.bookingId, landing.lineId, day, landing.start, landing.staffId) : "";
+  const moving = drag && getBooking(s, drag.bookingId);
+  const movingLine = moving?.lines.find((l) => l.id === drag!.lineId);
+  const able = movingLine ? staffFor(s, movingLine.serviceId).map((x) => x.id) : null;
+  // The block being held stays on the page while the day changes, or the browser would drop the touch
+  const drawn = moving && moving.day !== day ? [...shown, moving] : shown;
+
+  /** The empty half hour under the pointer, if it can still be booked. */
+  function slotAt(e: React.MouseEvent<HTMLElement>, staffId: string): Target | null {
+    if (e.target !== e.currentTarget || held) return null;
+    let start = from + Math.floor((e.clientY - e.currentTarget.getBoundingClientRect().top) / PX / 30) * 30;
+    if (day === s.day && start <= minute && start + 30 > minute) start = Math.ceil((minute + 1) / 5) * 5;
+    return toMs(day, start) > now && isFree(s, now, staffId, day, start, 15, 0) ? { staffId, start } : null;
+  }
+
+  const showNow = useEffectEvent(() => { scroller.current?.scrollTo({ top: Math.max(0, (minute - from) * PX - 120) }); });
+  useEffect(() => { showNow(); }, []);
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === "Escape" && plan) return setPlan(null);
+    if (e.metaKey || e.ctrlKey || e.altKey || busy || held) return;
+    if ((e.target as Element).closest?.("input, textarea, select, [contenteditable], [role=dialog], [role=listbox], [role=combobox]")) return;
+    const key = e.key.toLowerCase();
+    if (key === "t") setDay(s.day);
+    else if (key === "j") setDay(addDays(day, 1));
+    else if (key === "k") setDay(addDays(day, -1));
+    else if (key === "n") { e.preventDefault(); show({ kind: "booking", slot: { staffId: staff[0]?.id ?? "", day, start: -1 } }); }
+  });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+
+  function chooseLounge(id: string) {
+    setLounge(id);
+    setPerson("");
+    try { localStorage.setItem(LOUNGE_KEY, id); } catch { /* Private windows can refuse storage */ }
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 pb-3">
+        <div className="flex w-full items-center gap-1 sm:w-auto">
+          <Button variant="outline" size="icon" aria-label="Previous day" title="Previous day (K)" data-day-step={-1} className={cn(drag && "ring-2 ring-primary/40")} onClick={() => setDay(addDays(day, -1))}><ChevronLeft /></Button>
+          <Button variant="outline" className="h-11 min-w-32 grow" title="Today (T)" onClick={() => setDay(s.day)}>{day === s.day ? "Today" : dateLabel(day)}</Button>
+          <Button variant="outline" size="icon" aria-label="Next day" title="Next day (J)" data-day-step={1} className={cn(drag && "ring-2 ring-primary/40")} onClick={() => setDay(addDays(day, 1))}><ChevronRight /></Button>
+        </div>
+        <SelectField compact label="Lounge" className="min-w-28 flex-1 sm:w-44 sm:flex-none" value={lounge} onChange={chooseLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+        <SelectField compact label="Staff" className="min-w-28 flex-1 sm:w-44 sm:flex-none" value={person} onChange={setPerson} options={[{ value: "", label: "All staff" }, ...s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!hasLeft(x, s.day) || x.id === person)).map((x) => ({ value: x.id, label: x.name }))]} />
+        <Button variant="ghost" size="icon" aria-label="How the calendar works" title="How the calendar works" aria-expanded={help} aria-controls="calendar-help" onClick={() => setHelp(!help)} className="sm:ml-auto"><CircleHelp /></Button>
+      </div>
+      <p id="calendar-help" hidden={!help} className="px-1 pb-3 text-sm text-muted-foreground">
+        <span className="pointer-coarse:hidden">Drag a visit to move it, or click an empty time to book. </span>
+        <span className="hidden pointer-coarse:inline">Hold a visit, then drag to move it. Tap an empty time to book. </span>
+        Dashed is pending. V1, V2 are visits with staff working at the same time.
+        <span className="pointer-coarse:hidden"> Keys: T today, J next day, K previous day, N new booking.</span>
+      </p>
+      <NeedsMoving loungeId={lounge} />
+      {!shown.length && <p role="status" className="px-1 pb-3 font-medium">No bookings on this day.</p>}
+      <div ref={scroller} className={cn("isolate max-h-[calc(100dvh-7rem)] overflow-auto overscroll-x-contain rounded-[28px] bg-card pr-3 pb-4 sm:pr-4", drag && "cursor-grabbing select-none")} tabIndex={0} role="region" aria-label="Day calendar">
+        <div className="grid" style={{ gridTemplateColumns: `76px repeat(${staff.length}, minmax(136px, 1fr))` }}>
+          <span className="sticky top-0 left-0 z-40 bg-card" />
+          {staff.map((x) => {
+            const l = s.lounges.find((y) => y.id === x.loungeId)!;
+            return (
+              <div key={x.id} className="sticky top-0 z-30 bg-card px-1 pt-4 pb-3">
+                <p className="truncate font-medium">{x.name}</p>
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><span className="size-2 shrink-0 rounded-full" style={{ background: l.color }} /><span className="truncate">{l.name}</span></p>
+              </div>
+            );
+          })}
+          <div className="sticky left-0 z-20 bg-card" style={{ height }} aria-hidden="true">
+            {marksAt.map((m) => <span key={m} className="absolute left-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums first:translate-y-0" style={{ top: (m - from) * PX }}>{clock(m)}</span>)}
+          </div>
+          {staff.map((x) => {
+            const off = awayWhy(s, x, day);
+            const shift = shiftOn(x, day);
+            const hours = hoursOn(getLounge(s, x.loungeId), day);
+            // Shaded when the lounge is shut or the person isn't in
+            const begins = Math.max(shift?.starts ?? from, hours?.opens ?? from);
+            const ends = Math.min(shift?.ends ?? to, hours?.closes ?? to);
+            return (
+              // Keyboard users book with the New booking button or N
+              <div
+                key={x.id}
+                data-staff={x.id}
+                className="relative border-l"
+                style={{ height }}
+                onPointerMove={(e) => {
+                  if (e.pointerType !== "mouse") return;
+                  const next = slotAt(e, x.id);
+                  if (next?.start !== hover?.start || next?.staffId !== hover?.staffId) setHover(next);
+                }}
+                onPointerLeave={() => setHover(null)}
+                onClick={(e) => { const free = slotAt(e, x.id); if (free) { setHover(null); setPlan(null); show({ kind: "booking", slot: { ...free, day } }); } }}
+              >
+                {marksAt.map((m) => <span key={m} className="pointer-events-none absolute inset-x-0 border-t" style={{ top: (m - from) * PX }} />)}
+                {off || !shift ? (
+                  <p className="pointer-events-none absolute inset-0 grid place-items-center bg-muted/80 text-sm text-muted-foreground">{off}</p>
+                ) : (
+                  <>
+                    <span className="pointer-events-none absolute inset-x-0 top-0 bg-muted/80" style={{ height: Math.max(0, begins - from) * PX }} />
+                    <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-muted/80" style={{ height: Math.max(0, to - ends) * PX }} />
+                    <p className="pointer-events-none absolute inset-x-0 grid place-items-center bg-muted/80 text-xs text-muted-foreground" style={{ top: (shift.breakStarts - from) * PX, height: (shift.breakEnds - shift.breakStarts) * PX }}>Break</p>
+                  </>
+                )}
+                {able && !able.includes(x.id) && <span className="pointer-events-none absolute inset-0 z-10 bg-card/75" />}
+                {hover?.staffId === x.id && !held && (
+                  <span className="pointer-events-none absolute inset-x-1 flex items-center gap-1 rounded-xl bg-hover px-2.5 text-xs font-medium text-accent-foreground" style={{ top: (hover.start - from) * PX + 1, height: 30 * PX - 2 }}><Plus className="size-3.5" />{clock(hover.start)}</span>
+                )}
+                {drawn.flatMap((b) =>
+                  b.lines.filter((l) => l.staffId === x.id).map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => show({ kind: "visit", id: b.id })}
+                      onPointerDown={canMove(b) ? (e) => { setPlan(null); setHover(null); press(e, b.id, l.id); } : undefined}
+                      onContextMenu={(e) => { if (held) e.preventDefault(); }}
+                      aria-label={`${getCustomer(s, b.customerId).name}, ${getService(s, l.serviceId).name}, ${clock(l.start)}, ${STATUS[b.status].label}, ${annotation(b)}`}
+                      className={cn(
+                        "absolute inset-x-1 z-10 cursor-pointer overflow-hidden rounded-xl border px-2.5 py-1.5 text-left text-xs leading-tight select-none [-webkit-touch-callout:none]",
+                        look(b),
+                        l.minutes < 60 && "py-0 leading-[14px]",
+                        l.minutes < 40 && "text-[11px] leading-[12px]",
+                        canMove(b) && "cursor-grab hover:border-primary/60",
+                        landing?.bookingId === b.id && "opacity-40",
+                        b.day !== day && "pointer-events-none opacity-0",
+                      )}
+                      style={{ top: (l.start - from) * PX + 1, height: l.minutes * PX - 2 }}
+                    >
+                      <span className={cn("flex justify-between gap-1 font-medium", l.minutes >= 40 && "text-[13px]")}><span className="truncate">{getCustomer(s, b.customerId).name}</span>{marks.has(b.id) && <span>{marks.get(b.id)}</span>}</span>
+                      <span className="block truncate">{getService(s, l.serviceId).name}</span>
+                      <span className="block truncate font-medium" title={annotation(b)}>{annotation(b)}</span>
+                      {l.minutes >= 60 && <span className="block truncate">{STATUS[b.status].label}</span>}
+                    </button>
+                  )),
+                )}
+                {landingLines.filter((l) => l.staffId === x.id).map((l) => (
+                  <span key={l.id} className={cn("pointer-events-none absolute inset-x-1 z-20 rounded-xl border-2 px-2 py-1 text-xs font-medium", problem ? "border-bad-foreground bg-bad/80 text-bad-foreground" : "border-primary bg-accent/80 text-accent-foreground")} style={{ top: (l.start - from) * PX, height: l.minutes * PX }}>{clock(l.start)}</span>
+                ))}
+                {day === s.day && minute >= from && minute <= to && <span className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-primary" style={{ top: (minute - from) * PX }} />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {drag && moving && movingLine && (
+        <div ref={ghost} aria-hidden="true" className="pointer-events-none fixed top-0 left-0 z-50" style={{ width: drag.width, transform: `translate(${drag.x - drag.grabX}px, ${drag.y - drag.grabY}px)` }}>
+          <div className={cn("overflow-hidden rounded-xl border px-2.5 py-1.5 text-xs leading-tight shadow-(--shadow-float)", look(moving))} style={{ height: drag.height }}>
+            <span className="block truncate text-[13px] font-medium">{getCustomer(s, moving.customerId).name}</span>
+            <span className="block truncate">{getService(s, movingLine.serviceId).name}</span>
+          </div>
+          {/* Above the block, where a finger doesn't cover it */}
+          <p className={cn("absolute bottom-full left-0 mb-2 w-max max-w-60 rounded-full px-3 py-1.5 text-xs font-medium shadow-(--shadow-float)", problem ? "bg-bad text-bad-foreground" : "bg-foreground text-background")}>
+            {problem || (target ? `${day === s.day ? "" : `${dateLabel(day)}, `}${clock(target.start)}, ${getStaff(s, target.staffId).name}` : "Let go to cancel")}
+          </p>
+        </div>
+      )}
+
+      {plan && <Confirm key={`${plan.bookingId}${plan.day}${plan.start}${plan.staffId}`} plan={plan} onClose={() => setPlan(null)} />}
+
+    </>
+  );
+}
+
+/** Moving a visit messages the customer, so a slip of the hand needs a yes first. */
+function Confirm({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const { state: s } = useDemo();
+  const b = getBooking(s, plan.bookingId);
+  return (
+    <div role="group" aria-label="Move visit" className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-[28px] bg-popover p-4 pl-6 shadow-(--shadow-float) transition-[transform,opacity] duration-200 ease-out starting:translate-y-4 starting:opacity-0 motion-reduce:starting:translate-y-0">
+      <p className="min-w-0 grow basis-64">
+        <span className="block font-medium">Move {getCustomer(s, b.customerId).name} to {dateLabel(plan.day)}, {clock(plan.start)}, with {getStaff(s, plan.staffId).name}?</span>
+        <span className="block text-sm text-muted-foreground">{b.lines.length > 1 && `All ${b.lines.length} services move together. `}The customer gets a message.</span>
+      </p>
+      <div className="flex gap-2">
+        <Button variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button autoFocus onClick={() => { act((st, at) => moveVisit(st, at, plan.bookingId, plan.lineId, plan.day, plan.start, plan.staffId), "Visit moved"); onClose(); }}>Move visit</Button>
+      </div>
+    </div>
+  );
+}

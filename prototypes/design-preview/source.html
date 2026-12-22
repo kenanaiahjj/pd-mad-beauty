@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAD Beauty design preview</title>
+<!-- build:styles -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e8e4e4;color:var(--ink);font:400 16px/1.38 var(--font-body);letter-spacing:-.018em;-webkit-font-smoothing:antialiased}
+button{font:inherit;letter-spacing:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+h1,h2,h3,p{margin:0;font-weight:inherit}
+:focus-visible{outline:2px solid var(--pink-600);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{padding:40px 40px 72px;max-width:1840px;margin:auto}
+.wrap>h2{font:500 22px/1.2 var(--font-display);letter-spacing:-.03em;margin:0 0 20px}
+.phones{display:flex;gap:28px;overflow-x:auto;padding:20px 40px 72px;margin:-20px -40px 0;scrollbar-width:thin}
+.meta{color:var(--ink-muted);font-size:14px}
+.grow{flex:1;min-width:0}
+.accent{color:var(--pink-500)}
+
+/* Phone frame */
+.phone{position:relative;flex:none;width:393px;height:852px;border-radius:52px;overflow:hidden;background:var(--canvas);box-shadow:0 30px 70px rgb(60 30 42/.14),0 2px 8px rgb(60 30 42/.05)}
+.status{position:absolute;inset:0 0 auto;z-index:5;height:54px;padding:19px 30px 0 52px;display:flex;justify-content:space-between;font-weight:600;font-size:16.5px;line-height:1;pointer-events:none}
+.status svg{height:13px;width:74px;fill:currentColor}
+.scroll{height:100%;overflow-y:auto;scrollbar-width:none;padding:78px 0 150px}
+.pad{padding-inline:24px}
+.display{font:400 32px/1.14 var(--font-display);letter-spacing:-.042em}
+
+/* Soft light at the top of a screen */
+.dawn{background:
+  radial-gradient(150px 105px at 50% -8px,#fff0c4 0,rgb(255 240 196/.75) 45%,transparent 100%),
+  radial-gradient(250px 190px at 4% 40px,#ffc3d9 0,transparent 100%),
+  radial-gradient(250px 190px at 96% 40px,#ffcfe0 0,transparent 100%),
+  linear-gradient(#ffdce8 0,#fff 250px)}
+.bloom{background:
+  radial-gradient(260px 240px at 0 330px,#ffb9d2 0,transparent 100%),
+  radial-gradient(260px 260px at 100% 380px,#ffc6da 0,transparent 100%),
+  radial-gradient(240px 200px at 90% 720px,#ffd4e3 0,transparent 100%),#fff}
+
+/* Buttons */
+.btn{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:60px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);box-shadow:var(--glow-rim);font-size:17px;font-weight:500;padding:0 26px;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s}
+.btn:hover{box-shadow:inset 0 0 12px 3px #ffd3e2}
+.btn:active,.row:active,.svc:active,.pearl:active,.product:active{transform:scale(.975)}
+.btn:disabled{background:#eee9ea;box-shadow:none;color:var(--ink-muted);cursor:default}
+.btn.soft{background:var(--fill);box-shadow:none;font-weight:400}
+.btn.small{width:auto;min-height:44px;font-size:15px;padding:0 20px;flex:none}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.round.tint{background:rgb(255 176 205/.55);color:var(--pink-600)}
+.round.line{background:rgb(255 255 255/.55);box-shadow:inset 0 0 0 1px rgb(236 228 231/.9)}
+.pearl{position:absolute;right:18px;bottom:104px;z-index:4;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 42% 30%,#fff 45%,#fff3f8 72%,#ffdbe8 100%);box-shadow:0 6px 22px rgb(228 85 140/.26),inset 0 0 0 1px #fff;transition:transform .18s}
+.pearl svg{width:30px;height:30px}
+
+/* Rows, chips, dividers */
+.sep{display:flex;align-items:center;gap:14px;color:#756b70;font-size:14px;margin:22px 0 12px}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:#eee8ea}
+.row{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:13px 20px;border-radius:28px;background:var(--fill);text-align:left;margin-bottom:6px;transition:transform .18s}
+.row.white{background:rgb(255 255 255/.8);box-shadow:inset 0 0 0 1px #f0eaec}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 17px;border-radius:99px;color:var(--ink-muted);white-space:nowrap;box-shadow:inset 0 0 0 1px #f0ebec;flex:none}
+.chip svg{width:22px;height:22px}
+.chip[aria-pressed=true],.chip.on{background:var(--fill);box-shadow:none;color:var(--ink)}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:99px;height:25px;padding:0 9px;font-size:13px;white-space:nowrap}
+.tag.pink{background:var(--pink-300)}.tag.pale{background:var(--pink-100);color:var(--pink-600)}
+.tag.ok{background:var(--ok-bg);color:var(--ok-ink)}.tag.warn{background:var(--warn-bg);color:var(--warn-ink)}.tag.bad{background:var(--bad-bg);color:var(--bad-ink)}
+
+/* White sections and product cards */
+.section{background:#fff;border-radius:36px;padding:26px 0 24px;margin-top:10px}
+.section>h2{font-size:18px;font-weight:500;padding:0 24px 16px;letter-spacing:-.025em}
+.section .chips{padding:0 24px 14px}
+.rail{scroll-behavior:smooth;display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;padding:0 24px}
+.product{position:relative;flex:none;width:218px;border-radius:30px;box-shadow:inset 0 0 0 1px #f1ecee;padding:12px 16px 16px;text-align:left;transition:transform .18s}
+.product .tags{display:flex;gap:4px;height:25px}
+.product svg.art{display:block;width:150px;height:168px;margin:6px auto 8px}
+.product b{display:block;font-weight:500;font-size:16.5px;margin:2px 0 12px}
+.price{display:inline-flex;align-items:center;height:42px;border-radius:99px;background:var(--pink-300);box-shadow:inset 0 0 10px 3px #ffd3e2;padding:0 17px;font-size:15.5px;font-weight:500}
+
+/* Points */
+.points{display:flex;align-items:center;gap:16px;border-radius:34px;padding:20px 22px;background:linear-gradient(120deg,#fff 40%,#fff2f7);box-shadow:var(--shadow-float),inset 0 0 0 1px #fff}
+.points strong{display:block;font:500 44px/1 var(--font-display);letter-spacing:-.055em;margin:5px 0 7px}
+.points .qr{width:84px;height:84px;margin-left:auto}
+
+/* Tab bar */
+.tabs{position:absolute;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);padding:40px 12px 30px;background:linear-gradient(transparent,rgb(248 246 246/.94) 42%);font-size:11.5px;color:var(--ink-muted)}
+.tabs button{display:grid;justify-items:center;gap:4px;min-height:48px}
+.tabs svg{width:30px;height:30px;color:var(--ink);stroke-width:1.45}
+.tabs [aria-current]{color:var(--ink);font-weight:500}
+.tabs [aria-current] svg{color:var(--pink-300);fill:var(--pink-300)}
+.bar-home{position:absolute;z-index:6;left:50%;bottom:8px;width:136px;height:5px;border-radius:9px;background:var(--ink);transform:translateX(-50%)}
+.dock{position:absolute;inset:auto 0 0;z-index:3;padding:52px 24px 40px;background:linear-gradient(transparent,#fff 52%)}
+
+/* Sheet */
+.dim{background:linear-gradient(90deg,#c7bcc0,#b3a7ac 50%,#c7bcc0)}
+.sheet{position:absolute;inset:66px 0 0;background:linear-gradient(#f7f5f4,#f3f0ef 220px);border-radius:38px 38px 0 0;overflow-y:auto;scrollbar-width:none;padding-bottom:0}
+.grab{width:36px;height:5px;border-radius:9px;background:#b8aeb1;margin:6px auto 0}
+.bar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:6px 14px 10px;text-align:center;font-size:16.5px;font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);padding:0 16px 12px}
+.seg button{min-height:44px;border-radius:99px;color:var(--ink-muted);font-size:15px;white-space:nowrap}
+.seg [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 2px 12px rgb(60 30 42/.05)}
+.bubble{position:relative;background:#fff;border-radius:28px;padding:15px 20px;margin:0 16px 14px}
+.block{background:#fff;border-radius:36px;padding:28px 16px 150px}
+.step{display:flex;align-items:center;gap:9px;padding-bottom:18px;border-bottom:1px solid #f1ecee;margin-bottom:6px}
+.step span{background:var(--pink-100);color:var(--pink-600);border-radius:14px;padding:4px 9px;font-size:14px}
+.step h2{font:500 25px/1.1 var(--font-display);letter-spacing:-.042em}
+.svc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:7px 4px;transition:transform .18s}
+.svc .art{width:74px;height:84px;flex:none}
+.svc b{font-weight:500;display:block}
+.svc .tag{margin-top:5px}
+.tick{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px #a99fa3;flex:none;display:grid;place-items:center;color:transparent;transition:background .15s}
+.tick svg{width:19px;height:19px;stroke-width:2.1}
+[aria-checked=true] .tick{background:var(--pink-300);box-shadow:none;color:var(--ink)}
+.switch{width:52px;height:32px;border-radius:99px;background:#a99fa3;position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;box-shadow:0 1px 4px rgb(60 30 42/.2);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+[aria-checked=true] .switch{background:var(--pink-500)}[aria-checked=true] .switch::after{transform:translateX(20px)}
+
+/* Days and times */
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.days button{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(240 232 235/.9);color:var(--ink-muted);font-size:11.5px;line-height:1.15;background:rgb(255 255 255/.35)}
+.days b{display:block;font-weight:400;font-size:17px}
+.days [aria-pressed=true]{background:#fff;color:var(--pink-600);box-shadow:var(--shadow-float)}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.times button{min-height:50px;border-radius:99px;background:var(--fill)}
+.times [aria-pressed=true]{background:var(--pink-300);box-shadow:inset 0 0 10px 3px #ffd3e2}
+
+/* Welcome and confirmed */
+.halo{height:330px;display:grid;place-items:center;background:radial-gradient(190px 165px at 42% 48%,#ffcbdd 0,rgb(255 214 228/.6) 45%,transparent 100%)}
+.orb{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 46% 34%,#fff 52%,#fff1f6 74%,#ffd2e2 100%);box-shadow:0 18px 44px rgb(228 85 140/.2)}
+.orb svg{width:74px;height:74px;stroke-width:1.5}
+.polaroid{width:224px;margin:6px auto 22px;background:#fff;border-radius:16px;padding:10px 10px 12px;transform:rotate(2.5deg);box-shadow:0 12px 34px rgb(150 60 95/.16);text-align:center}
+.polaroid div{border-radius:9px;background:radial-gradient(circle at 50% 35%,#fff4f8,#ffcfdf);height:176px;display:flex;justify-content:center;align-items:end;padding-bottom:10px}
+.polaroid .art{width:104px;height:144px}
+.polaroid p{margin-top:9px}
+.card{background:#fff;border-radius:34px;padding:22px 24px;margin:0 8px 9px}
+.card h3{font-weight:500;font-size:17px;margin-bottom:13px}
+.wrapchips{display:flex;flex-wrap:wrap;gap:6px}.wrapchips .chip{background:var(--fill);box-shadow:none;color:var(--ink);font-size:15px;padding:0 15px}
+.split{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.entry{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid #f1ecee}
+.entry:first-of-type{border:0;padding-top:0}.entry:last-child{padding-bottom:0}
+
+/* Dashboard */
+.dash{display:grid;grid-template-columns:220px minmax(0,1fr) 330px;border-radius:40px;overflow:hidden;min-height:880px;box-shadow:0 30px 70px rgb(60 30 42/.12);background:
+  radial-gradient(340px 150px at 50% -20px,#fff0c4 0,transparent 100%),
+  radial-gradient(620px 300px at 22% -20px,#ffc6da 0,transparent 100%),
+  radial-gradient(620px 300px at 80% -20px,#ffd2e2 0,transparent 100%),var(--canvas)}
+.side{padding:32px 16px}
+.logo{font:500 21px/1 var(--font-display);letter-spacing:-.045em;padding:0 16px 28px}
+.side button{display:flex;gap:12px;align-items:center;width:100%;min-height:46px;padding:0 16px;border-radius:99px;font-size:15.5px;color:#5f565a}
+.side svg{width:22px;height:22px}
+.side [aria-current]{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 2px 14px rgb(228 85 140/.08)}.side [aria-current] svg{color:var(--pink-500)}
+.main{padding:34px 10px 24px}
+.main .display{padding:0 24px;margin-bottom:24px}
+.panel{background:#fff;border-radius:32px;padding:24px;margin-bottom:10px}
+.panel h3{font-weight:500;font-size:18px;letter-spacing:-.025em;margin-bottom:10px}
+.panel .row{min-height:64px;padding:10px 10px 10px 18px;border-radius:32px}.panel .row:last-child{margin-bottom:0}
+.panel .row .btn{background:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:400;font-size:14px;color:var(--ink-muted);padding:6px 10px 9px 0}
+td{padding:12px 10px 12px 0;border-top:1px solid #f1ecee}
+tr:last-child td{padding-bottom:0}
+.num{text-align:right;padding-right:36px}
+.next{margin:14px 14px 14px 4px;background:#fff;border-radius:32px;padding:24px 20px}
+.next h3{font-weight:500;font-size:18px;letter-spacing:-.025em;margin-bottom:14px}
+.next .art{width:46px;height:54px;flex:none}
+@media(max-width:1180px){.dash{grid-template-columns:minmax(0,1fr)}.side{display:none}.main{padding-inline:10px}.next{margin:0 10px 10px}}
+@media(max-width:640px){.wrap{padding:24px 12px}.phones{margin-inline:-12px;padding-inline:12px}.main .display{font-size:28px;padding:0 14px}.panel{padding:20px 16px}.panel.scrollx{overflow-x:auto}.panel.scrollx table{min-width:520px}.panel .row{flex-wrap:wrap;border-radius:24px;padding:14px}.panel .row .grow{flex-basis:100%;order:2}.panel .row .btn{order:3}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gBody" x1="0" x2="1"><stop offset="0" stop-color="#f06a9c"/><stop offset=".2" stop-color="#ffb3cd"/><stop offset=".55" stop-color="#ff8db6"/><stop offset="1" stop-color="#dd5088"/></linearGradient>
+<linearGradient id="gCap" x1="0" x2="1"><stop offset="0" stop-color="#d9d0d3"/><stop offset=".22" stop-color="#fff"/><stop offset=".6" stop-color="#f2ecee"/><stop offset="1" stop-color="#c9bec2"/></linearGradient>
+<linearGradient id="gGlass" x1="0" x2="1"><stop offset="0" stop-color="#f3d5df"/><stop offset=".2" stop-color="#fff"/><stop offset=".7" stop-color="#fdebf1"/><stop offset="1" stop-color="#eac3d0"/></linearGradient>
+<linearGradient id="gDark" x1="0" x2="1"><stop offset="0" stop-color="#3a2b31"/><stop offset=".25" stop-color="#77636b"/><stop offset=".6" stop-color="#43343a"/><stop offset="1" stop-color="#261b20"/></linearGradient>
+<radialGradient id="gCase" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffe6ef"/><stop offset="1" stop-color="#f7b3cb"/></radialGradient>
+<radialGradient id="gShade"><stop offset="0" stop-color="#7a3a54" stop-opacity=".28"/><stop offset="1" stop-color="#7a3a54" stop-opacity="0"/></radialGradient>
+
+<symbol id="polish" viewBox="0 0 150 168"><ellipse cx="75" cy="156" rx="50" ry="8" fill="url(#gShade)"/><path d="M62 12q0-6 6-6h14q6 0 6 6l4 66H58z" fill="url(#gCap)"/><rect x="60" y="76" width="30" height="10" rx="2" fill="#cfc4c8"/><path d="M58 85h34c14 3 22 11 22 24v32c0 9-5 14-14 14H50c-9 0-14-5-14-14v-32c0-13 8-21 22-24z" fill="url(#gBody)"/><path d="M47 107c1-7 5-11 11-13" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" fill="none"/><path d="M47 118v18" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/><path d="M40 148c8 5 62 5 70 0-2 5-5 7-10 7H50c-5 0-8-2-10-7z" fill="#b93a6e" opacity=".35"/></symbol>
+<symbol id="lashes" viewBox="0 0 150 168"><ellipse cx="75" cy="154" rx="56" ry="8" fill="url(#gShade)"/><circle cx="75" cy="92" r="60" fill="url(#gCase)"/><circle cx="75" cy="92" r="49" fill="#fff" opacity=".72"/><circle cx="75" cy="92" r="59" fill="none" stroke="#fff" stroke-width="2"/><g fill="none" stroke="#33252b" stroke-linecap="round"><path d="M42 78q33 19 66 0" stroke-width="3"/><path stroke-width="1.900" d="M44 79q-7 3-10 10M50 82q-6 5-8 13M57 85q-4 6-5 14M64 86.500q-2 7-2 14M71 87.500q-1 7 0 15M79 87.500q1 7 0 15M86 86.500q2 7 2 14M93 85q4 6 5 14M100 82q6 5 8 13M106 79q7 3 10 10"/><path d="M50 114q25 13 50 0" stroke-width="2.400"/><path stroke-width="1.500" d="M52 115q-4 2-6 7M59 118q-3 3-4 8M67 120q-2 4-2 8M75 120.500v8.500M83 120q2 4 2 8M91 118q3 3 4 8M98 115q4 2 6 7"/></g><path d="M32 66a50 50 0 0 1 24-22" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="vial" viewBox="0 0 150 168"><ellipse cx="75" cy="156" rx="44" ry="8" fill="url(#gShade)"/><rect x="55" y="10" width="40" height="22" rx="6" fill="url(#gBody)"/><rect x="59" y="31" width="32" height="13" rx="2" fill="url(#gCap)"/><path d="M60 43h30v8c0 6 20 8 20 24v66c0 9-5 14-14 14H54c-9 0-14-5-14-14V75c0-16 20-18 20-24z" fill="url(#gGlass)"/><path d="M42 96c18-6 46 7 66 0v45c0 8-5 12-12 12H54c-7 0-12-4-12-12z" fill="url(#gBody)" opacity=".62"/><rect x="54" y="88" width="42" height="42" rx="7" fill="#fff" opacity=".94"/><path d="M75 97c5 6 8 10 8 14a8 8 0 0 1-16 0c0-4 3-8 8-14z" fill="#ff8db6"/><path d="M48 76v62" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/></symbol>
+<symbol id="brow" viewBox="0 0 150 168"><ellipse cx="75" cy="154" rx="34" ry="7" fill="url(#gShade)"/><g transform="rotate(14 75 84)"><rect x="63" y="62" width="24" height="88" rx="7" fill="url(#gBody)"/><rect x="63" y="54" width="24" height="12" fill="url(#gCap)"/><rect x="66" y="26" width="18" height="30" rx="3" fill="url(#gDark)"/><path d="M67 27 75 6l8 21z" fill="#5a464e"/><path d="M69 74v62" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".6"/></g></symbol>
+
+<symbol id="home" viewBox="0 0 24 24"><path d="M4.500 10.800 10.600 5a2 2 0 0 1 2.800 0l6.100 5.800v6.700a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="14.500" rx="4.500"/><path d="M8.500 3.500v3.500M15.500 3.500v3.500M8 12h.01M12 12h.01M16 12h.01M8 15.800h.01M12 15.800h.01"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><rect x="4.500" y="4" width="15" height="16" rx="4.500"/><path d="M8.500 9h7M8.500 12.500h7M8.500 16h4"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><rect x="3.500" y="6" width="17" height="13" rx="4.500"/><path d="M20.500 11h-4a1.700 1.700 0 0 0 0 3.400h4"/></symbol>
+<symbol id="qr" viewBox="0 0 24 24"><path d="M4 8.500V7a3 3 0 0 1 3-3h1.500M15.500 4H17a3 3 0 0 1 3 3v1.500M20 15.500V17a3 3 0 0 1-3 3h-1.500M8.500 20H7a3 3 0 0 1-3-3v-1.500M8.500 12h7"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 19.500c.8-3.600 3.500-5.200 7-5.200s6.200 1.600 7 5.200"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6.500 10.500a5.500 5.500 0 0 1 11 0c0 4.200 1.700 5.500 1.700 5.500H4.800s1.700-1.300 1.700-5.500M10 19a2.200 2.200 0 0 0 4 0"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m6.500 12.500 3.700 3.700 7.300-8.400"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="m14.500 6-6 6 6 6"/></symbol>
+<symbol id="nail" viewBox="0 0 24 24"><path d="M8 20v-8.500a4 4 0 0 1 8 0V20M8.500 14.500q3.500 2 7 0"/><path d="M10.500 5 12 3.500 13.500 5"/></symbol>
+<symbol id="lash" viewBox="0 0 24 24"><path d="M3.500 10c4.800 5.500 12.200 5.500 17 0M6.700 13l-1.500 2.600M12 14.200v3.100M17.300 13l1.500 2.600"/></symbol>
+<symbol id="drop" viewBox="0 0 24 24"><path d="M12 4c3.700 4.200 5.500 6.900 5.500 9.600a5.500 5.500 0 0 1-11 0C6.500 10.900 8.300 8.200 12 4z"/></symbol>
+<symbol id="sig" viewBox="0 0 74 13"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="4.600" y="5.500" width="3" height="7.500" rx="1"/><rect x="9.200" y="3" width="3" height="10" rx="1"/><rect x="13.800" y="0" width="3" height="13" rx="1"/><path d="M31.500 2.500c2.700 0 5.100 1 7 2.800l1.200-1.300A11.800 11.800 0 0 0 31.500.700 11.800 11.800 0 0 0 23.300 4l1.200 1.300a10 10 0 0 1 7-2.800zm0 4c1.600 0 3 .6 4.100 1.700l1.300-1.300a7.600 7.600 0 0 0-10.800 0l1.300 1.300a5.800 5.800 0 0 1 4.100-1.700zm-2.600 3.300 2.600 2.700 2.600-2.700a3.700 3.700 0 0 0-5.200 0z"/><rect x="46.500" y=".5" width="23.500" height="12" rx="3.800" fill="none" stroke="currentColor" opacity=".4"/><rect x="48.200" y="2.200" width="20" height="8.600" rx="2.300"/><path d="M71.500 4.700v3.600c.8-.3 1.300-1 1.300-1.800s-.5-1.500-1.300-1.800z" opacity=".5"/></symbol>
+</defs></svg>
+
+<main class="wrap">
+<h2>Customer app</h2>
+<div class="phones" tabindex="0" aria-label="Customer app screens">
+
+<section class="phone" aria-label="Welcome"><div class="status">9:41<svg><use href="#sig"/></svg></div>
+  <div class="scroll" style="padding-top:126px">
+    <div class="halo"><div class="orb"><svg class="i accent"><use href="#check"/></svg></div></div>
+    <div style="text-align:center;padding:10px 40px"><h1 class="display">You're in,<br>Bea!</h1><p style="margin-top:14px;text-wrap:balance">Your welcome points are in your wallet. Use them at Mija Studio, Asia's Lashes and Lovely Nest.</p></div>
+  </div>
+  <div class="dock"><button class="btn">Show my QR</button></div><i class="bar-home"></i>
+</section>
+
+<section class="phone dawn" aria-label="Home"><div class="status">9:41<svg><use href="#sig"/></svg></div>
+  <div class="scroll">
+    <div class="pad"><div class="split" style="margin-bottom:18px"><h1 class="display">Afternoon, <span class="accent">Bea</span></h1><button class="round tint" aria-label="Messages"><svg class="i"><use href="#bell"/></svg></button></div>
+    <div class="points"><div><span class="meta">MAD Points</span><strong>1,240</strong><span class="meta">Worth ₱620</span></div><div class="qr" role="img" aria-label="Sample member QR">{{QR}}</div></div>
+    <div class="sep">Next visit</div>
+    <button class="row white"><svg class="i accent"><use href="#cal"/></svg><span class="grow">Lashes and gel manicure<br><span class="meta">Sat 9 Jan, 2:00 PM · Mija Studio</span></span></button></div>
+    <div class="section"><h2>Book again</h2>
+      <div class="chips" data-single id="kinds"><button class="chip" aria-pressed="true"><svg class="i"><use href="#nail"/></svg>Nails</button><button class="chip" aria-pressed="false"><svg class="i"><use href="#lash"/></svg>Lashes</button><button class="chip" aria-pressed="false"><svg class="i"><use href="#drop"/></svg>Drips</button></div>
+      <div class="rail">
+        <button class="product"><span class="tags"><span class="tag pink">Last visit</span><span class="tag pale">With Carla</span></span><svg class="art" viewBox="0 0 150 168"><use href="#polish"/></svg><span class="meta">Mija Studio · 60 min</span><b>Gel manicure</b><span class="price">₱650</span></button>
+        <button class="product"><span class="tags"><span class="tag pale">With Joy</span></span><svg class="art" viewBox="0 0 150 168"><use href="#lashes"/></svg><span class="meta">Asia's Lashes · 90 min</span><b>Classic lash set</b><span class="price">₱1,200</span></button>
+        <button class="product"><span class="tags"><span class="tag pale">Nurse review first</span></span><svg class="art" viewBox="0 0 150 168"><use href="#vial"/></svg><span class="meta">Lovely Nest · 60 min</span><b>Hydration drip</b><span class="price">₱1,800</span></button>
+      </div></div>
+  </div>
+  <button class="pearl" aria-label="Show my member QR"><svg class="i"><use href="#qr"/></svg></button>
+  <nav class="tabs" aria-label="Main"><button aria-current="page"><svg class="i"><use href="#home"/></svg>Home</button><button><svg class="i"><use href="#cal"/></svg>Book</button><button><svg class="i"><use href="#list"/></svg>Visits</button><button><svg class="i"><use href="#wallet"/></svg>Wallet</button><button><svg class="i"><use href="#user"/></svg>Bea</button></nav><i class="bar-home"></i>
+</section>
+
+<section class="phone dim" aria-label="Choose services"><div class="status">9:41<svg><use href="#sig"/></svg></div>
+  <div class="sheet"><div class="grab"></div>
+    <div class="bar"><span></span>Book a visit<button class="round" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <div class="seg" data-single><button aria-pressed="true">Mija Studio</button><button aria-pressed="false">Asia's Lashes</button><button aria-pressed="false">Lovely Nest</button></div>
+    <p class="bubble">Choose up to 2 services. If two staff are free, you can have both done at the same time.</p>
+    <div class="block"><div class="step"><span>Step 1</span><h2>Services</h2></div>
+      <button class="svc" role="checkbox" aria-checked="true" data-min="90" data-price="1200"><span class="tick"><svg class="i"><use href="#check"/></svg></span><svg class="art" viewBox="0 0 150 168"><use href="#lashes"/></svg><span class="grow"><b>Classic lash set</b><span class="meta">90 min · from ₱1,200</span><br><span class="tag pale">₱200 fee now</span></span></button>
+      <button class="svc" role="checkbox" aria-checked="true" data-min="60" data-price="650"><span class="tick"><svg class="i"><use href="#check"/></svg></span><svg class="art" viewBox="0 0 150 168"><use href="#polish"/></svg><span class="grow"><b>Gel manicure</b><span class="meta">60 min · from ₱650</span></span></button>
+      <button class="svc" role="checkbox" aria-checked="false" data-min="30" data-price="400"><span class="tick"><svg class="i"><use href="#check"/></svg></span><svg class="art" viewBox="0 0 150 168"><use href="#brow"/></svg><span class="grow"><b>Brow shaping</b><span class="meta">30 min · from ₱400</span></span></button>
+      <button class="row" id="together" role="switch" aria-checked="true" style="margin-top:10px"><span class="grow">Do these together<br><span class="meta" id="saved"></span></span><span class="switch"></span></button>
+    </div>
+  </div>
+  <div class="dock"><button class="btn" id="total"></button></div><i class="bar-home"></i>
+</section>
+
+<section class="phone dawn" aria-label="Choose a time"><div class="status">9:41<svg><use href="#sig"/></svg></div>
+  <div class="scroll pad">
+    <div class="split" style="margin-bottom:18px"><h1 class="display">Saturday, <span class="accent">2:00 PM</span></h1><button class="round line" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <div class="days" data-single><button aria-pressed="false">Mon<b>4</b></button><button aria-pressed="false">Tue<b>5</b></button><button aria-pressed="false">Wed<b>6</b></button><button aria-pressed="false">Thu<b>7</b></button><button aria-pressed="false">Fri<b>8</b></button><button aria-pressed="true">Sat<b>9</b></button><button aria-pressed="false">Sun<b>10</b></button></div>
+    <div class="sep">Your team</div>
+    <div class="row white"><svg class="i accent"><use href="#lash"/></svg><span class="grow">Joy<br><span class="meta">Classic lash set, 90 min</span></span></div>
+    <div class="row white"><svg class="i accent"><use href="#nail"/></svg><span class="grow">Carla<br><span class="meta">Gel manicure, 60 min</span></span></div>
+    <div class="sep">Both are free at</div>
+    <div class="times" data-single id="times"><button aria-pressed="false">10:00 AM</button><button aria-pressed="false">10:30 AM</button><button aria-pressed="false">1:00 PM</button><button aria-pressed="true">2:00 PM</button><button aria-pressed="false">3:30 PM</button><button aria-pressed="false">4:00 PM</button></div>
+    <p class="meta" style="text-align:center;margin:20px 12px 0">The ₱200 fee comes off your bill at the lounge. Cancel or move free up to 24 hours before.</p>
+  </div>
+  <div class="dock"><button class="btn">Pay ₱200 to book</button></div><i class="bar-home"></i>
+</section>
+
+<section class="phone bloom" aria-label="Booking confirmed"><div class="status">9:41<svg><use href="#sig"/></svg></div>
+  <div class="scroll" style="padding-top:62px">
+    <div class="bar" style="padding-bottom:12px"><span></span>Booking confirmed<button class="round line" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+    <div class="polaroid"><div><svg class="art" viewBox="0 0 150 168"><use href="#lashes"/></svg><svg class="art" viewBox="0 0 150 168" style="margin-left:-14px"><use href="#polish"/></svg></div><p class="meta">Mija Studio, 9 January</p></div>
+    <h1 style="font:500 27px/1.15 var(--font-display);letter-spacing:-.045em;text-align:center;margin-bottom:22px">See you <span style="color:var(--pink-600)">Saturday</span></h1>
+    <div class="card"><h3>2:00 PM, 90 minutes</h3><div class="wrapchips"><span class="chip"><svg class="i"><use href="#lash"/></svg>Lashes, Joy</span><span class="chip"><svg class="i"><use href="#nail"/></svg>Nails, Carla</span></div></div>
+    <div class="card"><div class="split"><h3 style="margin:0">Paid ₱200</h3><span class="tag ok">Comes off your bill</span></div><p class="meta" style="margin-top:8px">Receipt sent to your email. We'll remind you the day before.</p></div>
+  </div>
+  <div class="dock" style="background:linear-gradient(transparent,rgb(255 255 255/.85) 60%)"><button class="btn">Add to calendar</button></div><i class="bar-home"></i>
+</section>
+
+<section class="phone" aria-label="Wallet"><div class="status">9:41<svg><use href="#sig"/></svg></div>
+  <div class="scroll" style="padding-top:72px">
+    <h1 class="display pad" style="margin-bottom:18px">Wallet, <span class="accent">1,240</span></h1>
+    <div class="section" style="margin:0;padding:26px 24px 24px;text-align:center"><div style="width:196px;margin:0 auto 18px" role="img" aria-label="Sample member QR">{{QR}}</div><h2 style="font:500 22px/1.2 var(--font-display);letter-spacing:-.04em;padding:0">Bea Santos</h2><p class="meta" style="margin-top:3px">Show this at any lounge</p></div>
+    <div class="section" style="padding:22px 24px"><div class="split"><span style="font-weight:500;font-size:17px">₱100 voucher</span><span class="tag ok">Ready to use</span></div><p class="meta" style="margin:5px 0 16px">One use only. Ends tomorrow, 3:20 PM.</p><button class="btn">Show voucher code</button></div>
+    <div class="section" style="padding:22px 24px"><div class="entry"><span class="grow">Gel manicure<br><span class="meta">Receipt 004182 · Mija Studio</span></span>+32</div><div class="entry"><span class="grow">Made a ₱100 voucher<br><span class="meta">Today, 3:20 PM</span></span>−200</div></div>
+  </div>
+  <nav class="tabs" aria-label="Main"><button><svg class="i"><use href="#home"/></svg>Home</button><button><svg class="i"><use href="#cal"/></svg>Book</button><button><svg class="i"><use href="#list"/></svg>Visits</button><button aria-current="page"><svg class="i"><use href="#wallet"/></svg>Wallet</button><button><svg class="i"><use href="#user"/></svg>Bea</button></nav><i class="bar-home"></i>
+</section>
+</div>
+
+<h2>Manager dashboard</h2>
+<div class="dash">
+  <nav class="side" aria-label="Manager"><div class="logo">MAD Beauty</div><button aria-current="page"><svg class="i"><use href="#home"/></svg>Today</button><button><svg class="i"><use href="#cal"/></svg>Bookings</button><button><svg class="i"><use href="#list"/></svg>Reconciliation</button><button><svg class="i"><use href="#drop"/></svg>Clinical review</button><button><svg class="i"><use href="#wallet"/></svg>Fees and refunds</button><button><svg class="i"><use href="#user"/></svg>Staff</button></nav>
+  <div class="main">
+    <h1 class="display">Saturday, <span class="accent">3 things to check</span></h1>
+    <section class="panel"><h3>Needs you</h3>
+      <div class="row"><span class="tag bad">No receipt</span><span class="grow">2 vouchers have no POS receipt</span><button class="btn small soft">Review</button></div>
+      <div class="row"><span class="tag warn">Approval</span><span class="grow">₱600 redemption at Asia's Lashes is over the ₱500 limit</span><button class="btn small soft">Review</button></div>
+      <div class="row"><span class="tag pale">Clinical</span><span class="grow">1 drip booking is waiting for the nurse</span><button class="btn small soft">Open</button></div>
+    </section>
+    <section class="panel scrollx"><h3>Today by lounge</h3><table><thead><tr><th scope="col">Lounge</th><th scope="col" class="num">Bookings</th><th scope="col" class="num">Checked in</th><th scope="col" class="num">Fees to deduct</th></tr></thead><tbody><tr><td>Mija Studio</td><td class="num">14</td><td class="num">6</td><td class="num">₱1,000</td></tr><tr><td>Asia's Lashes</td><td class="num">11</td><td class="num">5</td><td class="num">₱800</td></tr><tr><td>Lovely Nest</td><td class="num">5</td><td class="num">2</td><td class="num">₱1,350</td></tr></tbody></table></section>
+    <section class="panel scrollx"><div class="split" style="margin-bottom:8px"><h3 style="margin:0">Redemptions and receipts</h3><button class="btn small">Export day</button></div><table><thead><tr><th scope="col">Voucher</th><th scope="col">Lounge</th><th scope="col" class="num">Value</th><th scope="col">Receipt</th><th scope="col">Status</th></tr></thead><tbody><tr><td>MB-9D3F</td><td>Mija Studio</td><td class="num">₱100</td><td>004176</td><td><span class="tag ok">Matched</span></td></tr><tr><td>MB-7K2Q</td><td>Mija Studio</td><td class="num">₱100</td><td>None</td><td><span class="tag bad">No receipt</span></td></tr><tr><td>MB-4XN8</td><td>Asia's Lashes</td><td class="num">₱50</td><td>None</td><td><span class="tag bad">No receipt</span></td></tr><tr><td>MB-2HT6</td><td>Lovely Nest</td><td class="num">₱50</td><td>001093</td><td><span class="tag ok">Matched</span></td></tr></tbody></table></section>
+  </div>
+  <aside class="next" aria-label="Arriving next"><h3>Arriving next</h3>
+    <div class="entry"><svg class="art" viewBox="0 0 150 168"><use href="#lashes"/></svg><span class="grow">Bea Santos<br><span class="meta">2:00 PM · Mija Studio</span></span><span class="tag pale">Deduct ₱200</span></div>
+    <div class="entry"><svg class="art" viewBox="0 0 150 168"><use href="#polish"/></svg><span class="grow">Ana Cruz<br><span class="meta">2:15 PM · Mija Studio</span></span></div>
+    <div class="entry"><svg class="art" viewBox="0 0 150 168"><use href="#vial"/></svg><span class="grow">Liza Ramos<br><span class="meta">2:30 PM · Lovely Nest</span></span><span class="tag warn">In review</span></div>
+    <div class="entry"><svg class="art" viewBox="0 0 150 168"><use href="#brow"/></svg><span class="grow">Mia Tan<br><span class="meta">2:30 PM · Asia's Lashes</span></span></div>
+    <button class="btn soft" style="margin-top:18px;min-height:52px">See all 30 bookings</button>
+  </aside>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),on=b=>b.getAttribute('aria-checked')==='true';
+document.querySelectorAll('[data-single]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));const d=document.querySelector('.days [aria-pressed=true]').firstChild.textContent,t=document.querySelector('#times [aria-pressed=true]').textContent,h=document.querySelector('[aria-label="Choose a time"] h1');h.firstChild.textContent={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'}[d]+', ';h.lastChild.textContent=t}));
+$('kinds').addEventListener('click',e=>{const i=[...$('kinds').children].indexOf(e.target.closest('button')),r=document.querySelector('.rail');if(i>=0)r.scrollLeft=r.children[i].offsetLeft-r.children[0].offsetLeft});
+const svcs=[...document.querySelectorAll('.svc')],tog=$('together');
+function calc(){const s=svcs.filter(on),m=s.map(b=>+b.dataset.min),sum=m.reduce((a,b)=>a+b,0),two=s.length===2,max=Math.max(...m);tog.style.display=two?'':'none';if(two)$('saved').textContent=on(tog)?`${max} min, saves ${Math.min(...m)} min`:`${sum} min, one after the other`;$('total').disabled=!s.length;$('total').textContent=s.length?`Continue with ₱${s.reduce((a,b)=>a+ +b.dataset.price,0).toLocaleString()}`:'Choose a service'}
+svcs.forEach(b=>b.onclick=()=>{const s=svcs.filter(on);if(!on(b)&&s.length===2)s[1].setAttribute('aria-checked',false);b.setAttribute('aria-checked',!on(b));calc()});
+tog.onclick=()=>{tog.setAttribute('aria-checked',!on(tog));calc()};calc();
+</script>
+</body>
+</html>

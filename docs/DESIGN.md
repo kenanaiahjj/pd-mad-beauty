@@ -1,0 +1,125 @@
+# MAD Beauty: visual style
+
+2026-12-22. Reference: the [Lovi iOS app on Mobbin](https://mobbin.com/apps/lovi-ios-a3579a78-5f71-4605-8b4f-07b28595c3f5/edb007ea-76af-4349-a20e-6c02973808ec/screens), followed for its restraint as much as its shapes, with its blue changed to rose. Made quieter on 2026-12-22, because the first version was too loud and looked generated.
+
+- See it: run `npm run dev`, then open `/` for customers, `/desk` for reception, `/me` for staff, `/admin` for managers and `/group` for the group admin. The first mock-up is in `prototypes/design-preview/` and uses older colours.
+- Tokens: [src/styles/tokens.css](../src/styles/tokens.css). The customer app and the dashboards both read this file.
+
+## The main rule
+
+Lovi's blue (`#5363fd`) is as strong as our rose. Lovi looks calm because the blue appears only on the main button and on what is chosen. Everything else is white, warm grey and near-black, and the product photos bring the rest of the colour. So:
+
+1. Rose is for the main button, the chosen item, the current tab, small links and the unread dot. Nothing else.
+2. Pages, picture backgrounds, icons and secondary buttons are neutral.
+3. One dark card per screen at most (member card, voucher or booked card).
+4. No second accent, no glow around things, no colour washes behind pages, no moving gradients except the sign-in screen.
+
+## Words and hierarchy
+
+The user's rule from 2026-12-22: elements and actions speak for themselves. If something needs explaining, the hierarchy does the work first.
+
+1. Write a fact as a row, not a sentence: name on the left, value on the right (`Line` in `src/components/customer/screen.tsx`). Details go under the name in 14px grey.
+2. A button is one or two words: Move, Cancel, Rebook, Pay ₱540.
+3. Say each thing once per screen, plus on the main button when it is a price.
+4. Use a mark instead of a word when it is well known: the verified tick, a map pin, minus and plus.
+5. Keep a sentence only for money rules, deadlines, consent, errors and what to do next. The brief needs the earn rate, the fee rules, the estimate, the privacy notice and the reason for asking for a mobile number, so those stay, but short.
+
+Spacing: 8px between white sections, 12px between rows, 20px either side of a hairline, 28px between a choice and its summary. Order of size: page title 32px, amount to pay 40px, section title 19px, text 16px, details 14px.
+
+## What we saw in Lovi
+
+From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so they are close, not exact.
+
+| Part | Lovi | Ours |
+|---|---|---|
+| Page background | `#f7f5f4`, flat | `--canvas`, the same |
+| Sections | White, 28px corners, thin gaps between them | Same, 16px in from the screen edge |
+| Main button | Solid blue pill, a thin pale edge about 10px deep, white text. Nearly invisible when disabled | Rose, `--glow-rim`; disabled is `--fill-strong` |
+| Secondary text | Plain grey, straight under the title, no label above it | `--ink-muted` |
+| Lists (settings) | One white group, hairlines, black line icons, grey chevron | Inbox, profile, points history |
+| Product lists | Photo, name, grey detail line, round tick | Book, Visits |
+| Choices | White capsule for the current filter; a thin blue outline for a chosen plan; round tick for multi-select | White capsule for filters, rose outline with a faint tint for times and payment, rose tick on a tinted row for services and staff |
+| Tab bar | Thin black icons, the current one solid pink | Same, in rose |
+| Colour behind a page | A faint sky on Today, almost nothing elsewhere | A faint blush on Home only |
+| Badges | Small solid pills | Soft tints, because ours sit on more rows |
+| Yellow price pill | Marks a link to a shop | Not used. Prices are plain text |
+
+## Components
+
+| Element | Rule |
+|---|---|
+| Main button | `Button size="cta"`, 60px pill. One per screen or section |
+| Other buttons | `variant="secondary"`: neutral fill, dark text. `ghost` for the least important |
+| Round buttons | White, 44px, dark icon, soft neutral shadow (`--shadow-orb`) |
+| Close button in a sheet | Small grey circle, 28px, inside a 44px touch area |
+| Headings | Host Grotesk, 32px, one colour. Section titles 19px, `title`, 32px of space above |
+| Body text | Inter Tight, 16px, with 14px grey for details, spacing -0.012em. Large numbers no tighter than -0.03em |
+| Lists | Pictures 64 to 68px on `--shell`. Hairlines only in text-only lists |
+| Home | Greeting, member card, voucher row, next visit, lounges, book again. Every section has a plain left-aligned title |
+| Badges | Soft tint with dark text of the same hue: green for done, amber for waiting, red for a problem, grey for facts |
+| Navigation | Four thin dark line icons with labels, fading into the page. The current one is solid rose |
+| Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
+| Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
+| Book | Every service on one page, grouped by lounge, with a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
+| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, QR on Home, logo in Wallet. Also used for vouchers and the booked card |
+
+### Motion
+
+Buttons shrink slightly when pressed (150ms). Sheets slide up in 450ms and leave in 250ms, the same way they came. There is no confetti. People who ask their phone for less motion get fades instead. Curves are the `--curve-*` tokens. Only the welcome background drifts, slowly, and it stays still when less motion is asked for.
+
+Customer app rules, after Emil Kowalski's guidelines:
+
+- Things opened many times a day don't animate: the tab bar, moving between pages, the times on a day, the payment countdown. Home makes its entrance once, on first open.
+- Steps of one flow (sign-in, booking, moving a visit) slide 28px in 260ms: forward from the right, back from the left. The back button and the bottom button stay still.
+- A value or icon that changes in place settles in 150 to 200ms. The booking tray leaves the way it came, faster.
+- A bottom sheet with a bar at the top can be pulled down to close: a flick, or a slow pull past a quarter of its height. The bar and the gesture are one part, `src/components/ui/sheet-handle.tsx`, so never draw the bar by itself. On wide screens dialogs sit in the middle and don't drag.
+- A wrong code shakes once, always with the reason in words.
+- The booked card is set down like a photo (700ms). It is the one slow moment, because it is rare.
+- Next.js keeps visited pages and shows them again, which replays CSS entrances. Use `useStepIn` and `Swap` from `src/components/customer/motion.tsx`, which remember what was already shown.
+
+## What we do not take
+
+Lovi's logo, name, smiley character, photos, illustrations and wording. The product pictures are our own 3D renders and stand in for real lounge photos (`src/assets/products/`). Their background is one warm grey, `--shell`. The earlier pink versions are in `prototypes/products-pink/`.
+
+## Colours
+
+| Token | Value | Use |
+|---|---|---|
+| `--pink-500` | `#d42a66` | Main button and what is chosen. White text on it is about 4.9:1 |
+| `--pink-600` | `#a81c4e` | Small rose text |
+| `--pink-50`, `-100`, `-200` | `#fcf5f6`, `#f8eaed`, `#f1d5dc` | Chosen row, soft badge, text selection |
+| `--wine`, `-mid`, `-soft` | `#3a1223`, `#7d2c4a`, `#bf6a86` | The dark card only |
+| `--canvas`, `--shell`, `--fill`, `--fill-strong` | `#f7f5f4`, `#f5f3f2`, `#f5f3f2`, `#edeae8` | Page, picture background, secondary button, disabled |
+| `--ink`, `--ink-muted` | `#232021`, `#6f6a69` | Text |
+
+Headings are one colour. We tried a second pink tone on part of a heading and removed it on 22 December 2026, because it looked generated. Lilac, coral, orchid and yellow were removed the same day for the same reason.
+
+## Dashboards (receptionist, manager)
+
+- Adding or opening something slides in from the right over the current page (`src/components/panels.tsx`): new booking, register, add points, use a voucher, visit and customer card. It fills the screen on phones. Panels can stack, and closing one returns to the one below with its form intact. Forms don't close on an outside tap. Short edit forms (service, staff, team) stay as pop-ups.
+
+- Overview pages, the manager's Today and the group Overview (shared parts in `src/components/overview.tsx`): the key figures sit beside the title with no boxes, work that needs an answer comes next, tables come last. Keep tables to the few columns someone acts on and leave the rest to Reports. Show zero money as a grey dash, and progress as a wine-coloured bar with the count in words.
+- shadcn/ui, reading the same tokens, so they match the customer app.
+- Same shapes and colours, with more information on screen. Tables stay plain.
+- Status always has a word as well as a colour.
+- Cards, buttons, text fields, badges and dialogs are shadcn components in `src/components/ui`, shared with the customer app.
+- The side menu, tables, tabs, dropdowns, switches, tick boxes, option pills and lists use [Fluid Functionalism](https://www.fluidfunctionalism.com/) (MIT), in `src/components/fluid`. Staff side only.
+- One pale grey highlight (`--hover`) glides down a list with the pointer. The chosen item's background slides to its new place. Movement takes 80 to 240ms and is switched off when less motion is asked for.
+- We changed its grey to our pink, its sharp corners to 14px or full pills, and its 36px controls to 44px for tablets and phones.
+- Reception calendar: keep what sits above the grid short, so staff see the day at once. Arrivals are one strip, filters are 44px with no visible label (`compact` on `SelectField`), and the instructions open from the help button.
+- Calendar: drag a visit to a new time, person or day (hold it over the day arrows). On touch, hold first, then drag. All services in a visit move together. A new time asks for a yes, because the customer gets a message. A new person saves at once, with Undo. Click or tap an empty time to book it.
+- Keys: Cmd K or Ctrl K finds a customer or page. On the calendar, T is today, J next day, K previous day, N new booking.
+- Below 1024px the side menu opens from a button. Tables that don't fit turn into stacked rows (`src/components/data-table.tsx`).
+- To update a part, copy it by hand. `shadcn add` would write over `src/components/ui`.
+
+## A2UI and AI SDK UI
+
+Not used. A2UI lets an AI assistant build interface pieces, and AI SDK UI and Vercel's AI Elements (built on shadcn) are for chat screens. The brief has no assistant. Asked again on 2026-12-22 for the visual restyle: they would not help with it. Look at both again if one is added, for example "ask about today's numbers" for managers.
+Trial on 2026-12-22 with `@a2ui/react` 0.17.2, `@a2ui/web_core` 0.19.0 and zod 4.6.7: data bindings in our own components were not filled in, strict checking rejected even A2UI's own components, and the default setting accepted components we had not defined.
+
+## Booked screen
+
+- The visit appears as a card in the member card's colours, set down on the page, and a small round tick lands on its corner.
+- Tapping the card turns it to the check-in QR code.
+- With less motion asked for, the card fades in.
+- Code: `src/components/customer/appointment-card.tsx`, `screens/booked.tsx`. There are 15 product pictures, all our own renders.

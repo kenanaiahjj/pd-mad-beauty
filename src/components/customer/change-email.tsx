@@ -1,0 +1,51 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { TextField } from "@/components/text-field";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FieldGroup } from "@/components/ui/field";
+import { act } from "@/lib/demo/act";
+import { requestEmailChange } from "@/lib/demo/rules";
+import { useLang } from "./use-me";
+import { VerifyEmail } from "./verify-email";
+
+/** Asks for the new address, then for the code sent to it. Used by customers and at the counter. */
+export function ChangeEmail({ customerId, email, atCounter = false, short = false }: { customerId: string; email: string; atCounter?: boolean; short?: boolean }) {
+  const lang = useLang();
+  const t = atCounter ? (en: string) => en : lang.t;
+  const [step, setStep] = useState<"" | "email" | "code">("");
+  const [next, setNext] = useState("");
+  return (
+    <>
+      <Button type="button" variant={short ? "secondary" : "outline"} className={short ? "h-11" : "self-start"} aria-label={t("Change email", "Palitan ang email")} onClick={() => { setNext(""); setStep("email"); }}>{short ? t("Change", "Palitan") : t("Change email", "Palitan ang email")}</Button>
+      <Dialog open={step === "email"} onOpenChange={(open) => !open && setStep("")}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Change email", "Palitan ang email")}</DialogTitle>
+            <DialogDescription>
+              {atCounter ? "We send a code to the new email. Ask the customer to read it to you." : t("We send a code to your new email to check it’s yours.", "Magpapadala kami ng code sa bagong email para matiyak na sa iyo ito.")}{" "}
+              {t("Until then, nothing changes.", "Hangga’t hindi iyon nailalagay, walang magbabago.")}
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              // The profile form is around this dialog in React, though not on the page
+              e.stopPropagation();
+              if (act((s, now) => requestEmailChange(s, now, customerId, next, atCounter ? "receptionist" : "pwa")).ok) setStep("code");
+            }}
+          >
+            <FieldGroup>
+              <p className="wrap-anywhere text-muted-foreground">{t("Now", "Ngayon")} · {email}</p>
+              <TextField label={t("New email", "Bagong email")} type="email" required autoComplete={atCounter ? "off" : "email"} value={next} onChange={setNext} />
+              <Button size="cta" type="submit" disabled={!next.trim()}>{t("Send code", "Ipadala ang code")}</Button>
+            </FieldGroup>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <VerifyEmail open={step === "code"} onOpenChange={(open) => !open && setStep("")} atCounter={atCounter} onDone={() => toast.success(t("Email changed", "Napalitan ang email"))} />
+    </>
+  );
+}

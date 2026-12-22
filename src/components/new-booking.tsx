@@ -1,0 +1,148 @@
+"use client";
+
+import { Plus, X } from "lucide-react";
+import { useState } from "react";
+import { CustomerSearch } from "@/components/customer-search";
+import { usePanels } from "@/components/panels";
+import { SelectField } from "@/components/select-field";
+import { TimePicker } from "@/components/time-picker";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Switch } from "@/components/fluid/switch";
+import { Choices } from "@/components/fluid/choices";
+import { act } from "@/lib/demo/act";
+import { canRunTogether, closureOn, createBooking, feeFor, getCustomer, getLounge, getService, hoursOn, isDrip, layout, openSlots, peso, type Pick, staffFor, waivesFee } from "@/lib/demo/rules";
+import { useDemo } from "@/lib/demo/store";
+import { clock } from "@/lib/demo/time";
+import type { Booking } from "@/lib/demo/types";
+
+export type Slot = { staffId: string; day: string; start: number };
+
+/** One form, no steps, so a receptionist can book in under a minute. */
+export function NewBooking({ source, loungeId: fixed, customerId: given = "", slot, onDone }: { source: "receptionist" | "staff"; loungeId?: string; customerId?: string; /** The empty time tapped on the calendar. */ slot?: Slot; onDone: (id: string) => void }) {
+  const { state: s, now } = useDemo();
+  const { show } = usePanels();
+  const [began] = useState(() => Date.now());
+  const [customerId, setCustomer] = useState(given);
+  const [requestFee, setRequestFee] = useState(false);
+  const [via, setVia] = useState<Booking["via"]>(source === "staff" ? "staff" : "walk_in");
+  const [loungeId, setLounge] = useState(fixed ?? s.staff.find((x) => x.id === slot?.staffId)?.loungeId ?? s.lounges[0].id);
+  const [lines, setLines] = useState<Pick[]>([{ serviceId: "", staffId: "" }]);
+  const [wantTogether, setTogether] = useState(true);
+  const [day, setDay] = useState(slot?.day ?? s.day);
+  const [start, setStart] = useState<number | null>(slot?.start ?? null);
+
+  const picks = lines.filter((l) => l.serviceId && l.staffId);
+  const possible = canRunTogether(s, picks);
+  const together = wantTogether && possible;
+  const slots = openSlots(s, now, day, picks, together, true);
+  const chosen = start !== null && slots.includes(start) ? start : null;
+  const customer = s.customers.find((c) => c.id === customerId);
+  const ids = picks.map((p) => p.serviceId);
+  const fee = customer && ids.length ? feeFor(s, customerId, ids) : null;
+  const canWaive = waivesFee(s, via, ids);
+  const total = ids.reduce((sum, id) => sum + getService(s, id).price, 0);
+  const due = canWaive && !requestFee ? 0 : fee?.amount ?? 0;
+  const minutes = picks.length ? Math.max(...layout(s, picks, 0, together).map((l) => l.start + l.minutes)) : 0;
+  const menu = s.services.filter((x) => x.loungeId === loungeId && x.active);
+
+  const change = (i: number, line: Pick) => setLines(lines.map((l, j) => (i === j ? line : l)));
+  function choose(i: number, serviceId: string) {
+    const used = lines.filter((_, j) => j !== i).map((l) => l.staffId);
+    const people = staffFor(s, serviceId);
+    change(i, { serviceId, staffId: (people.find((x) => x.id === slot?.staffId && !used.includes(x.id)) ?? people.find((x) => !used.includes(x.id)) ?? people[0])?.id ?? "" });
+  }
+
+  return (
+    <div className="grid gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            {customer ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-0 grow">
+                  <p className="text-lg font-medium">{customer.name}</p>
+                  <p className="truncate text-muted-foreground">{customer.email}</p>
+                </div>
+                <Badge variant={customer.verified ? "ok" : "warn"}>{customer.verified ? "Verified" : "Pending verification"}</Badge>
+                {customer.allergy && <Badge variant="bad">Allergy: {customer.allergy}</Badge>}
+                <Button variant="ghost" onClick={() => setCustomer("")}>Change</Button>
+              </div>
+            ) : (
+              <CustomerSearch onPick={setCustomer}>
+                {source === "receptionist" && <Button variant="ghost" className="self-start" onClick={() => show({ kind: "register", onDone: setCustomer })}>Register a new customer</Button>}
+              </CustomerSearch>
+            )}
+            {source === "receptionist" && (
+              <Choices label="How they booked" value={via} onChange={(v) => setVia(v as Booking["via"])} options={[{ value: "walk_in", label: "Walk-in" }, { value: "phone", label: "Phone" }, { value: "messenger", label: "Messenger" }]} />
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Services</CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {!fixed && (
+              <Choices label="Lounge" value={loungeId} onChange={(v) => { setLounge(v); setLines([{ serviceId: "", staffId: "" }]); }} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
+            )}
+            {lines.map((line, i) => (
+              <div key={i} className="flex flex-wrap items-end gap-2">
+                <SelectField className="min-w-36 flex-1" label={`Service ${i + 1}`} value={line.serviceId} onChange={(v) => choose(i, v)} options={[{ value: "", label: "Choose" }, ...menu.map((x) => ({ value: x.id, label: `${x.name}, ${x.minutes} min` }))]} />
+                <SelectField className="min-w-36 flex-1" label="Staff" value={line.staffId} onChange={(staffId) => change(i, { ...line, staffId })} options={line.serviceId ? staffFor(s, line.serviceId).map((x) => ({ value: x.id, label: x.name })) : [{ value: "", label: "Service first" }]} />
+                {lines.length > 1 && <Button variant="ghost" size="icon" aria-label={`Remove service ${i + 1}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}><X /></Button>}
+              </div>
+            ))}
+            <Button variant="outline" className="self-start" onClick={() => setLines([...lines, { serviceId: "", staffId: "" }])}><Plus data-icon="inline-start" />Add a service</Button>
+            {picks.length > 1 && (
+              <Switch
+                className="flex-row-reverse justify-between border-t px-0 pt-5 pb-0"
+                disabled={!possible}
+                checked={together}
+                onToggle={() => setTogether(!together)}
+                label={<>
+                  <span className="block font-medium">Do these together</span>
+                  <span className="block text-sm text-muted-foreground">{possible ? `${minutes} minutes in total` : "Needs different staff and an allowed pair"}</span>
+                </>}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+      <Card>
+        <CardHeader><CardTitle>Time</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          {picks.length ? (
+            <TimePicker from={s.day} day={day} onDay={setDay} slots={slots} start={chosen} onStart={setStart} empty={hoursOn(getLounge(s, loungeId), day) ? "No time when everyone is free. Try another day or person." : `Closed on this day${closureOn(getLounge(s, loungeId), day) ? ` (${closureOn(getLounge(s, loungeId), day)!.reason})` : ""}. Try another.`} />
+          ) : (
+            <p className="text-muted-foreground">Choose a service to see open times.</p>
+          )}
+          {picks.length > 0 && (
+            <div className="space-y-2 border-t pt-4">
+              {picks.map((line, i) => {
+                const service = getService(s, line.serviceId);
+                return <p key={i} className="flex justify-between gap-3"><span>{service.name}</span>{peso(service.price)}</p>;
+              })}
+              <p className="flex justify-between font-medium"><span>Total · {minutes} min</span>{peso(total)}</p>
+              {fee && canWaive && fee.amount > 0 && (
+                <Switch checked={requestFee} onToggle={() => setRequestFee(!requestFee)} label={requestFee ? "Request the usual fee" : "Walk-in fee waived"} />
+              )}
+              {fee && <p>Fee due now {peso(due)} · At checkout {peso(Math.max(0, total - due))}</p>}
+            </div>
+          )}
+          {fee && due > 0 && <p>{fee.why} The customer pays on their phone within {s.settings.holdMinutes} minutes.</p>}
+          {isDrip(s, ids) && <p>The customer fills in a health form on their phone, then the nurse or doctor reviews it.</p>}
+          <Button
+            size="cta"
+            disabled={!customer || chosen === null || picks.length !== lines.length}
+            onClick={() => {
+              const result = act((st, at) => createBooking(st, at, { customerId, picks, day, start: chosen!, together, source, via, requestFee, seconds: Math.round((at - began) / 1000) }), `Booked ${customer ? getCustomer(s, customerId).name : ""}`);
+              if (result.ok) onDone(result.value);
+            }}
+          >
+            {!customer ? "Choose a customer" : !picks.length ? "Choose a service" : chosen === null ? "Choose a time" : `Book ${clock(chosen)}, ${picks.map((p) => getService(s, p.serviceId).name).join(" + ")}`}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

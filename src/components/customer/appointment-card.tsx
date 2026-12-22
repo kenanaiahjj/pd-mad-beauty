@@ -1,0 +1,82 @@
+"use client";
+
+import { Check, Clock3, QrCode } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ProductImage } from "@/components/product-image";
+import { memberCode, Qr } from "@/components/qr";
+import { bookingImage, bookingName, getLounge, startOf } from "@/lib/demo/rules";
+import { clock, fullDate, shortDay } from "@/lib/demo/time";
+import type { Booking } from "@/lib/demo/types";
+import { cn } from "@/lib/utils";
+import { useMe } from "./use-me";
+
+const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The keepsake on the booked screen. It leans toward the finger, and a tap turns it over to the check-in code. */
+export function AppointmentCard({ b }: { b: Booking }) {
+  const { s, me, lang, t } = useMe();
+  const [turned, setTurned] = useState(false);
+  const tilt = useRef<HTMLSpanElement>(null);
+  const waiting = b.status === "pending_review";
+
+  useEffect(() => {
+    if (waiting || still()) return;
+    const timer = setTimeout(() => navigator.vibrate?.(14), 450);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+
+  function lean(e: React.PointerEvent<HTMLButtonElement>) {
+    if (still()) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) - 0.5;
+    const y = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)) - 0.5;
+    tilt.current!.style.transform = `rotateX(${-y * 7}deg) rotateY(${x * 9}deg)`;
+  }
+  function rest() {
+    tilt.current!.style.transform = "";
+  }
+
+  const face = "aura absolute! inset-0 flex flex-col rounded-[34px] p-2.5 text-left text-white backface-hidden";
+  return (
+    <div className="relative mx-auto w-[min(17.5rem,38dvh)] perspective-[1100px]">
+      <div className="deal transform-3d">
+          <button
+            type="button"
+            aria-label={turned
+              ? t("Your check-in code. Turn the card back", "Ang check-in code mo. Ibalik ang card")
+              : t(`${bookingName(s, b)}. Turn the card over for your check-in code`, `${bookingName(s, b)}. Baliktarin ang card para sa check-in code`)}
+            onClick={() => setTurned(!turned)}
+            onPointerMove={lean}
+            onPointerLeave={rest}
+            onPointerUp={(e) => e.pointerType !== "mouse" && rest()}
+            onPointerCancel={rest}
+            className="block aspect-3/4 w-full cursor-pointer touch-pan-y rounded-[34px] outline-none transform-3d select-none focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            <span ref={tilt} className="block size-full transition-transform duration-300 ease-[var(--curve-out)] transform-3d">
+              <span className={cn("relative block size-full transition-transform duration-600 ease-[var(--curve-out)] transform-3d", turned && "rotate-y-180")}>
+                <span className={face}>
+                  <span className="aura-light" />
+                  <ProductImage name={bookingImage(s, b)} sizes="270px" preload className="min-h-0 w-full flex-1 rounded-[24px]" />
+                  <span className="flex items-end justify-between gap-2 px-2.5 pt-4 pb-2">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px]">{getLounge(s, b.loungeId).name}</span>
+                      <span className="block pt-0.5 font-heading text-[32px] leading-none font-medium tracking-[-0.03em] whitespace-nowrap tabular-nums">{clock(startOf(b))}</span>
+                      <span className="block pt-1.5 text-[15px]">{shortDay(b.day, lang)}, {fullDate(b.day, lang)}</span>
+                    </span>
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-accent-foreground"><QrCode strokeWidth={1.8} className="size-5" /></span>
+                  </span>
+                </span>
+                <span className={cn(face, "rotate-y-180 items-center justify-center gap-5 text-center")}>
+                  <span className="aura-light" />
+                  <span className="rounded-[26px] bg-white p-4.5"><Qr value={memberCode(me.id)} label="" className="size-36" /></span>
+                  <span className="rounded-full bg-white px-4.5 py-2.5 text-[15px] font-medium text-foreground">{t("Show this when you arrive", "Ipakita pagdating mo")}</span>
+                </span>
+              </span>
+            </span>
+          </button>
+      </div>
+      <span aria-hidden="true" className={cn("stamp pointer-events-none absolute -top-3 -right-3 grid size-14 place-items-center rounded-full border-4 border-background text-white transition-opacity duration-200", waiting ? "bg-(--wine-mid)" : "bg-primary", turned && "opacity-0")}>
+        {waiting ? <Clock3 strokeWidth={2} className="size-6" /> : <Check strokeWidth={2.4} className="size-6.5" />}
+      </span>
+    </div>
+  );
+}

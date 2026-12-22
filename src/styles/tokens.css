@@ -1,0 +1,99 @@
+/*
+  MAD Beauty design tokens. One source for the customer PWA and the shadcn dashboards.
+  Variable names in the second block are the ones shadcn/ui reads.
+  Usage rules: docs/DESIGN.md
+*/
+:root {
+  /* The one accent. 500: the main button and what is chosen. 600: small text and links. The rest are faint tints. */
+  --pink-50: #fcf5f6;
+  --pink-100: #f8eaed;
+  --pink-200: #f1d5dc;
+  --pink-500: #d42a66;
+  --pink-600: #a81c4e;
+
+  /* Behind every product picture, the same colour as the picture's own background */
+  --shell: #f5f3f2;
+
+  /* Member card, voucher and booked card: one hue, dark to soft */
+  --wine: #3a1223;
+  --wine-mid: #7d2c4a;
+  --wine-soft: #bf6a86;
+
+  /* Neutrals, measured from the reference */
+  --canvas: #f7f5f4;
+  --surface: #ffffff;
+  --fill: #f5f3f2;
+  --fill-strong: #edeae8;
+  --line: #edeae8;
+  --ink: #232021;
+  --ink-muted: #6f6a69;
+
+  /* Status. Always paired with a text label. */
+  --ok-bg: #e9f1ea;
+  --ok-ink: #245c3b;
+  --warn-bg: #f8efd6;
+  --warn-ink: #654604;
+  --bad-bg: #f9e9e6;
+  --bad-ink: #98271d;
+
+  /* Shape */
+  --radius-card: 28px;
+  --radius-section: 28px;
+  --radius-sheet: 38px;
+  --radius-pill: 999px;
+
+  /* Type */
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-body: "Inter Tight", system-ui, sans-serif;
+
+  /* Depth */
+  /* The main button's pale edge */
+  --glow-rim: inset 0 0 12px 2px rgb(255 214 226 / 0.62);
+  /* Round controls */
+  --shadow-orb: 0 0 0 1px rgb(35 32 33 / 0.04), 0 4px 14px -6px rgb(35 32 33 / 0.16);
+  --shadow-card: 0 0 0 1px rgb(35 32 33 / 0.05);
+  --shadow-soft: 0 0 0 1px rgb(35 32 33 / 0.03), 0 3px 12px -4px rgb(35 32 33 / 0.12);
+  --shadow-float: 0 0 0 1px rgb(35 32 33 / 0.03), 0 12px 32px -10px rgb(35 32 33 / 0.2);
+
+  /* Motion */
+  --curve-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --curve-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --curve-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Staff side, read by src/components/fluid */
+  --hover: rgb(35 32 33 / 0.035);
+  --active: rgb(35 32 33 / 0.065);
+  --fluid-accent: var(--pink-500);
+  --focus-ring: var(--pink-600);
+  --fs-body: 15px;
+  --lh-body: 22px;
+
+  /* shadcn/ui */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--pink-500);
+  --primary-foreground: #ffffff;
+  --secondary: var(--fill);
+  --secondary-foreground: var(--ink);
+  --muted: var(--fill);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--pink-50);
+  --accent-foreground: var(--pink-600);
+  --destructive: #98271d;
+  --border: var(--line);
+  --input: #a8a2a0;
+  --ring: var(--pink-600);
+  --radius: 1rem;
+  --sidebar: transparent;
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--pink-500);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--surface);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--pink-600);
+}

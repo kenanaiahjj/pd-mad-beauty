@@ -1,0 +1,49 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { MotionConfig } from "motion/react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Glide } from "@/components/fluid/glide";
+import { PanelProvider, usePanels } from "@/components/panels";
+import { SelectField } from "@/components/select-field";
+import { Button } from "@/components/ui/button";
+import { getStaff, hasLeft } from "@/lib/demo/rules";
+import { run, useDemo } from "@/lib/demo/store";
+import { cn } from "@/lib/utils";
+
+export const isClinical = (role: string) => role === "Nurse" || role === "Doctor";
+
+export function StaffShell({ children }: { children: React.ReactNode }) {
+  return <MotionConfig reducedMotion="user"><PanelProvider><Shell>{children}</Shell></PanelProvider></MotionConfig>;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { state: s } = useDemo();
+  const path = usePathname();
+  const { show } = usePanels();
+  const me = getStaff(s, s.staffId);
+  const waiting = s.bookings.filter((b) => b.status === "pending_review").length;
+  const tabs = [
+    { href: "/me", label: "My day" },
+    { href: "/me/clients", label: "Clients" },
+    { href: "/me/alerts", label: "Alerts" },
+    { href: "/me/profile", label: "Profile" },
+    ...(isClinical(me.role) ? [{ href: "/me/clinical", label: `Clinical review${waiting ? ` (${waiting})` : ""}` }] : []),
+  ];
+  return (
+    <div className="mx-auto min-h-dvh w-full max-w-[560px] px-4 pt-[max(env(safe-area-inset-top),20px)] pb-16">
+      <div className="flex items-end gap-3 px-1 pb-4">
+        <SelectField label="Preview as" value={s.staffId} onChange={(id) => run((st) => void (st.staffId = id))} options={s.staff.filter((x) => !hasLeft(x, s.day) || x.id === s.staffId).map((x) => ({ value: x.id, label: `${x.name}, ${x.role}` }))} />
+        <Link href="/desk" className="shrink-0 py-3 text-sm text-muted-foreground underline underline-offset-4">Reception view</Link>
+      </div>
+      <nav aria-label="Staff" className="pb-3">
+        <Glide axis="xy" radius="rounded-full" marked={tabs.findIndex((t) => t.href === path)} markClassName="bg-card shadow-(--shadow-float)" className="flex flex-wrap gap-1">
+        {tabs.map((t) => <Link key={t.href} data-glide href={t.href} aria-current={path === t.href ? "page" : undefined} className={cn("flex h-11 items-center rounded-full px-4 text-[15px]", "transition-[color] duration-100", path !== t.href && "text-muted-foreground")}>{t.label}</Link>)}
+        </Glide>
+        <Button className="mt-2" onClick={() => show({ kind: "booking", own: true })}><Plus data-icon="inline-start" />New booking</Button>
+      </nav>
+      {children}
+    </div>
+  );
+}
