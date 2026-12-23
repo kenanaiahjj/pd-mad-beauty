@@ -77,12 +77,15 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
 | Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
 | Book | Every service on one page, grouped by lounge, with a search and a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
-| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, a small QR and the earning rate on Home, a large QR with the logo in Wallet. The row under it is only about using points. Also used while making a voucher and for the booked card. It is the only QR on a page |
-| Wallet | Member card with the QR, then two tabs: Vouchers and Points history. It always opens on Vouchers, because they run out in a day. A voucher is a row with its end time; "Show code" opens its QR in a sheet, so two codes are never on screen together. History shows the latest five, then "Show all" |
+| Member card (`aura`) | Near-black wine, soft beams from the top right, rose light pooling at the bottom, a lit rim, fine grain and a little dust. The light is `AuraLight` (`aura-light.tsx`) and sits behind the content, so it never tints a QR. Keep the middle of each fade a strong pink: pale pink over near-black turns grey. White text stays on the dark side; `--pool` and `--pool-y` move the light when something sits at the bottom. Figures use `aura-figure`, buttons on it `aura-glass`. On Home it stays short (about 230px), so the next visit and the lounges show without scrolling: points beside a small QR, and one glass button: use points, or how many are left to the next voucher, filling up. Wallet has a large QR with the earning rate under it, and the logo. Also used for the booked card, Welcome, the voucher ticket and the points strip at reception. It is the only QR on a page |
+| Voucher ticket | `voucher-ticket.tsx`: the same light on a ticket with notches and a tear line, and frosted glass on its corner. Petals pressed into the paper show only where the light crosses. The glass edge splits light into peach and lilac, the only place those colours appear. Shown right after making a voucher (`/voucher?code=`) and small above the QR in the code sheet. The QR itself is always flat and still |
+| Gem | `gem.tsx`: a small block of rose glass with a number inside a ring of sparks: points just earned (Welcome, a finished visit) and visit milestones |
+| Visit milestones | `milestones.tsx`: a gem for the 1st, 5th, 10th, 25th, 50th and 100th finished visit, with one spark for every visit. Large on the visit that reached it, where it turns into place once. The set is in Visits, four to a row and still, with the next one in grey. A keepsake only: no points or perks |
+| Wallet | Member card with the QR, then two tabs: Vouchers and Points history. It always opens on Vouchers, because they run out in a day. A voucher is a row with a small ticket (`MiniTicket`) whose light spills onto it, its end time and a QR icon. The whole row opens its QR in a sheet, so two codes are never on screen together. History shows the latest five, then "Show all" |
 
 ### Motion
 
-Buttons shrink slightly when pressed (150ms). Sheets slide up in 450ms and leave in 250ms, the same way they came. There is no confetti. People who ask their phone for less motion get fades instead. Curves are the `--curve-*` tokens. Only the welcome background drifts, slowly, and it stays still when less motion is asked for.
+Buttons shrink slightly when pressed (150ms). Sheets slide up in 450ms and leave in 250ms, the same way they came. There is no confetti. People who ask their phone for less motion get fades instead. Curves are the `--curve-*` tokens. Three things keep moving, all slowly: the welcome background, the light in the member card (7 to 14s each way), and a voucher ticket (its light, 14s each way; a new one also floats by 1 or 2px). The sparks in a gem turn once in 36s. They use only transform and opacity, and stay still when less motion is asked for. Staff pages use `<AuraLight still />`.
 
 Customer app rules, after Emil Kowalski's guidelines:
 
@@ -92,6 +95,10 @@ Customer app rules, after Emil Kowalski's guidelines:
 - A bottom sheet with a bar at the top can be pulled down to close: a flick, or a slow pull past a quarter of its height. The bar and the gesture are one part, `src/components/ui/sheet-handle.tsx`, so never draw the bar by itself. On wide screens dialogs sit in the middle and don't drag.
 - A wrong code shakes once, always with the reason in words.
 - The booking confirmation is the one slow moment, because it is rare. See Booked screen.
+- The Home card turns a little toward the finger or mouse (`lean` in `motion.tsx`), and its light follows.
+- While someone chooses an amount, the ticket stays put and its light drifts, like the Home card. Changing the amount moves only the number.
+- A new voucher rises under the glass, then the glass slides to its corner (1.5s, once per voucher). The ticket leans toward the finger; the pressed logo and the light change as it turns.
+- When points went up since the customer last looked, the number counts up and the beam crosses the card (about 1.5s). Otherwise the member card never moves.
 - Next.js keeps visited pages and shows them again, which replays CSS entrances. Use `useStepIn` and `Swap` from `src/components/customer/motion.tsx`, which remember what was already shown.
 
 ## What we do not take
@@ -134,7 +141,7 @@ Headings are one colour. We tried a second pink tone on part of a heading and re
 - Calendar: drag a visit to a new time, person or day (hold it over the day arrows). On touch, hold first, then drag. All services in a visit move together. A new time asks for a yes, because the customer gets a message. A new person saves at once, with Undo. Click or tap an empty time to book it.
 - Calendar blocks: white is still to come, tinted is in the lounge now, grey is done, dashed is pending. Text starts at the top. The time line runs behind the blocks, with the time beside it.
 - Keys: Cmd K or Ctrl K finds a customer or page. On the calendar, T is today, J next day, K previous day, N new booking.
-- Below 1024px the side menu opens from a button. Tables that don't fit turn into stacked rows (`src/components/data-table.tsx`). Stacked rows leave out `wideOnly` columns and `usual` values. Tables repeated per lounge set a `width` for each column so they line up.
+- Below 1024px the side menu opens from a button. Tables that don't fit turn into stacked rows (`src/components/data-table.tsx`). Stacked rows leave out `wideOnly` columns, `usual` values, empty values and dashes (`data-none`). The row’s button sits in its top right corner. Tables repeated per lounge set a `width` for each column so they line up.
 - To update a part, copy it by hand. `shadcn add` would write over `src/components/ui`.
 
 ## A2UI and AI SDK UI
@@ -183,6 +190,8 @@ Every list has to work with 40 staff, 70 services and 7 lounges. The controls be
 - **Tables:** give `page`. Staff schedules and Services also get a search and a lounge filter, past 12 people or 24 services.
 - **Customers choosing staff:** up to 7 are listed. Past that, the 5 who are free soonest, then "All 12 staff" with a search. Someone picked from the full list joins the short one.
 - **Customers choosing services:** a lounge with more than 9 shows two of each type, then "All 27 services". The search looks at names, types and lounges.
+- **Customer lists:** Visits shows the last 5 past visits, Wallet history and Inbox their latest few, then "Show all".
+- **Staff clients:** whoever comes next is first, then the most recent. The search appears past 6 clients.
 - **Calendar:** columns follow the lounges. Past 8 columns, people who are off with no visits are hidden behind "Show 4 off".
 - **Reception booking:** staff starts on "Anyone", which shows every open time and names the person once a time is chosen.
 - **Finding times:** use `openTimes` or `earliestTime`. They ask who is free at each time. Never try every combination of staff.

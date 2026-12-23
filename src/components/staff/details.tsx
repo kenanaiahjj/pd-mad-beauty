@@ -9,6 +9,7 @@ import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getCustomer, getLounge, getService, getStaff, peso } from "@/lib/demo/rules";
+import { matches } from "@/lib/search";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, WEEKDAYS } from "@/lib/demo/time";
 
@@ -36,11 +37,17 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
     const lines = visits.filter((b) => b.customerId === id && b.status !== "no_show").flatMap((b) => b.lines.filter((l) => l.staffId === me.id).map((line) => ({ b, line }))).sort((x, y) => x.b.day.localeCompare(y.b.day) || x.line.start - y.line.start);
     const next = lines.find(({ b }) => b.day >= s.day && b.status !== "completed");
     const one = next ?? lines.at(-1);
-    return one && `${next ? "Next" : "Last"}: ${dateLabel(one.b.day)}, ${getService(s, one.line.serviceId).name}`;
+    if (!one) return null;
+    const day = one.b.day === s.day ? "today" : dateLabel(one.b.day);
+    return { next: !!next, at: `${one.b.day} ${String(one.line.start).padStart(4, "0")}`, text: `${next ? "Next" : "Last"}: ${day}${next ? `, ${clock(one.line.start)}` : ""}, ${getService(s, one.line.serviceId).name}` };
   };
 
   const client = s.customers.find((c) => c.id === open);
-  const found = clients.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+  // Whoever comes next is at the top, then the most recent
+  const found = clients
+    .filter((c) => matches(c.name, query))
+    .map((c) => ({ c, visit: seen(c.id) }))
+    .sort((x, y) => Number(!x.visit?.next) - Number(!y.visit?.next) || (x.visit?.next ? 1 : -1) * (x.visit?.at ?? "").localeCompare(y.visit?.at ?? ""));
 
   return (
     <main className="space-y-3">
@@ -59,9 +66,9 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
       {view === "Clients" && (clients.length ? <>
         {clients.length > 6 && <TextField compact label="Search clients" placeholder="Search clients" type="search" autoComplete="off" value={query} onChange={setQuery} />}
         {!found.length && <Nothing>No client found</Nothing>}
-        {found.length > 0 && <ul className="rounded-3xl bg-card px-5 py-2">{found.map((c) => (
+        {found.length > 0 && <ul className="rounded-3xl bg-card px-5 py-2">{found.map(({ c, visit }) => (
         <li key={c.id} className="row p-0"><button type="button" onClick={() => setOpen(c.id)} className="flex w-full cursor-pointer flex-col items-start gap-2 rounded-xl px-3 py-3.5 text-left wrap-anywhere hover:bg-muted">
-          <span className="min-w-0"><span className="block font-medium">{c.name}</span><span className="block text-sm">{seen(c.id)}</span>{c.notes && <span className="block text-sm text-muted-foreground">{c.notes}</span>}</span>
+          <span className="min-w-0"><span className="block font-medium">{c.name}</span><span className="block text-sm">{visit?.text}</span>{c.notes && <span className="block text-sm text-muted-foreground">{c.notes}</span>}</span>
           {c.allergy && <AllergyBadge allergy={c.allergy} />}
         </button></li>
       ))}</ul>}</> : <Nothing>No clients yet</Nothing>)}

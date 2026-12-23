@@ -21,10 +21,10 @@ export function Task({ title, note, children }: { title: string; note: string; c
 }
 
 /** Pesos for a table cell. Zero is a grey dash, so real amounts stand out. */
-export const amount = (n: number) => (n ? peso(n) : <><span aria-hidden className="text-muted-foreground">—</span><span className="sr-only">{peso(0)}</span></>);
+export const amount = (n: number) => (n ? peso(n) : <><span aria-hidden data-none className="text-muted-foreground">—</span><span className="sr-only">{peso(0)}</span></>);
 
 /** A count for a table cell. Zero is a grey dash too. */
-export const count = (n: number) => n || <><span aria-hidden className="text-muted-foreground">—</span><span className="sr-only">0</span></>;
+export const count = (n: number) => n || <><span aria-hidden data-none className="text-muted-foreground">—</span><span className="sr-only">0</span></>;
 
 /** A count with a bar. The words carry the meaning, the bar is for comparing rows. */
 export function Progress({ done, of }: { done: number; of: number }) {

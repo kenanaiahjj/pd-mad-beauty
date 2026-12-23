@@ -1,13 +1,12 @@
 "use client";
 
+import { QrCode } from "lucide-react";
 import Link from "next/link";
 import { Tabs, TabsItem, TabsPanel } from "@/components/fluid/tabs";
-import { Qr } from "@/components/qr";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { balance, bookingName, codeWaiting, getLounge, peso, sendCode } from "@/lib/demo/rules";
 import { act } from "@/lib/demo/act";
-import { fullDate, dayOf, stamp } from "@/lib/demo/time";
+import { clock, dateLabel, dayOf, fullDate, minuteOf } from "@/lib/demo/time";
 import type { LedgerEntry, Voucher } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
 import { MemberCard } from "../member-card";
@@ -15,6 +14,8 @@ import { Line, Panel } from "../screen";
 import { TabBar } from "../tab-bar";
 import { useMe } from "../use-me";
 import { VerifyEmail } from "../verify-email";
+import { VoucherCode } from "../voucher-code";
+import { MiniTicket } from "../voucher-ticket";
 import { useEffect, useState } from "react";
 
 /** Past this many, the history waits behind a button. */
@@ -56,28 +57,43 @@ export function WalletScreen() {
         <TabsItem index={1} label={t("Points history", "Kasaysayan")} className="h-11 justify-center" />
       </Tabs>
       <TabsPanel idPrefix="wallet" index={0} selectedIndex={tab}>
-        <Panel className={vouchers.length ? "pt-3" : undefined}>
+        <Panel className={vouchers.length ? "p-3" : undefined}>
           {vouchers.length > 0 && (
-            <ul className="divide-y">
-              {vouchers.map((v) => (
-                <li key={v.code} className="flex min-h-18 items-center justify-between gap-4 py-3">
-                  <span className="min-w-0">
-                    <span className="block font-medium tabular-nums">{peso(v.value)}{v.scenario === "a" && ` ${t("discount", "bawas")}`}</span>
-                    <span className="block text-sm text-muted-foreground tabular-nums">{v.status === "active" ? `${t("Until", "Hanggang")} ${stamp(v.expires, lang)}` : t("At the counter", "Nasa counter")}</span>
-                  </span>
-                  {v.status === "active" && <Button variant="secondary" className="h-11 shrink-0" aria-label={`${t("Show code", "Ipakita ang code")}, ${peso(v.value)}`} onClick={() => { setShown(v); setOpen(true); }}>{t("Show code", "Ipakita ang code")}</Button>}
-                </li>
-              ))}
+            <ul className="flex flex-col gap-2">
+              {vouchers.map((v) => {
+                const row = "ticket-row flex w-full items-center gap-4 rounded-2xl p-4 text-left";
+                const inside = (
+                  <>
+                    <MiniTicket className="w-19 shrink-0" />
+                    <span className="min-w-0 grow">
+                      <span className="block text-[17px] font-medium tabular-nums">{peso(v.value)}{v.scenario === "a" && ` ${t("discount", "bawas")}`}</span>
+                      <span className="block text-sm text-muted-foreground tabular-nums">{v.status === "active" ? <>{t("Until", "Hanggang")} <span className="whitespace-nowrap">{dateLabel(dayOf(v.expires), lang)},</span> {clock(minuteOf(v.expires)).replace(" ", "\u00a0")}</> : t("At the counter", "Nasa counter")}</span>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={v.code}>
+                    {v.status === "active" ? (
+                      <button type="button" className={`${row} cursor-pointer outline-none transition-[scale] duration-150 active:scale-[0.97]`} onClick={() => { setShown(v); setOpen(true); }}>
+                        {inside}
+                        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card"><QrCode aria-hidden="true" className="size-5.5" strokeWidth={1.6} /><span className="sr-only">{t("Show code", "Ipakita ang code")}</span></span>
+                      </button>
+                    ) : (
+                      <span className={row}>{inside}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {!me.verified ? (
             <>
-              <p className="pb-5">{t("Verify your email to use points", "I-verify ang email para magamit ang points")}</p>
+              <p className={cn("pb-5", vouchers.length > 0 && "px-2 pt-5")}>{t("Verify your email to use points", "I-verify ang email para magamit ang points")}</p>
               <Button size="cta" onClick={() => act((st, at) => { if (!codeWaiting(st, at, me.email)) sendCode(st, at, me.email); }).ok && setVerifying(true)}>{t("Send code", "Ipadala ang code")}</Button>
               <VerifyEmail open={verifying} onOpenChange={setVerifying} />
             </>
           ) : short > 0 ? (
-            <p className={cn(vouchers.length > 0 && "border-t pt-4")}>{t(`${short.toLocaleString("en-PH")} more points for a ${peso(s.settings.voucherStep)} voucher`, `${short.toLocaleString("en-PH")} points pa para sa ${peso(s.settings.voucherStep)} voucher`)}</p>
+            <p className={cn(vouchers.length > 0 && "px-2 pt-4 pb-2")}>{t(`${short.toLocaleString("en-PH")} more points for a ${peso(s.settings.voucherStep)} voucher`, `${short.toLocaleString("en-PH")} points pa para sa ${peso(s.settings.voucherStep)} voucher`)}</p>
           ) : (
             <Link href="/voucher" className={buttonVariants({ size: "cta", className: vouchers.length ? "mt-3" : undefined })}>{t("Make a voucher", "Gumawa ng voucher")}</Link>
           )}
@@ -104,22 +120,7 @@ export function WalletScreen() {
           {!all && history.length > RECENT && <Button variant="ghost" className="-ml-4 h-11" onClick={() => setAll(true)}>{t("Show all", "Ipakita lahat")}</Button>}
         </Panel>
       </TabsPanel>
-      <Dialog open={showing} onOpenChange={setOpen}>
-        <DialogContent>
-          {shown && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{`${peso(shown.value)} ${shown.scenario === "a" ? t("discount", "bawas") : "voucher"}`}</DialogTitle>
-                <DialogDescription>{t("One use, until", "Isang gamit, hanggang")} {stamp(shown.expires, lang)}</DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col items-center gap-5 pt-2 pb-4">
-                <Qr value={shown.code} label={t("Voucher QR code", "Voucher QR code")} className="size-52" />
-                <p className="text-xl font-medium tracking-[0.02em]">{shown.code}</p>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <VoucherCode voucher={shown} open={showing} onOpenChange={setOpen} />
       <TabBar />
     </main>
   );

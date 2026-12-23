@@ -9,13 +9,15 @@ import { ProductImage } from "@/components/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { act } from "@/lib/demo/act";
-import { bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, moveSlots, paidLeft, peso, reschedule, serviceImage, startOf, submitHealth } from "@/lib/demo/rules";
+import { bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, milestones, moveSlots, paidLeft, peso, reschedule, serviceImage, startOf, submitHealth } from "@/lib/demo/rules";
 import { clock, dateLabel, HOUR, stamp, toMs } from "@/lib/demo/time";
 import { canRebook, rebookHref } from "../book-again";
 import { Dock } from "../dock";
 import { feeOutcome } from "../fee-outcome";
+import { Gem } from "../gem";
 import { HealthForm } from "../health-form";
 import { LoungeContact, noTimes } from "../lounge-contact";
+import { MilestoneReached } from "../milestones";
 import type { Turn } from "../motion";
 import { Line, Panel, Screen } from "../screen";
 import { useMe } from "../use-me";
@@ -46,6 +48,8 @@ export function VisitScreen() {
   const started = toMs(b.day, startOf(b)) <= now;
   const canChange = ["pending_fee", "pending_review", "confirmed"].includes(b.status);
   const needsForm = isDrip(s, b.lines.map((l) => l.serviceId)) && !b.health && canChange;
+  const earned = s.ledger.filter((e) => e.bookingId === b.id && e.kind === "earn").reduce((n, e) => n + e.points, 0);
+  const milestone = milestones(s, me.id).reached.find((m) => m.booking.id === b.id);
   const payments = s.payments.filter((p) => p.bookingId === b.id && p.status === "paid");
 
   if (mode === "health")
@@ -71,6 +75,7 @@ export function VisitScreen() {
   return (
     <Screen step={mode} turn={turn} back="/visits" backLabel={t("Visits", "Mga visit")} title={`${dateLabel(b.day, lang)},`} accent={clock(startOf(b))}>
       <div className="flex flex-col gap-2">
+        {milestone && <MilestoneReached id={b.id} visits={milestone.visits} earned={earned} />}
         <Panel>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-5">
             <h2 className="title">{getLounge(s, b.loungeId).name}</h2>
@@ -86,6 +91,12 @@ export function VisitScreen() {
           </div>
           <Line label={t("Estimated total", "Tinatayang kabuuan")} detail={b.status === "confirmed" ? undefined : b.id} className="mt-5 border-t pt-5">{peso(b.lines.reduce((sum, l) => sum + l.price, 0))}</Line>
         </Panel>
+        {earned > 0 && !milestone && (
+          <Panel className="flex items-center gap-5 py-5">
+            <Gem className="size-16 shrink-0">{`+${earned.toLocaleString("en-PH")}`}</Gem>
+            <p className="font-medium">{t(`You earned ${earned.toLocaleString("en-PH")} points`, `Nakakuha ka ng ${earned.toLocaleString("en-PH")} points`)}</p>
+          </Panel>
+        )}
         {needsForm && (
           <Panel className="flex items-center justify-between gap-4">
             <p><span className="block font-medium">{t("Health questions", "Mga tanong sa kalusugan")}</span><span className="block text-sm text-muted-foreground">{t("Needed to confirm", "Kailangan para ma-confirm")}</span></p>

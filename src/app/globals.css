@@ -195,26 +195,326 @@
   background: linear-gradient(#f6e8ea, var(--canvas) 240px);
 }
 
-/* Member card: one hue, dark on the left where the white text sits. Still, like a printed card. */
+/* Member card: a dark room in our wine, a beam from the top right and rose light pooling at the bottom.
+   White text sits on the dark side. --pool and --pool-y move the light when something sits at the bottom.
+   The middle stops are strong pinks on purpose: pale pink over near-black turns grey. The grain stops banding. */
 @utility aura {
   position: relative;
+  isolation: isolate;
   /* clip, not hidden, so the card can grow past its shape on narrow phones */
   overflow: clip;
   --ring-line: #fff;
   background:
-    radial-gradient(70% 90% at 92% 0, rgb(240 184 200 / 0.42), transparent 100%),
-    linear-gradient(112deg, var(--wine) 8%, var(--wine-mid) 58%, var(--wine-soft) 112%);
+    url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22180%22%20height=%22180%22%3E%3Cfilter%20id=%22n%22%3E%3CfeTurbulence%20type=%22fractalNoise%22%20baseFrequency=%22.85%22%20numOctaves=%222%22%20stitchTiles=%22stitch%22/%3E%3CfeColorMatrix%20values=%220%200%200%200%201%200%200%200%200%20.8%200%200%200%200%20.87%200%200%200%20.55%20-.2%22/%3E%3C/filter%3E%3Crect%20width=%22180%22%20height=%22180%22%20filter=%22url%28%23n%29%22%20opacity=%22.16%22/%3E%3C/svg%3E"),
+    radial-gradient(44% 24% at var(--pool, 92%) var(--pool-y, 104%), #ffe3ea, rgb(255 158 186 / 0.85) 36%, rgb(255 96 142 / 0.35) 68%, transparent),
+    radial-gradient(84% 56% at var(--pool, 92%) var(--pool-y, 104%), #f4508a, rgb(228 46 108 / 0.88) 20%, rgb(192 28 88 / 0.62) 42%, rgb(140 18 66 / 0.28) 68%, rgb(110 14 54 / 0.08) 86%, transparent),
+    radial-gradient(70% 50% at 0 104%, rgb(116 26 92 / 0.55), rgb(92 20 74 / 0.2) 60%, transparent),
+    linear-gradient(170deg, #350d20, #19060f 46%, #210812);
   /* Short, so it never greys the white section 8px below */
   box-shadow: 0 2px 6px -3px rgb(58 18 35 / 0.3);
 }
 
-/* Light catching the card's edge */
+/* Light on the card, behind everything on it so it never tints a QR code. AuraLight puts the parts inside:
+   a glow, three soft beams and dust. The rim is brightest where the beams and the pool touch it.
+   --x and --y (`lean` in motion.tsx) push the light the way the card is turned. */
 @utility aura-light {
   position: absolute;
   inset: 0;
+  z-index: -1;
+  overflow: clip;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1.2px;
+    border-radius: inherit;
+    background: linear-gradient(200deg, rgb(255 206 220 / 0.85), rgb(255 170 195 / 0.16) 34%, rgb(255 170 195 / 0.1) 62%, rgb(255 206 220 / 0.7));
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+
+@utility aura-beams {
+  position: absolute;
+  inset: -20% -10% 10% 20%;
+  mask: linear-gradient(200deg, #000 12%, rgb(0 0 0 / 0.45) 42%, transparent 74%);
+  translate: calc(var(--x, 0) * 22%) 0;
+  transition: translate 400ms var(--curve-out);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 -25%;
+    background: linear-gradient(116deg, transparent 38%, rgb(214 38 100 / 0.5) 44%, transparent 49%, rgb(238 62 122 / 0.75) 55%, rgb(255 150 180 / 0.5) 57%, rgb(214 38 100 / 0.16) 62%, rgb(226 48 108 / 0.5) 68%, transparent 76%);
+    filter: blur(5px);
+  }
+}
+
+/* A second pool that swells over the painted one */
+@utility aura-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 46% at var(--pool, 92%) var(--pool-y, 104%), rgb(255 128 166 / 0.6), rgb(238 62 122 / 0.34) 40%, transparent);
+  opacity: 0.35;
+  translate: calc(var(--x, 0) * 14%) 0;
+  transition: translate 400ms var(--curve-out);
+}
+
+@utility aura-dust {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 30%, rgb(255 214 226 / 0.5) 0.5px, transparent 1.4px),
+    radial-gradient(circle at 22% 12%, rgb(255 214 226 / 0.35) 0.4px, transparent 1.3px),
+    radial-gradient(circle at 34% 38%, rgb(255 214 226 / 0.4) 0.5px, transparent 1.4px),
+    radial-gradient(circle at 44% 14%, rgb(255 214 226 / 0.55) 0.6px, transparent 1.5px),
+    radial-gradient(circle at 53% 48%, rgb(255 214 226 / 0.3) 0.4px, transparent 1.3px),
+    radial-gradient(circle at 61% 27%, rgb(255 214 226 / 0.6) 0.7px, transparent 1.6px),
+    radial-gradient(circle at 72% 58%, rgb(255 214 226 / 0.5) 0.5px, transparent 1.4px),
+    radial-gradient(circle at 80% 40%, rgb(255 214 226 / 0.7) 0.8px, transparent 1.7px),
+    radial-gradient(circle at 88% 62%, rgb(255 214 226 / 0.45) 0.5px, transparent 1.4px),
+    radial-gradient(circle at 94% 36%, rgb(255 214 226 / 0.5) 0.5px, transparent 1.4px),
+    radial-gradient(circle at 27% 60%, rgb(255 214 226 / 0.3) 0.4px, transparent 1.3px),
+    radial-gradient(circle at 66% 72%, rgb(255 214 226 / 0.4) 0.5px, transparent 1.4px);
+}
+
+/* Slow enough that you notice the card is lit, not that it moves. Only transform and opacity, so it costs little */
+@utility aura-alive {
+  & > .aura-beams::before {
+    animation: beams 11s ease-in-out infinite alternate;
+  }
+  & > .aura-glow {
+    animation: glow 7s ease-in-out infinite alternate;
+  }
+  & > .aura-dust {
+    animation: dust 14s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes beams {
+  from {
+    transform: translateX(-9%) skewX(4deg);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateX(9%) skewX(-5deg);
+  }
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes dust {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+
+/* A card that turns a little toward the finger */
+@utility lean {
+  transform: perspective(1000px) rotateX(calc(var(--y, 0) * -5deg)) rotateY(calc(var(--x, 0) * 6deg));
+  transition: transform 400ms var(--curve-out);
+}
+
+/* The ticket and its glass hang in the air, each at its own pace */
+@utility drift {
+  animation: drift 9s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(1px) rotate(-0.2deg);
+  }
+  to {
+    transform: translateY(-2px) rotate(0.3deg);
+  }
+}
+
+@utility drift-glass {
+  animation: drift-glass 12s ease-in-out infinite alternate;
+}
+
+@keyframes drift-glass {
+  from {
+    transform: translate(1px, -1px) rotate(0.4deg);
+  }
+  to {
+    transform: translate(-2px, 2px) rotate(-0.8deg);
+  }
+}
+
+@utility drift-foil {
+  animation: drift-foil 14s ease-in-out infinite alternate;
+}
+
+@keyframes drift-foil {
+  from {
+    transform: translateX(-5%);
+  }
+  to {
+    transform: translateX(5%);
+  }
+}
+
+/* The sparks in a gem turn around the number */
+@utility orbit {
+  transform-origin: 50px 50px;
+  animation: orbit 36s linear infinite;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Figures on the card catch the light from the lower right */
+@utility aura-figure {
+  display: inline-block;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  background: linear-gradient(112deg, #fff 30%, #ffd3de 62%, #ff9dbb);
+  background-clip: text;
+  color: transparent;
+}
+
+/* A glass button on the card. Clear in the middle, bright at the edge */
+@utility aura-glass {
+  position: relative;
+  overflow: clip;
+  background: linear-gradient(rgb(255 200 216 / 0.13), rgb(255 200 216 / 0.05));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 206 220 / 0.36),
+    inset 0 1.5px 1px -0.5px rgb(255 236 241 / 0.55),
+    inset 0 -8px 14px -8px rgb(255 158 186 / 0.45);
+}
+
+/* A voucher as a ticket. --x and --y run from -0.5 to 0.5 and follow the finger. */
+@utility ticket-stage {
+  --x: 0;
+  --y: 0;
+  perspective: 900px;
+}
+
+@utility ticket-shadow {
+  filter: drop-shadow(0 1px 1px rgb(58 18 35 / 0.25)) drop-shadow(0 14px 20px rgb(120 20 62 / 0.26));
+}
+
+@utility ticket-paper {
+  /* Round at the 1.6 shape: 8% of the width both ways */
+  border-radius: 8% / 12.8%;
+  mask:
+    radial-gradient(circle var(--notch, 11px) at 70% 0, transparent calc(var(--notch, 11px) - 0.5px), #000 var(--notch, 11px)),
+    radial-gradient(circle var(--notch, 11px) at 70% 100%, transparent calc(var(--notch, 11px) - 0.5px), #000 var(--notch, 11px));
+  mask-composite: intersect;
+  /* The cut edge of thick paper */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 206 220 / 0.55),
+      inset 0 -1px 0.5px rgb(255 206 220 / 0.35),
+      inset 1px 0 0.5px rgb(255 206 220 / 0.18);
+  }
+}
+
+/* A voucher in a list. The ticket's light spills a little onto its row */
+@utility ticket-row {
+  background: radial-gradient(9rem 7rem at 3.25rem 60%, color-mix(in oklab, #f4508a 17%, transparent), transparent), var(--fill);
+}
+
+@utility ticket-lean {
+  transform: rotate(-6deg) rotateX(calc(var(--y) * -16deg)) rotateY(calc(var(--x) * 20deg));
+  transition: transform 300ms var(--curve-out);
+}
+
+/* Light in the paper. It crosses as the ticket turns */
+@utility ticket-foil {
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(112deg, transparent 40%, rgb(226 48 108 / 0.4) 46%, rgb(255 128 164 / 0.55) 50%, rgb(226 48 108 / 0.3) 55%, transparent 62%);
+  transform: translateX(calc(var(--x) * 50% + 8%));
+  transition: transform 300ms var(--curve-out);
+}
+
+/* Petals pressed into the paper. They only show where the light crosses, so they move with it */
+@utility ticket-petals {
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2226%22%20height%3D%2226%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.9%22%3E%3Cpath%20d%3D%22M0%2013C5%205%2021%205%2026%2013C21%2021%205%2021%200%2013ZM13%200C21%205%2021%2021%2013%2026C5%2021%205%205%2013%200Z%22%2F%3E%3C%2Fsvg%3E") 0 0 / var(--petal, 26px);
+  opacity: 0.3;
+  mask: linear-gradient(112deg, rgb(0 0 0 / 0.03) 36%, #000 50%, rgb(0 0 0 / 0.03) 66%) calc(50% - var(--x) * 90%) 0 / 220% 100% no-repeat;
+  transition: mask-position 300ms var(--curve-out);
+}
+
+@utility ticket-mark {
+  position: absolute;
+  top: 12%;
+  left: 7%;
+  width: 34%;
+  color: #ffc3d2;
+  opacity: calc(0.42 + var(--x) * 0.9 - var(--y) * 0.3);
+  transition: opacity 300ms var(--curve-out);
+}
+
+/* Where it would be torn */
+@utility ticket-tear {
+  position: absolute;
+  inset-block: calc(var(--notch, 11px) + 6px);
+  left: 70%;
+  width: 2px;
+  translate: -50%;
+  background: radial-gradient(circle, rgb(255 226 234 / 0.6) 1px, transparent 1.2px) center top / 2px 7px repeat-y;
+}
+
+@utility ticket-glass {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 28%;
+  color: #4a1029;
+  /* Light turns around the pane like brushed glass */
+  background:
+    conic-gradient(from calc(24deg + var(--x) * 70deg), rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.06) 14%, rgb(255 255 255 / 0.1) 34%, rgb(255 255 255 / 0.42) 50%, rgb(255 255 255 / 0.06) 64%, rgb(255 255 255 / 0.1) 86%, rgb(255 255 255 / 0.5)),
+    rgb(255 214 226 / 0.34);
+  backdrop-filter: blur(5px) saturate(1.7) brightness(1.12);
+  box-shadow:
+    inset 0 0 10px rgb(255 255 255 / 0.55),
+    inset -3px -4px 8px -2px rgb(244 80 138 / 0.28),
+    0 1px 2px rgb(58 18 35 / 0.14),
+    0 16px 26px -12px rgb(120 20 62 / 0.42);
+  transform: translate(calc(var(--x) * -14px), calc(var(--y) * -12px)) rotate(8deg);
+  transition: transform 300ms var(--curve-out);
+  /* Thick glass splits light at its edge: peach on one side, lilac on the other */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    background: conic-gradient(from 300deg, #fff, rgb(255 255 255 / 0.85) 18%, rgb(255 178 122 / 0.9) 32%, #fff 42%, rgb(255 255 255 / 0.7) 60%, rgb(190 142 255 / 0.85) 74%, #fff 86%);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    filter: blur(0.35px);
+  }
 }
 
 /* Panels in the staff views. On a tablet they open in the middle, over the page. The top edge stays put while a form grows. */
@@ -322,6 +622,14 @@
 
 /* Gentler, not gone: fades and colour changes stay, movement goes. */
 @media (prefers-reduced-motion: reduce) {
+  .aura-alive > *,
+  .aura-alive > *::before,
+  .drift,
+  .drift-glass,
+  .drift-foil,
+  .orbit {
+    animation: none !important;
+  }
   *,
   ::before,
   ::after {

@@ -27,7 +27,7 @@ export function ReportsScreen() {
     <>
       <PageTitle title="Reports" />
       <Tabs aria-label="Report" idPrefix="report" selectedIndex={tab} onSelect={setTab} className="mb-3 flex-wrap">
-        {TABS.map(([label], i) => <TabsItem key={label} index={i} label={label} />)}
+        {TABS.map(([label], i) => <TabsItem key={label} index={i} label={label} className="max-sm:px-2.5" />)}
       </Tabs>
       {TABS.map(([label, Page], i) => <TabsPanel key={label} idPrefix="report" index={i} selectedIndex={tab} className="grid gap-3"><Page /></TabsPanel>)}
     </>

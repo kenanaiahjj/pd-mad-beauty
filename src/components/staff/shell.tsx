@@ -39,7 +39,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       </div>
       <nav aria-label="Staff" className="flex items-start gap-2 pb-5">
         <Glide axis="xy" radius="rounded-full" marked={tabs.findIndex((t) => t.href === path)} markClassName="bg-card shadow-(--shadow-float)" className="flex grow flex-wrap">
-        {tabs.map((t) => <Link key={t.href} data-glide href={t.href} aria-current={path === t.href ? "page" : undefined} className={cn("flex h-11 items-center rounded-full px-3 text-[15px] sm:px-4", "transition-[color] duration-100", path !== t.href && "text-muted-foreground")}>{t.label}</Link>)}
+        {tabs.map((t) => <Link key={t.href} data-glide href={t.href} aria-current={path === t.href ? "page" : undefined} className={cn("flex h-11 items-center rounded-full px-2.5 text-[15px] sm:px-4", "transition-[color] duration-100", path !== t.href && "text-muted-foreground")}>{t.label}</Link>)}
         </Glide>
         <Button size="icon" aria-label="New booking" title="New booking" className="max-sm:fixed max-sm:right-4 max-sm:bottom-[max(env(safe-area-inset-bottom),24px)] max-sm:z-20 max-sm:size-14 max-sm:shadow-(--shadow-float)" onClick={() => show({ kind: "booking", own: true })}><Plus /></Button>
       </nav>

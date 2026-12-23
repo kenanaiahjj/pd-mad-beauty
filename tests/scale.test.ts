@@ -55,3 +55,16 @@ test("a search matches words in any order", () => {
   assert.ok(matches("Ana Flores", " "));
   assert.ok(!matches("Ana Flores", "ana cruz"));
 });
+
+test("visit milestones name the visit that reached them", () => {
+  const s = seed(now);
+  const like = s.bookings.find((b) => b.status === "completed")!;
+  s.bookings = Array.from({ length: 6 }, (_, i) => ({ ...structuredClone(like), id: `V${i}`, customerId: "bea", day: addDays("2026-01-10", -i) }));
+  s.bookings.push({ ...structuredClone(like), id: "missed", customerId: "bea", day: "2025-01-01", status: "no_show" });
+  const { count, reached, next } = r.milestones(s, "bea");
+  assert.equal(count, 6);
+  // V5 is the oldest finished visit, V1 the fifth
+  assert.deepEqual(reached.map((m) => [m.visits, m.booking.id]), [[1, "V5"], [5, "V1"]]);
+  assert.equal(next, 10);
+  assert.deepEqual(r.milestones(s, "nobody"), { count: 0, reached: [], next: 1 });
+});

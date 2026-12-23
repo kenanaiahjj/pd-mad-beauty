@@ -23,7 +23,7 @@ export function FrontDesk({ loungeId }: { loungeId: string }) {
   const both = due.length > 0 && inside.length > 0;
   const name = (b: Booking) => getCustomer(s, b.customerId).name;
   return (
-    <div className="@container mb-3"><div className={cn("grid gap-3", both && "@min-[45rem]:grid-cols-2")}>
+    <div className="@container mb-3"><div className={cn("grid gap-3", both && "@min-[40rem]:grid-cols-2")}>
       <List title="Arriving" wide={!both} visits={due} row={(b) => {
         const wait = startOf(b) - minute;
         return (

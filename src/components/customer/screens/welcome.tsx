@@ -9,7 +9,9 @@ import { useSearchParams } from "next/navigation";
 import { memberCode, Qr } from "@/components/qr";
 import { buttonVariants } from "@/components/ui/button";
 import { balance } from "@/lib/demo/rules";
+import { AuraLight } from "../aura-light";
 import { Dock } from "../dock";
+import { Gem } from "../gem";
 import { useMe } from "../use-me";
 
 const step = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -24,11 +26,15 @@ export function WelcomeScreen() {
   const next = useSearchParams().get("next") ?? "/";
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-8 pt-10 pb-36 text-center">
+      <div className="relative">
       <div className="aura rise rounded-[36px] p-6">
-        <span className="aura-light" aria-hidden="true" />
+        <AuraLight />
         <div className="rounded-[26px] bg-white p-5">
           <Qr value={memberCode(me.id)} label={t("Your member QR code", "Ang member QR code mo")} className="size-44" />
         </div>
+      </div>
+      {/* Clear of the code, so it still scans */}
+      <span className="stamp absolute -top-12 -right-7"><Gem className="size-20">{`+${balance(s, me.id).toLocaleString("en-PH")}`}</Gem></span>
       </div>
       <h1 className="display rise pt-12" style={step(1)}>
         {t("You’re in,", "Kasali ka na,")} {me.name.split(" ")[0]}

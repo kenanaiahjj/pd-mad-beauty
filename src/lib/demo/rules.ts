@@ -47,6 +47,17 @@ export const isDrip = (s: State, serviceIds: string[]) => serviceIds.some((id) =
 export const isUpcoming = (b: Booking) => ["pending_fee", "pending_review", "confirmed", "checked_in"].includes(b.status);
 export const visitCount = (s: State, customerId: string) =>
   s.bookings.filter((b) => b.customerId === customerId && b.status === "completed").length;
+/** Visits worth marking. A keepsake for the customer: no points or perks come with them. */
+export const MILESTONES = [1, 5, 10, 25, 50, 100];
+/** The milestones a customer has reached, each with the visit that reached it, and the next one. */
+export function milestones(s: State, customerId: string) {
+  const done = s.bookings.filter((b) => b.customerId === customerId && b.status === "completed").sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
+  return {
+    count: done.length,
+    reached: MILESTONES.filter((n) => n <= done.length).map((visits) => ({ visits, booking: done[visits - 1] })),
+    next: MILESTONES.find((n) => n > done.length),
+  };
+}
 export const noShows = (s: State, customerId: string) =>
   s.bookings.filter((b) => b.customerId === customerId && b.status === "no_show").length;
 
@@ -810,7 +821,9 @@ export function creditPoints(s: State, now: number, input: { customerId: string;
   const points = pointsFor(s, input.bill);
   addLedger(s, now, { customerId: input.customerId, loungeId: input.loungeId, points, kind: "earn", postedBy: s.using.desk, basis: s.settings.pointsBasis, rate: s.settings.pesosPerPoint, receipt, bill: input.bill, bookingId: input.bookingId ?? "", ...(input.discount ? { discount: input.discount } : {}) });
   track(s, now, "Points Earned", "receptionist", { customer_id: input.customerId, lounge_id: input.loungeId, points, pos_amount: input.bill, pos_receipt_no: receipt, credit_method: input.method ?? "email_search" });
-  notify(s, now, input.customerId, "earned", { points: String(points) });
+  // A visit that reached a milestone opens from the message. Otherwise it opens the wallet
+  const reached = input.bookingId && milestones(s, input.customerId).reached.some((m) => m.booking.id === input.bookingId);
+  notify(s, now, input.customerId, "earned", { points: String(points) }, reached ? input.bookingId : "");
   return points;
 }
 

@@ -8,6 +8,7 @@ import { bookingImage, bookingName, getLounge, startOf } from "@/lib/demo/rules"
 import { clock, fullDate, shortDay } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
+import { AuraLight } from "./aura-light";
 import { useMe } from "./use-me";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -58,7 +59,7 @@ export function AppointmentCard({ b, moment = false, playing = false }: { b: Boo
             <span ref={tilt} className="block size-full transition-transform duration-300 ease-[var(--curve-out)] transform-3d">
               <span className={cn("relative block size-full transition-transform duration-600 ease-[var(--curve-out)] transform-3d", turned && "rotate-y-180")}>
                 <span className={face}>
-                  <span className="aura-light" />
+                  <AuraLight />
                   <ProductImage name={bookingImage(s, b)} sizes="270px" preload className="min-h-0 w-full flex-1 rounded-[24px]" />
                   <span className="flex items-end justify-between gap-2 px-2.5 pt-4 pb-2">
                     <span className="min-w-0">
@@ -71,7 +72,7 @@ export function AppointmentCard({ b, moment = false, playing = false }: { b: Boo
                   <span ref={glint} data-glint className="pointer-events-none absolute -inset-y-1/4 -left-1/3 w-1/3 bg-linear-to-r from-transparent via-white/40 to-transparent opacity-0 transition-opacity duration-300" />
                 </span>
                 <span className={cn(face, "rotate-y-180 items-center justify-center gap-5 text-center")}>
-                  <span className="aura-light" />
+                  <AuraLight />
                   <span className="rounded-[26px] bg-white p-4.5"><Qr value={memberCode(me.id)} label="" className="size-36" /></span>
                   <span className="rounded-full bg-white px-4.5 py-2.5 text-[15px] font-medium text-foreground">{t("Show this when you arrive", "Ipakita pagdating mo")}</span>
                 </span>

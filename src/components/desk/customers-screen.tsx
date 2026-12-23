@@ -4,6 +4,7 @@ import { Glide } from "@/components/fluid/glide";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BadgeCheck } from "lucide-react";
+import { AuraLight } from "@/components/customer/aura-light";
 import { AllergyBadge } from "@/components/allergy-badge";
 import { Nothing, PageTitle } from "@/components/app-shell";
 import { BookingStatusBadge } from "@/components/booking-status";
@@ -130,7 +131,7 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
               {!c.verified && <Badge variant="warn">Email not verified</Badge>}
             </div>
             <p className="aura rounded-2xl px-5 py-4 text-white">
-              <span className="aura-light" aria-hidden="true" />
+              <AuraLight still />
               <span className="block font-heading text-4xl leading-tight font-medium tracking-[-0.04em] tabular-nums">{points.toLocaleString("en-PH")}</span>
               <span className="text-[15px]">points, worth {peso(worth(s, points))}</span>
             </p>

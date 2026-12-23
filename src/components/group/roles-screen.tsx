@@ -18,7 +18,7 @@ export function RolesScreen() {
             <DataTable
               stack="wide"
               head={[{ label: "Area" }, ...ROLE_IDS.map((r) => ({ label: ROLES[r].label }))]}
-              rows={ACCESS.map((a) => ({ key: a.area, cells: [a.area, ...ROLE_IDS.map((r) => a.by[r] === "No" ? <span key={r}><span aria-hidden>—</span><span className="sr-only">No</span></span> : <span key={r} className="text-foreground">{a.by[r]}</span>)] }))}
+              rows={ACCESS.map((a) => ({ key: a.area, cells: [a.area, ...ROLE_IDS.map((r) => a.by[r] === "No" ? <span key={r}><span aria-hidden data-none>—</span><span className="sr-only">No</span></span> : <span key={r} className="text-foreground">{a.by[r]}</span>)] }))}
             />
           </CardContent>
         </Card>
