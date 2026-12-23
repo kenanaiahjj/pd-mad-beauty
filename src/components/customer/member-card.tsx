@@ -18,7 +18,8 @@ export function MemberCard({ home = false }: { home?: boolean }) {
   const owner = "flex h-11 min-w-0 items-center gap-1 px-1 text-[17px] font-medium";
   const verified = me.verified && <BadgeCheck role="img" aria-label={t("Verified", "Beripikado")} className="size-4.5 shrink-0" strokeWidth={1.6} />;
   return (
-    <div className="aura flex aspect-[1.6] flex-col rounded-3xl text-white">
+    // The QR makes the Home card taller than a card's shape, and Safari would cut it off
+    <div className={cn("aura flex flex-col rounded-3xl text-white", !home && "aspect-[1.6]")}>
       <span className="aura-light" aria-hidden="true" />
       <div className="relative flex flex-1 flex-col justify-between gap-4 p-5">
         <div className="flex items-start justify-between gap-4">

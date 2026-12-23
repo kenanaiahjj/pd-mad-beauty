@@ -57,11 +57,19 @@ function DialogContent({
   showCloseButton?: boolean
 }) {
   const actions = React.useContext(DialogActions)
+  const popup = React.useRef<HTMLDivElement>(null)
+  // On a phone, a form with several fields opens at its top. Going straight to a field would bring up the keyboard and scroll the title away
+  function firstFocus() {
+    const fields = popup.current?.querySelectorAll("input, textarea, select").length ?? 0
+    return fields > 1 && window.matchMedia("(pointer: coarse)").matches ? popup.current : true
+  }
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        ref={popup}
+        initialFocus={firstFocus}
         data-sheet
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 mx-auto grid max-h-[calc(100dvh-3rem)] w-full max-w-[430px] gap-6 overflow-y-auto overscroll-contain rounded-t-[38px] bg-popover shadow-[0_32px_0_var(--popover)] px-6 pt-12 pb-[max(env(safe-area-inset-bottom),24px)] text-base text-popover-foreground transition-[translate,opacity] duration-400 ease-drawer outline-none data-ending-style:translate-y-full data-ending-style:duration-250 data-starting-style:translate-y-full motion-reduce:data-ending-style:translate-y-0 motion-reduce:data-ending-style:opacity-0 motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-starting-style:opacity-0 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[32px] sm:p-7 sm:shadow-(--shadow-float) sm:duration-200 sm:ease-out sm:data-ending-style:-translate-y-1/2 sm:data-ending-style:scale-[0.97] sm:data-ending-style:opacity-0 sm:data-ending-style:duration-150 sm:data-starting-style:-translate-y-1/2 sm:data-starting-style:scale-[0.96] sm:data-starting-style:opacity-0 sm:transition-[translate,scale,opacity]",

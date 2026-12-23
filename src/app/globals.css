@@ -71,6 +71,10 @@
 }
 
 @layer base {
+  /* Safari on iPhone sizes its own date and time fields, past the edge of the card, until its styling is off */
+  input:is([type="date"], [type="time"]) { appearance: none; min-width: 0; }
+  input::-webkit-date-and-time-value { text-align: inherit; }
+
   * {
     @apply border-border outline-ring/50;
   }

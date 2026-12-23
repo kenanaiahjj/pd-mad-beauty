@@ -55,6 +55,7 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | View or filter switch | A white pill sliding in a grey track: `Choices view` (Day and Week, All and To follow up). Rose outline is only for a choice that gets saved |
 | Weekdays | An even grid, seven across or four on narrow cards: `Choices week` |
 | Date field | `DateInput`: reads "2 Dec 2026" or "Add date", and a tap anywhere opens the calendar |
+| Sheets on phones | A form with several fields opens at its top with no keyboard. A single field gets the keyboard at once |
 | Corners | Sections 28px, cards inside them 24px, pictures and rows 20px, small pictures 12 to 16px, controls full pills. Use the scale in `globals.css`, not one-off values |
 | Icons | Line weight 1.6 to 1.7 |
 | Other buttons | `variant="secondary"`: neutral fill, dark text. `ghost` for the least important |
