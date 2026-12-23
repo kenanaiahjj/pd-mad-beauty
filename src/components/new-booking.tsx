@@ -15,11 +15,14 @@ import { Switch } from "@/components/fluid/switch";
 import { Choices } from "@/components/fluid/choices";
 import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
-import { canRunTogether, closureOn, createBooking, feeFor, getCustomer, getLounge, getService, hostLounge, hoursOn, isDrip, isShared, layout, openSlots, peso, type Pick, staffFor, waivesFee } from "@/lib/demo/rules";
+import { canRunTogether, closureOn, createBooking, enoughPeople, feeFor, getCustomer, getLounge, getService, getStaff, hostLounge, hoursOn, isDrip, isShared, layout, openTimes, peso, type Pick, staffFor, waivesFee } from "@/lib/demo/rules";
 import { deskLounge } from "@/lib/desk-lounge";
 import { useDemo } from "@/lib/demo/store";
 import { clock } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
+
+/** Offers "Anyone" when there is a choice of people. */
+const anyone = (people: { value: string; label: string }[]) => (people.length > 1 ? [{ value: "any", label: "Anyone" }, ...people] : people);
 
 export type Slot = { staffId: string; day: string; start: number };
 
@@ -32,6 +35,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
   const [requestFee, setRequestFee] = useState(false);
   const [via, setVia] = useState<Booking["via"]>(source === "staff" ? "staff" : "walk_in");
   const [loungeId, setLounge] = useState(fixed ?? s.staff.find((x) => x.id === slot?.staffId)?.loungeId ?? (deskLounge(s.lounges.map((l) => l.id)) || s.lounges[0].id));
+  // "any" leaves it to whoever is free at the chosen time
   const [lines, setLines] = useState<Pick[]>([{ serviceId: "", staffId: "" }]);
   const [wantTogether, setTogether] = useState(true);
   const [day, setDay] = useState(slot && slot.day > s.day ? slot.day : s.day);
@@ -39,9 +43,11 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
 
   const nobody = lines.find((l) => l.serviceId && !l.staffId);
   const picks = lines.filter((l) => l.serviceId && l.staffId);
-  const possible = canRunTogether(s, picks);
+  const wants = picks.map(({ serviceId, staffId }) => ({ serviceId, staffIds: staffId === "any" ? staffFor(s, serviceId).map((x) => x.id) : [staffId] }));
+  const possible = canRunTogether(s, picks.map(({ serviceId, staffId }) => ({ serviceId, staffId: staffId === "any" ? undefined : staffId }))) && enoughPeople(wants);
   const together = wantTogether && possible;
-  const slots = openSlots(s, now, day, picks, together, true);
+  const times = openTimes(s, now, day, wants, together, { walkIn: true });
+  const slots = [...times.keys()];
   const chosen = start !== null && slots.includes(start) ? start : null;
   useUnsaved(customerId !== given || lines.some((l) => l.serviceId));
   const customer = s.customers.find((c) => c.id === customerId);
@@ -60,10 +66,11 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
     .map((x) => ({ value: x.id, label: `${x.name}, ${x.minutes} min${x.loungeId === loungeId ? "" : `, ${getLounge(s, x.loungeId).short}`}` }));
 
   const change = (i: number, line: Pick) => setLines(lines.map((l, j) => (i === j ? line : l)));
+  const chooseLounge = (id: string) => { setLounge(id); setLines([{ serviceId: "", staffId: "" }]); };
   function choose(i: number, serviceId: string) {
     const used = lines.filter((_, j) => j !== i).map((l) => l.staffId);
     const people = staffFor(s, serviceId);
-    change(i, { serviceId, staffId: (people.find((x) => x.id === slot?.staffId && !used.includes(x.id)) ?? people.find((x) => !used.includes(x.id)) ?? people[0])?.id ?? "" });
+    change(i, { serviceId, staffId: (people.find((x) => x.id === (slot?.staffId || (source === "staff" && s.staffId)) && !used.includes(x.id)) ?? (people.length > 1 ? { id: "any" } : people[0]))?.id ?? "" });
   }
 
   return (
@@ -95,12 +102,14 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
           <CardHeader><CardTitle>Services</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-4">
             {!fixed && (
-              <Choices label="Lounge" value={loungeId} onChange={(v) => { setLounge(v); setLines([{ serviceId: "", staffId: "" }]); }} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
+              s.lounges.length > 4
+                ? <SelectField label="Lounge" value={loungeId} onChange={chooseLounge} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
+                : <Choices label="Lounge" value={loungeId} onChange={chooseLounge} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
             )}
             {lines.map((line, i) => (
               <div key={i} className="flex flex-wrap items-end gap-2">
                 <SelectField className="min-w-36 flex-1" label={`Service ${i + 1}`} value={line.serviceId} onChange={(v) => choose(i, v)} options={[{ value: "", label: "Choose" }, ...menu(i)]} />
-                <SelectField className="min-w-36 flex-1" label="Staff" value={line.staffId} onChange={(staffId) => change(i, { ...line, staffId })} options={line.serviceId ? staffFor(s, line.serviceId).map((x) => ({ value: x.id, label: x.name })) : [{ value: "", label: "Service first" }]} />
+                <SelectField className="min-w-36 flex-1" label="Staff" value={line.staffId} onChange={(staffId) => change(i, { ...line, staffId })} options={line.serviceId ? anyone(staffFor(s, line.serviceId).map((x) => ({ value: x.id, label: x.name }))) : [{ value: "", label: "Service first" }]} />
                 {line === nobody && <p role="status" className="basis-full px-1 text-sm text-bad-foreground">Nobody does this service right now.</p>}
                 {lines.length > 1 && <Button variant="ghost" size="icon" aria-label={`Remove service ${i + 1}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}><X /></Button>}
               </div>
@@ -131,11 +140,12 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
         <CardContent className="flex flex-col gap-5">
           {picks.length > 0 && (
             <div className="flex flex-col gap-3">
-              {picks.length > 1 && picks.map((line, i) => {
+              {(picks.length > 1 || picks.some((p) => p.staffId === "any")) && picks.map((line, i) => {
                 const service = getService(s, line.serviceId);
-                return <Line key={i} label={service.name}>{peso(service.price)}</Line>;
+                const who = (chosen !== null && times.get(chosen)?.[i].staffId) || line.staffId;
+                return <Line key={i} label={service.name} detail={who === "any" ? "Anyone free" : getStaff(s, who).name}>{peso(service.price)}</Line>;
               })}
-              <Line className={picks.length > 1 ? "border-t pt-4 text-lg font-medium" : "text-lg font-medium"} label="Total" detail={`${minutes} min`}>{peso(total)}</Line>
+              <Line className={picks.length > 1 || picks.some((p) => p.staffId === "any") ? "border-t pt-4 text-lg font-medium" : "text-lg font-medium"} label="Total" detail={`${minutes} min`}>{peso(total)}</Line>
               {isShared(s, ids) && <Line label="Everything happens at">{getLounge(s, host).name}</Line>}
               {fee && canWaive && fee.amount > 0 && (
                 <Switch className="flex-row-reverse justify-between px-0" checked={requestFee} onToggle={() => setRequestFee(!requestFee)} label="Ask for the fee" />
@@ -151,7 +161,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
             size="cta"
             disabled={!customer || chosen === null || picks.length !== lines.length}
             onClick={() => {
-              const result = act((st, at) => createBooking(st, at, { customerId, picks, day, start: chosen!, together, source, via, requestFee, seconds: Math.round((at - began) / 1000) }), `Booked ${customer ? getCustomer(s, customerId).name : ""}`);
+              const result = act((st, at) => createBooking(st, at, { customerId, picks: times.get(chosen!)!, day, start: chosen!, together, source, via, requestFee, seconds: Math.round((at - began) / 1000) }), `Booked ${customer ? getCustomer(s, customerId).name : ""}`);
               if (result.ok) onDone(result.value);
             }}
           >

@@ -15,6 +15,7 @@ import { type AccountInput, fitsRole, INVITE_DAYS, inviteOver, loungesOf, needsS
 import { act } from "@/lib/demo/act";
 import { getLounge, hasLeft } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
+import { matches } from "@/lib/search";
 import { stamp } from "@/lib/demo/time";
 import type { Account, Role } from "@/lib/demo/types";
 
@@ -28,8 +29,8 @@ export function TeamScreen() {
   const [role, setRole] = useState("");
   const [form, setForm] = useState<Form | null>(null);
   const missing = withoutAccount(s);
-  const text = query.trim().toLowerCase();
-  const found = s.accounts.filter((a) => (!role || a.role === role) && (!lounge || loungesOf(s, a).includes(lounge)) && `${a.name} ${a.email}`.toLowerCase().includes(text));
+  const [all, setAll] = useState(false);
+  const found = s.accounts.filter((a) => (!role || a.role === role) && (!lounge || loungesOf(s, a).includes(lounge)) && matches(`${a.name} ${a.email}`, query));
   const lounges = (a: Account) => (a.role === "admin" || a.loungeIds.length === s.lounges.length ? "All lounges" : a.loungeIds.map((id) => getLounge(s, id).short).join(", "));
   const edit = (a: Account) => setForm({ id: a.id, name: a.name, email: a.email, role: a.role, loungeIds: a.loungeIds, staffId: a.staffId });
   const status = (a: Account) =>
@@ -40,14 +41,15 @@ export function TeamScreen() {
       <div className="grid gap-3">
         {missing.length > 0 && (
           <Card className="gap-3">
-            <CardHeader><CardTitle>No account yet</CardTitle><CardDescription>On the schedule, but can’t see their day</CardDescription></CardHeader>
+            <CardHeader><CardTitle>No account yet {missing.length > 3 && <span className="font-normal text-muted-foreground">{missing.length}</span>}</CardTitle><CardDescription>On the schedule, but can’t see their day</CardDescription></CardHeader>
             <CardContent>
-              {missing.map((x) => (
+              {missing.slice(0, all ? undefined : 3).map((x) => (
                 <div key={x.id} className="row flex flex-wrap items-center gap-x-4 gap-y-2">
                   <p className="grow"><span className="block font-medium">{x.name}</span><span className="block text-sm text-muted-foreground">{x.role}, {getLounge(s, x.loungeId).name}</span></p>
                   <Button variant="outline" aria-label={`Invite ${x.name}`} onClick={() => setForm({ ...blank, name: x.name, role: fitsRole(s, x.id, "clinical") ? "clinical" : "staff", staffId: x.id })}>Invite</Button>
                 </div>
               ))}
+              {missing.length > 3 && <Button variant="outline" className="mt-3" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${missing.length}`}</Button>}
             </CardContent>
           </Card>
         )}
@@ -60,6 +62,7 @@ export function TeamScreen() {
           <CardContent>
             <DataTable
               stack="wide"
+              page={20}
               empty="No one matches these filters."
               head={[{ label: "Name" }, { label: "Role" }, { label: "Lounges" }, { label: "Last used" }, { label: "Status" }, { label: "" }]}
               rows={found.map((a) => ({ key: a.id, open: () => edit(a), sort: [a.name, ROLES[a.role].label, lounges(a), a.seen ?? 0], cells: [<span key="n" className="block min-w-0"><span className="block">{a.name}</span><span className="block text-sm font-normal break-all text-muted-foreground">{a.email}</span></span>, ROLES[a.role].label, lounges(a), a.seen ? stamp(a.seen) : "Never", status(a), <Button key="b" variant="ghost" aria-label={`Edit ${a.name}`} onClick={() => edit(a)}>Edit</Button>] }))}

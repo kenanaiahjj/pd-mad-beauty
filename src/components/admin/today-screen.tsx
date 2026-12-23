@@ -103,8 +103,9 @@ function DayTable({ lounges, staff }: { lounges: Row[]; staff: Row[] }) {
         {[lounges, staff].map((rows, i) => (
           <TabsPanel key={i} idPrefix="today" index={i} selectedIndex={tab}>
             <DataTable
+              page={10}
               head={[{ label: i ? "Staff" : "Lounge" }, { label: "Checked in" }, { label: "Fees paid", right: true }, { label: "Deduct from bills", right: true }]}
-              rows={rows.map((r) => ({ key: r.name, cells: [<span key="n" className="block">{r.name}{r.group && <span className="block text-sm font-normal text-muted-foreground">{r.group}</span>}</span>, <Progress key="p" done={r.checkedIn} of={r.bookings} />, amount(r.fees), amount(r.toDeduct)] }))}
+              rows={rows.map((r, n) => ({ key: `${r.name}${n}`, cells: [<span key="n" className="block">{r.name}{r.group && <span className="block text-sm font-normal text-muted-foreground">{r.group}</span>}</span>, <Progress key="p" done={r.checkedIn} of={r.bookings} />, amount(r.fees), amount(r.toDeduct)] }))}
             />
             {i === 1 && <p className="pt-3 text-sm text-muted-foreground">A visit with two staff counts for both. Its fee appears under the first.</p>}
           </TabsPanel>

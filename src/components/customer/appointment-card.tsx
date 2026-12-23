@@ -11,18 +11,19 @@ import { cn } from "@/lib/utils";
 import { useMe } from "./use-me";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** The keepsake on the booked screen. It leans toward the finger, and a tap turns it over to the check-in code. */
-export function AppointmentCard({ b }: { b: Booking }) {
+/** The keepsake on the booked screen. It leans toward the finger and catches the light, and a tap turns it over to the check-in code. With `moment`, BookedMoment brings it in instead of its own entrance. */
+export function AppointmentCard({ b, moment = false, playing = false }: { b: Booking; moment?: boolean; playing?: boolean }) {
   const { s, me, lang, t } = useMe();
   const [turned, setTurned] = useState(false);
   const tilt = useRef<HTMLSpanElement>(null);
+  const glint = useRef<HTMLSpanElement>(null);
   const waiting = b.status === "pending_review";
 
   useEffect(() => {
-    if (waiting || still()) return;
+    if (waiting || moment || still()) return;
     const timer = setTimeout(() => navigator.vibrate?.(14), 450);
     return () => clearTimeout(timer);
-  }, [waiting]);
+  }, [waiting, moment]);
 
   function lean(e: React.PointerEvent<HTMLButtonElement>) {
     if (still()) return;
@@ -30,15 +31,18 @@ export function AppointmentCard({ b }: { b: Booking }) {
     const x = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) - 0.5;
     const y = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)) - 0.5;
     tilt.current!.style.transform = `rotateX(${-y * 7}deg) rotateY(${x * 9}deg)`;
+    glint.current!.style.opacity = "0.7";
+    glint.current!.style.transform = `translateX(${200 + x * 260}%) rotate(14deg)`;
   }
   function rest() {
     tilt.current!.style.transform = "";
+    glint.current!.style.opacity = "";
   }
 
   const face = "aura absolute! inset-0 flex flex-col rounded-[34px] p-2.5 text-left text-white backface-hidden";
   return (
-    <div className="relative mx-auto w-[min(17.5rem,38dvh)] perspective-[1100px]">
-      <div className="deal transform-3d">
+    <div className={cn("relative mx-auto w-[min(17.5rem,38dvh)] perspective-[1100px]", playing && "pointer-events-none z-30")}>
+      <div data-card className={cn("transform-3d", !moment && "deal")}>
           <button
             type="button"
             aria-label={turned
@@ -64,6 +68,7 @@ export function AppointmentCard({ b }: { b: Booking }) {
                     </span>
                     <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-accent-foreground"><QrCode strokeWidth={1.8} className="size-5" /></span>
                   </span>
+                  <span ref={glint} data-glint className="pointer-events-none absolute -inset-y-1/4 -left-1/3 w-1/3 bg-linear-to-r from-transparent via-white/40 to-transparent opacity-0 transition-opacity duration-300" />
                 </span>
                 <span className={cn(face, "rotate-y-180 items-center justify-center gap-5 text-center")}>
                   <span className="aura-light" />
@@ -74,7 +79,7 @@ export function AppointmentCard({ b }: { b: Booking }) {
             </span>
           </button>
       </div>
-      <span aria-hidden="true" className={cn("stamp pointer-events-none absolute -top-3 -right-3 grid size-14 place-items-center rounded-full border-4 border-background text-white transition-opacity duration-200", waiting ? "bg-(--wine-mid)" : "bg-primary", turned && "opacity-0")}>
+      <span data-stamp aria-hidden="true" className={cn(!moment && "stamp", "pointer-events-none absolute -top-3 -right-3 grid size-14 place-items-center rounded-full border-4 border-background text-white transition-opacity duration-200", waiting ? "bg-(--wine-mid)" : "bg-primary", turned && "opacity-0")}>
         {waiting ? <Clock3 strokeWidth={2} className="size-6" /> : <Check strokeWidth={2.4} className="size-6.5" />}
       </span>
     </div>

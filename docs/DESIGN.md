@@ -76,9 +76,9 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Navigation | Four thin dark line icons with labels, fading into the page. The current one is solid rose |
 | Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
 | Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
-| Book | Every service on one page, grouped by lounge, with a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
+| Book | Every service on one page, grouped by lounge, with a search and a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
 | Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, a small QR and the earning rate on Home, a large QR with the logo in Wallet. The row under it is only about using points. Also used while making a voucher and for the booked card. It is the only QR on a page |
-| Wallet | Member card with the QR, Vouchers, points history. A voucher is a row with its end time; "Show code" opens its QR in a sheet, so two codes are never on screen together. History shows the latest five, then "Show all" |
+| Wallet | Member card with the QR, then two tabs: Vouchers and Points history. It always opens on Vouchers, because they run out in a day. A voucher is a row with its end time; "Show code" opens its QR in a sheet, so two codes are never on screen together. History shows the latest five, then "Show all" |
 
 ### Motion
 
@@ -91,7 +91,7 @@ Customer app rules, after Emil Kowalski's guidelines:
 - A value or icon that changes in place settles in 150 to 200ms. The booking tray leaves the way it came, faster.
 - A bottom sheet with a bar at the top can be pulled down to close: a flick, or a slow pull past a quarter of its height. The bar and the gesture are one part, `src/components/ui/sheet-handle.tsx`, so never draw the bar by itself. On wide screens dialogs sit in the middle and don't drag.
 - A wrong code shakes once, always with the reason in words.
-- The booked card is set down like a photo (700ms). It is the one slow moment, because it is rare.
+- The booking confirmation is the one slow moment, because it is rare. See Booked screen.
 - Next.js keeps visited pages and shows them again, which replays CSS entrances. Use `useStepIn` and `Swap` from `src/components/customer/motion.tsx`, which remember what was already shown.
 
 ## What we do not take
@@ -144,10 +144,12 @@ Trial on 2026-12-22 with `@a2ui/react` 0.17.2, `@a2ui/web_core` 0.19.0 and zod 4
 
 ## Booked screen
 
-- The visit appears as a card in the member card's colours, set down on the page, and a small round tick lands on its corner.
+- Right after booking, the Welcome screen's silk fills the page with "You're booked, Bea" and a tick. It then folds down into the visit's card, the tick travels to the card's corner, and light crosses the card once. About 3 seconds, and a tap skips it.
+- It plays once for each booking in a browser tab. Opening the page again sets the card down on its own. A visit still waiting for a nurse never gets it, because it isn't confirmed.
+- The card leans toward the finger and catches the light.
 - Tapping the card turns it to the check-in QR code.
-- With less motion asked for, the card fades in.
-- Code: `src/components/customer/appointment-card.tsx`, `screens/booked.tsx`. There are 15 product pictures, all our own renders.
+- With less motion asked for, there is no silk and the card fades in.
+- Code: `src/components/customer/booked-moment.tsx`, `src/components/customer/appointment-card.tsx`, `screens/booked.tsx`. There are 15 product pictures, all our own renders.
 
 ## Sizes: staff, manager and group pages
 
@@ -170,7 +172,22 @@ Measured on 2026-12-23: Fees 885px, Messages 869px, Reconciliation 819px, Staff 
 - **Calendar:** 13px text and 14px names, nothing under 12px. An hour is 90px, so four lines fit. The fee is bold only when there is one. Linked visits (V1) carry a link icon, and the tooltip names the other staff member.
 - **Dates:** the date field shows the day on screen and jumps to any other. Page titles match the menu.
 - **Money words:** Before refunds, Fees paid (after refunds), Deduct from bills. The same words on every page.
+- **My day:** the week starts from today and arrows move a week at a time. The calendar button opens any date, past or future, and Today goes back. A dot marks a day with visits.
 - **Search:** toolbar search fields have the magnifier. Long lists of people or payments get one.
+
+## Lists that grow
+
+Every list has to work with 40 staff, 70 services and 7 lounges. The controls below appear only when a list is long, so a small lounge keeps the simple page.
+
+- **Pickers:** `SelectField` adds a search box by itself past 10 options (`src/components/fluid/search-select.tsx`). Don't use `Choices` for something that can pass about four options.
+- **Tables:** give `page`. Staff schedules and Services also get a search and a lounge filter, past 12 people or 24 services.
+- **Customers choosing staff:** up to 7 are listed. Past that, the 5 who are free soonest, then "All 12 staff" with a search. Someone picked from the full list joins the short one.
+- **Customers choosing services:** a lounge with more than 9 shows two of each type, then "All 27 services". The search looks at names, types and lounges.
+- **Calendar:** columns follow the lounges. Past 8 columns, people who are off with no visits are hidden behind "Show 4 off".
+- **Reception booking:** staff starts on "Anyone", which shows every open time and names the person once a time is chosen.
+- **Finding times:** use `openTimes` or `earliestTime`. They ask who is free at each time. Never try every combination of staff.
+- **Matching:** use `matches` from `src/lib/search.ts`, so words work in any order everywhere.
+- **Text in search fields:** 16px on touch screens, or an iPhone zooms in.
 
 ## States to cover
 

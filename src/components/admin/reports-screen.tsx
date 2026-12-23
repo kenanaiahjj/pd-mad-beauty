@@ -60,10 +60,11 @@ function DailyTable({ which }: { which: "lounges" | "staff" }) {
   return (
     <DataTable
       stack="wide"
+      page={10}
       head={[{ label: which === "staff" ? "Staff" : "Lounge" }, { label: "Bookings", right: true }, { label: "Checked in", right: true }, { label: "Pending fee", right: true }, { label: "In review", right: true }, { label: "Before refunds", right: true }, { label: "Fees paid", right: true }, { label: "Deduct from bills", right: true }]}
       // No total by staff: a visit with two staff is in both their rows
       total={which === "lounges" ? ["Total", count(add("bookings")), count(add("checkedIn")), count(add("pending")), count(add("review")), amount(add("gross")), amount(add("fees")), amount(add("toDeduct"))] : undefined}
-      rows={data.map((r) => ({ key: r.name, sort: [r.name, r.bookings, r.checkedIn, r.pending, r.review, r.gross, r.fees, r.toDeduct], cells: [r.group ? `${r.name}, ${r.group}` : r.name, count(r.bookings), count(r.checkedIn), count(r.pending), count(r.review), amount(r.gross), amount(r.fees), amount(r.toDeduct)] }))}
+      rows={data.map((r, n) => ({ key: `${r.name}${n}`, sort: [r.name, r.bookings, r.checkedIn, r.pending, r.review, r.gross, r.fees, r.toDeduct], cells: [r.group ? `${r.name}, ${r.group}` : r.name, count(r.bookings), count(r.checkedIn), count(r.pending), count(r.review), amount(r.gross), amount(r.fees), amount(r.toDeduct)] }))}
     />
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PageTitle } from "@/components/app-shell";
+import { Nothing, PageTitle, Toolbar } from "@/components/app-shell";
 import { DataTable } from "@/components/data-table";
 import { ProductImage } from "@/components/product-image";
 import { SelectField } from "@/components/select-field";
@@ -14,6 +14,7 @@ import { FieldGroup } from "@/components/ui/field";
 import { Switch } from "@/components/fluid/switch";
 import { act } from "@/lib/demo/act";
 import { getLounge, peso, serviceImage } from "@/lib/demo/rules";
+import { matches } from "@/lib/search";
 import { useDemo } from "@/lib/demo/store";
 import type { Kind, ProductImageName, Service } from "@/lib/demo/types";
 
@@ -27,25 +28,43 @@ const PICTURES: Record<Kind, Partial<Record<ProductImageName, string>>> = {
   drip: { vial: "Vial", citrus: "Vial with orange", ampoules: "Ampoules" },
 };
 
+/** With more services than this, the page gets a search, and each lounge shows PAGE at a time. */
+const MANY = 24;
+const PAGE = 10;
+
 export function ServicesScreen() {
   const { state: s } = useDemo();
   const [edit, setEdit] = useState<Service | null>(null);
+  const [query, setQuery] = useState("");
+  const [lounge, setLounge] = useState("");
+  const groups = s.lounges
+    .filter((l) => !lounge || l.id === lounge)
+    .map((l) => ({ l, menu: s.services.filter((x) => x.loungeId === l.id && matches(`${x.name} ${KIND[x.kind]}`, query)) }))
+    .filter((g) => !query.trim() || g.menu.length);
   return (
     <>
       <PageTitle title="Services" />
+      {s.services.length > MANY && (
+        <Toolbar>
+          <TextField compact label="Search services" placeholder="Search" type="search" autoComplete="off" value={query} onChange={setQuery} />
+          <SelectField compact label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+        </Toolbar>
+      )}
       <div className="grid gap-3">
-        {s.lounges.map((l) => (
+        {groups.map(({ l, menu }) => (
           <Card key={l.id} className="gap-3">
             <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add a service at ${l.name}`} onClick={() => setEdit({ id: "", loungeId: l.id, name: "", kind: "nails", minutes: 60, buffer: 5, price: 500, feeRule: "auto", active: true })}>Add</Button></CardHeader>
             <CardContent>
               <DataTable stack="middle"
+                page={PAGE}
                 empty="No services yet."
                 head={[{ label: "Service", width: "w-[32%]" }, { label: "Type", width: "w-[10%]", wideOnly: true }, { label: "Minutes", right: true, width: "w-[10%]" }, { label: "Buffer", right: true, width: "w-[9%]", wideOnly: true }, { label: "From", right: true, width: "w-[11%]" }, { label: "Fee", width: "w-[10%]", usual: "By rules" }, { label: "Status", width: "w-[10%]", usual: "Offered" }, { label: "" }]}
-                rows={s.services.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, open: () => setEdit(x), sort: [x.name, KIND[x.kind], x.minutes, x.buffer, x.price], cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-md" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], x.active ? "Offered" : <Badge key="a" variant="secondary">Hidden</Badge>, <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
+                rows={menu.map((x) => ({ key: x.id, open: () => setEdit(x), sort: [x.name, KIND[x.kind], x.minutes, x.buffer, x.price], cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-md" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], x.active ? "Offered" : <Badge key="a" variant="secondary">Hidden</Badge>, <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>
         ))}
+        {!groups.length && <Nothing>No services match.</Nothing>}
       </div>
       <Dialog disablePointerDismissal open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
         {edit && (

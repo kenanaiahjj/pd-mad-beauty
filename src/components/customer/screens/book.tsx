@@ -1,31 +1,37 @@
 "use client";
 
-import { Check, Plus, X } from "lucide-react";
+import { Check, ChevronRight, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProductImage } from "@/components/product-image";
+import { TextField } from "@/components/text-field";
 import { TimePicker } from "@/components/time-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { act } from "@/lib/demo/act";
-import { canRunTogether, createBooking, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, isDrip, isShared, layout, openSlots, peso, serviceImage, staffFor } from "@/lib/demo/rules";
+import { canRunTogether, createBooking, earliestTime, enoughPeople, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, isDrip, isShared, layout, openTimes, peso, type Pick, serviceImage, staffFor } from "@/lib/demo/rules";
 import { addDays, clock, dateLabel, longDay, stamp, toMs, HOUR } from "@/lib/demo/time";
-import type { Health, Kind } from "@/lib/demo/types";
+import type { Health, Kind, Service } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
 import { Dock } from "../dock";
 import { HealthForm } from "../health-form";
 import { hoursText, noTimes, telHref } from "../lounge-contact";
 import { type Turn, useStepIn } from "../motion";
 import { Line, Panel, Screen } from "../screen";
+import { StaffChoice } from "../staff-choice";
 import { useMe } from "../use-me";
 
 const KINDS: [Kind, string, string][] = [["lashes", "Lashes", "Pilikmata"], ["nails", "Nails", "Kuko"], ["brows", "Brows", "Kilay"], ["drip", "Drips", "Drip"]];
 
 type Step = "services" | "staff" | "health" | "time";
+
+/** A lounge with more services than this shows a few of each type, with the rest one tap away. */
+const LONG_MENU = 9;
+const PER_KIND = 2;
 
 /** Next.js keeps a page's state after leaving it. Once a visit is booked, the next one starts at the first step. */
 export function BookScreen() {
@@ -42,17 +48,18 @@ export function BookScreen() {
 function Booking({ onBooked }: { onBooked: () => void }) {
   const { s, now, me, lang, t } = useMe();
   const router = useRouter();
-  const query = useSearchParams();
+  const params = useSearchParams();
   const [again] = useState(() => {
-    const b = s.bookings.find((x) => x.id === query.get("rebook") && x.customerId === me.id);
+    const b = s.bookings.find((x) => x.id === params.get("rebook") && x.customerId === me.id);
     const usable = b?.lines.every((l) => getService(s, l.serviceId).active && staffFor(s, l.serviceId).some((x) => x.id === l.staffId));
     return usable && !isShared(s, b!.lines.map((l) => l.serviceId)) ? b : undefined;
   });
   const [step, setStep] = useState<Step>(again ? (again.health || isDrip(s, again.lines.map((l) => l.serviceId)) ? "health" : "time") : "services");
   const [turn, setTurn] = useState<Turn>();
   // Set when someone opens one lounge from Home. Empty shows every lounge.
-  const [only, setOnly] = useState(s.lounges.find((l) => l.id === query.get("lounge"))?.id ?? "");
+  const [only, setOnly] = useState(s.lounges.find((l) => l.id === params.get("lounge"))?.id ?? "");
   const [kind, setKind] = useState<Kind | "all">("all");
+  const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string[]>(again?.lines.map((l) => l.serviceId) ?? []);
   const [staff, setStaff] = useState<Record<string, string>>(Object.fromEntries(again?.lines.map((l) => [l.serviceId, l.staffId]) ?? []));
   const [wantTogether, setTogether] = useState(true);
@@ -66,31 +73,18 @@ function Booking({ onBooked }: { onBooked: () => void }) {
 
   const drip = isDrip(s, picked);
   const fee = feeFor(s, me.id, picked);
-  // Keep every valid assignment until the customer chooses a time.
-  type Assignment = { serviceId: string; staffId: string }[];
-  const options = picked.reduce<Assignment[]>((choices, serviceId) => {
-    const eligible = staffFor(s, serviceId).filter((x) => !staff[serviceId] || staff[serviceId] === "any" || x.id === staff[serviceId]);
-    return choices.flatMap((choice) => eligible.map(({ id }) => [...choice, { serviceId, staffId: id }]));
-  }, [[]]);
-  const parallel = options.filter((choice) => canRunTogether(s, choice));
-  const possible = parallel.length > 0;
+  // Anyone who could do each service. Who it is gets settled with the time
+  const wants = picked.map((serviceId) => ({ serviceId, staffIds: staffFor(s, serviceId).map((x) => x.id).filter((id) => !staff[serviceId] || staff[serviceId] === "any" || id === staff[serviceId]) }));
+  const possible = canRunTogether(s, picked.map((serviceId) => ({ serviceId }))) && enoughPeople(wants);
   const together = wantTogether && possible;
-  const assignments = together ? parallel : options;
-  const picks = assignments[0] ?? [];
-  function earliest() {
-    return assignments.flatMap((choice) => {
-      const first = firstOpen(s, now, choice, together);
-      return first ? [{ ...first, choice }] : [];
-    }).sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start)[0];
-  }
-  function timeline(choice: Assignment, at: number) {
+  function timeline(choice: Pick[], at: number) {
     return layout(s, choice, at, together).map((line) => (
       <Line key={line.serviceId} label={<span className="font-medium">{getService(s, line.serviceId).name}</span>} detail={getStaff(s, line.staffId).name}>
         <span className="text-[15px]">{clock(line.start)} – {clock(line.start + line.minutes)}</span>
       </Line>
     ));
   }
-  const minutes = (side: boolean) => (picks.length ? Math.max(...layout(s, picks, 0, side).map((l) => l.start + l.minutes)) : 0);
+  const minutes = (side: boolean) => (picked.length ? Math.max(...layout(s, picked.map((serviceId) => ({ serviceId, staffId: "" })), 0, side).map((l) => l.start + l.minutes)) : 0);
   const max = s.settings.onlineMax;
 
   function go(next: Step, way: Turn = "forward") {
@@ -116,7 +110,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
 
   /** Opens on the first day that has room, not an empty one. */
   function chooseTime() {
-    const first = earliest();
+    const first = earliestTime(s, now, wants, together);
     if (first) setDay(first.day);
     setStart(null);
     go("time");
@@ -128,6 +122,11 @@ function Booking({ onBooked }: { onBooked: () => void }) {
     [s, minute],
   );
 
+  const people = useMemo(
+    () => (step === "staff" ? Object.fromEntries(picked.map((id) => [id, staffFor(s, id).map((x) => ({ id: x.id, name: x.name, next: firstOpen(s, minute * 60_000, [{ serviceId: id, staffId: x.id }]) }))])) : {}),
+    [s, minute, step, picked],
+  );
+
   const when = (first?: { day: string; start: number } | null) => {
     if (!first) return t("Fully booked for 2 weeks", "Puno sa loob ng 2 linggo");
     const day = first.day === s.day ? t("today", "ngayon") : first.day === addDays(s.day, 1) ? t("tomorrow", "bukas") : dateLabel(first.day, lang);
@@ -135,13 +134,8 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   };
 
   if (step === "time") {
-    const available = new Map<number, Assignment>();
-    for (const assignment of assignments) {
-      for (const at of openSlots(s, now, day, assignment, together)) {
-        if (!available.has(at)) available.set(at, assignment);
-      }
-    }
-    const slots = Array.from(available.keys()).sort((a, b) => a - b);
+    const available = openTimes(s, now, day, wants, together);
+    const slots = [...available.keys()];
     const chosen = start !== null && slots.includes(start) ? start : null;
     const cutoff = chosen === null ? null : toMs(day, chosen) - HOUR * s.settings.freeCancelHours;
     return (
@@ -198,33 +192,18 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   }
 
   if (step === "staff") {
-    const preview = earliest();
+    const preview = earliestTime(s, now, wants, together);
     return (
       <Screen step={step} turn={turn} back={() => go("services", "back")} backLabel={t("Back", "Bumalik")} title={t("Who would you", "Sino ang")} accent={t("like?", "gusto mo?")}>
         <div className="flex flex-col gap-2">
           {picked.map((id) => (
-            <section key={id} className="mx-4 rounded-3xl bg-card px-5 pt-6 pb-4">
-              <h2 className="title flex items-center gap-4 pb-3"><ProductImage name={serviceImage(getService(s, id))} sizes="56px" className="size-14 shrink-0 rounded-lg" />{getService(s, id).name}</h2>
-              <ToggleGroup aria-label={getService(s, id).name} variant="slot" value={[staff[id] ?? "any"]} onValueChange={(v) => v[0] && setStaff({ ...staff, [id]: v[0] })} spacing={1} className="-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-1 rounded-none">
-                {[{ id: "any", name: t("Anyone", "Kahit sino") }, ...staffFor(s, id)].map((x) => (
-                  <ToggleGroupItem key={x.id} value={x.id} className="h-auto justify-between gap-4 rounded-xl bg-transparent px-3 py-2.5 text-left text-base whitespace-normal aria-pressed:border-transparent aria-pressed:text-foreground">
-                    <span className="min-w-0">
-                      <span className="block font-medium">{x.name}</span>
-                      <span className="block text-sm font-normal text-muted-foreground tabular-nums">{when(x.id === "any" ? soonest[id] : firstOpen(s, now, [{ serviceId: id, staffId: x.id }]))}</span>
-                    </span>
-                    <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] border-muted-foreground/40 text-transparent transition-colors duration-150 group-aria-pressed/toggle:border-primary group-aria-pressed/toggle:bg-primary group-aria-pressed/toggle:text-white">
-                      <Check strokeWidth={2.4} className="size-3.5" />
-                    </span>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </section>
+            <StaffChoice key={id} service={getService(s, id)} people={people[id] ?? []} value={staff[id] ?? "any"} onChange={(v) => setStaff({ ...staff, [id]: v })} anyone={soonest[id]} when={when} />
           ))}
           <Panel>
             {preview ? (
               <>
                 <h2 className="title flex flex-wrap items-baseline justify-between gap-x-4 pb-4">{t("Earliest visit", "Pinakamaagang visit")}<span className="text-base tabular-nums">{dateLabel(preview.day, lang)}</span></h2>
-                <div className="flex flex-col gap-3">{timeline(preview.choice, preview.start)}</div>
+                <div className="flex flex-col gap-3">{timeline(preview.picks, preview.start)}</div>
               </>
             ) : t("Fully booked for 2 weeks. Try someone else.", "Puno sa loob ng 2 linggo. Subukan ang iba.")}
             {possible && (
@@ -248,7 +227,19 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   const inView = s.services.filter((x) => x.active && (!only || x.loungeId === only));
   const kinds = KINDS.filter(([k]) => inView.some((x) => x.kind === k));
   const shown = kinds.some(([k]) => k === kind) ? kind : "all";
-  const groups = s.lounges.map((lounge) => ({ lounge, menu: inView.filter((x) => x.loungeId === lounge.id && (shown === "all" || x.kind === shown)) })).filter((g) => g.menu.length);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  /** By name, type in either language, or lounge. */
+  const found = (x: Service) => {
+    const text = [x.name, ...KINDS.find(([k]) => k === x.kind)!, getLounge(s, x.loungeId).name].join(" ").toLowerCase();
+    return words.every((word) => text.includes(word));
+  };
+  const order = (x: Service) => KINDS.findIndex(([k]) => k === x.kind);
+  const groups = s.lounges.map((lounge) => ({ lounge, menu: inView.filter((x) => x.loungeId === lounge.id && (shown === "all" || x.kind === shown) && found(x)).sort((a, b) => order(a) - order(b)) })).filter((g) => g.menu.length).map((g) => {
+    // Browsing everything: keep each lounge short, so the next one isn't a long scroll away
+    if (only || words.length || shown !== "all" || g.menu.length <= LONG_MENU) return { ...g, more: 0 };
+    const menu = g.menu.filter((x, i) => picked.includes(x.id) || g.menu.slice(0, i).filter((y) => y.kind === x.kind).length < PER_KIND);
+    return { ...g, menu, more: g.menu.length - menu.length };
+  });
   const pickedAt = picked.length ? getService(s, picked[0]).loungeId : "";
   const full = picked.length >= max;
   const trayFee = feeFor(s, me.id, tray).amount;
@@ -264,6 +255,8 @@ function Booking({ onBooked }: { onBooked: () => void }) {
         {only ? t("What would you like at", "Ano ang gusto mo sa") : t("What would you", "Ano ang gusto")}{" "}
         {only ? `${getLounge(s, only).name}?` : t("like done?", "mong ipagawa?")}
       </h1>
+      {/* Searching looks through every type, so a type chosen earlier can't hide the answer */}
+      <div className="px-4 pt-2 pb-1"><TextField compact label={t("Search services", "Maghanap ng serbisyo")} placeholder={t("Search services", "Maghanap ng serbisyo")} type="search" autoComplete="off" enterKeyHint="search" value={query} onChange={(v) => { setQuery(v); setKind("all"); }} /></div>
       {kinds.length > 1 && (
         <ToggleGroup
           aria-label={t("Type of service", "Uri ng serbisyo")}
@@ -277,7 +270,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
         </ToggleGroup>
       )}
       <div className="flex flex-col gap-2">
-        {groups.map(({ lounge, menu }) => (
+        {groups.map(({ lounge, menu, more }) => (
           <Panel key={lounge.id} className="px-3 pb-3">
             <h2 className="title px-2">{only ? t("Services", "Mga serbisyo") : lounge.name}</h2>
             <p className="px-2 pb-2 text-sm text-muted-foreground tabular-nums">{hoursText(lounge, s.day, t, lang)}</p>
@@ -315,11 +308,21 @@ function Booking({ onBooked }: { onBooked: () => void }) {
                 </Fragment>
               );
             })}
+            {more > 0 && (
+              <button type="button" onClick={() => { setOnly(lounge.id); window.scrollTo(0, 0); }} className="flex min-h-13 w-full cursor-pointer items-center justify-between rounded-2xl px-2 text-left font-medium outline-none">
+                {t(`All ${menu.length + more} services`, `Lahat ng ${menu.length + more} serbisyo`)}<ChevronRight aria-hidden strokeWidth={1.6} className="size-5 text-muted-foreground" />
+              </button>
+            )}
             </div>
           </Panel>
         ))}
       </div>
-      {!groups.length && <Panel className="py-8 text-center text-muted-foreground">{t("Nothing to book online right now.", "Wala munang mabu-book online ngayon.")}</Panel>}
+      {!groups.length && (
+        <Panel className="flex flex-col items-center gap-4 py-8 text-center text-muted-foreground">
+          <p role="status">{words.length ? t("No services match.", "Walang tumugmang serbisyo.") : t("Nothing to book online right now.", "Wala munang mabu-book online ngayon.")}</p>
+          {words.length > 0 && <Button variant="secondary" className="h-11" onClick={() => { setQuery(""); setKind("all"); }}>{t("Clear search", "Burahin ang hinanap")}</Button>}
+        </Panel>
+      )}
       {only && <Button variant="ghost" className="mx-auto mt-3 flex h-11" onClick={() => setOnly("")}>{t("All lounges", "Lahat ng lounge")}</Button>}
       {tray.length > 0 && (
         <Dock open={picked.length > 0}>

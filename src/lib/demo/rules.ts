@@ -244,26 +244,68 @@ export function layout(s: State, picks: Pick[], start: number, together: boolean
 const allFree = (s: State, now: number, day: string, lines: (Pick & { start: number; minutes: number })[], ignore = "") =>
   lines.every((l) => isFree(s, now, l.staffId, day, l.start, l.minutes, getService(s, l.serviceId).buffer, ignore));
 
-/** Start times when every chosen staff member is free for their whole service. */
-export function openSlots(s: State, now: number, day: string, picks: Pick[], together: boolean, walkIn = false) {
-  if (!picks.length) return [];
-  const host = hostLounge(s, picks.map((p) => p.serviceId));
+/** A service, and everyone who may do it. */
+export type Want = { serviceId: string; staffIds: string[] };
+
+/** Whether each service can have a different person, so they can run side by side. */
+export function enoughPeople(wants: Want[], taken: string[] = []): boolean {
+  if (!wants.length) return true;
+  return wants[0].staffIds.some((id) => !taken.includes(id) && enoughPeople(wants.slice(1), [...taken, id]));
+}
+
+/**
+ * Open times on a day when any of several people would do, with who takes each service.
+ * It asks who is free at each time instead of trying every combination of staff, so a large team stays quick.
+ * `firstOnly` stops at the earliest. `walkIn` adds a start in the next few minutes.
+ */
+export function openTimes(s: State, now: number, day: string, wants: Want[], together: boolean, { firstOnly = false, walkIn = false } = {}) {
+  const times = new Map<number, Pick[]>();
+  if (!wants.length) return times;
+  const host = hostLounge(s, wants.map((w) => w.serviceId));
   const hours = hoursOn(getLounge(s, host), day);
-  if (!hours) return [];
-  const fits = (start: number) => {
-    const lines = layout(s, picks, start, together);
-    return hostOpen(s, host, day, lines) && allFree(s, now, day, lines);
-  };
-  const slots: number[] = [];
-  for (let start = hours.opens; start < hours.closes; start += 30) {
-    if (toMs(day, start) <= now) continue;
-    if (fits(start)) slots.push(start);
-  }
+  if (!hours || (together && !canRunTogether(s, wants.map(({ serviceId }) => ({ serviceId }))))) return times;
+  const blank = wants.map(({ serviceId }) => ({ serviceId, staffId: "" }));
+  const starts: number[] = [];
+  for (let start = hours.opens; start < hours.closes; start += 30) if (toMs(day, start) > now) starts.push(start);
   if (walkIn && day === dayOf(now)) {
     const soon = Math.ceil((minuteOf(now) + 1) / 5) * 5;
-    if (soon >= hours.opens && !slots.includes(soon) && fits(soon)) slots.unshift(soon);
+    if (soon >= hours.opens && !starts.includes(soon)) starts.unshift(soon);
   }
-  return slots;
+  for (const start of starts) {
+    const lines = layout(s, blank, start, together);
+    if (!hostOpen(s, host, day, lines)) continue;
+    const buffers = lines.map((l) => getService(s, l.serviceId).buffer);
+    // Side by side needs a different person for each service
+    const fill = (i: number, taken: string[]): string[] | null => {
+      if (i === lines.length) return taken;
+      for (const id of wants[i].staffIds) {
+        if ((together && taken.includes(id)) || !isFree(s, now, id, day, lines[i].start, lines[i].minutes, buffers[i])) continue;
+        const rest = fill(i + 1, [...taken, id]);
+        if (rest) return rest;
+        // One after the other, who takes this one makes no difference to the next
+        if (!together) return null;
+      }
+      return null;
+    };
+    const people = fill(0, []);
+    if (!people) continue;
+    times.set(start, wants.map((w, i) => ({ serviceId: w.serviceId, staffId: people[i] })));
+    if (firstOnly) break;
+  }
+  return times;
+}
+
+/** Start times when every chosen staff member is free for their whole service. */
+export const openSlots = (s: State, now: number, day: string, picks: Pick[], together: boolean, walkIn = false) =>
+  [...openTimes(s, now, day, picks.map((p) => ({ serviceId: p.serviceId, staffIds: [p.staffId] })), together, { walkIn }).keys()];
+
+/** The earliest of those times in the next two weeks. */
+export function earliestTime(s: State, now: number, wants: Want[], together: boolean) {
+  for (let i = 0; i < 14; i++) {
+    const day = addDays(s.day, i);
+    for (const [start, picks] of openTimes(s, now, day, wants, together, { firstOnly: true })) return { day, start, picks };
+  }
+  return null;
 }
 
 /** The first open time in the next two weeks. */
@@ -278,8 +320,7 @@ export function firstOpen(s: State, now: number, picks: Pick[], together = false
 
 /** The first open time for a service, with anyone who does it. */
 export function firstOpenFor(s: State, now: number, serviceId: string) {
-  const times = staffFor(s, serviceId).flatMap((x) => firstOpen(s, now, [{ serviceId, staffId: x.id }]) ?? []);
-  return times.sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start)[0] ?? null;
+  return earliestTime(s, now, [{ serviceId, staffIds: staffFor(s, serviceId).map((x) => x.id) }], false);
 }
 
 /** New staff for some of a visit's services, by line id. */

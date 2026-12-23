@@ -25,7 +25,7 @@ export function TextField({ label, hint, error: given, compact, lang, onChange, 
   const error = given || problem;
   const field = {
     id,
-    className: compact ? cn("h-11 rounded-full bg-card px-4 text-[15px]", type === "search" && "pl-10") : undefined,
+    className: compact ? cn("h-11 rounded-full bg-card px-4 text-[15px] pointer-coarse:text-base", type === "search" && "pl-10") : undefined,
     "aria-invalid": !!error || undefined,
     "aria-describedby": hint || error ? `${id}-note` : undefined,
     onInvalid,

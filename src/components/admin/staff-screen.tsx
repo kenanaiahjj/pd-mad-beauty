@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useState } from "react";
-import { PageTitle } from "@/components/app-shell";
+import { Nothing, PageTitle, Toolbar } from "@/components/app-shell";
 import { DataTable } from "@/components/data-table";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
@@ -15,16 +15,23 @@ import { Switch } from "@/components/fluid/switch";
 import { NeedsMoving } from "@/components/needs-moving";
 import { act } from "@/lib/demo/act";
 import { getLounge, hasLeft, needsMoving, saveStaff } from "@/lib/demo/rules";
+import { matches } from "@/lib/search";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, fromInput, toInput, WEEKDAYS } from "@/lib/demo/time";
 import type { Kind, Staff } from "@/lib/demo/types";
 import { KIND } from "./services-screen";
 import { OtherDays } from "./other-days";
 
+/** With more people than this, the page gets a search, and each lounge shows PAGE at a time. */
+const MANY = 12;
+const PAGE = 10;
+
 export function StaffScreen() {
   const { state: s, now } = useDemo();
   const [edit, setEdit] = useState<Staff | null>(null);
   const [off, setOff] = useState("");
+  const [query, setQuery] = useState("");
+  const [lounge, setLounge] = useState("");
   const open = (x: Staff | null) => { setOff(""); setEdit(x); };
   const time = (key: "starts" | "ends" | "breakStarts" | "breakEnds", label: string) => edit && <TextField label={label} type="time" step="300" required value={toInput(edit[key])} onChange={(v) => v && setEdit({ ...edit, [key]: fromInput(v) })} />;
   // What the schedule would look like if this were saved
@@ -32,23 +39,36 @@ export function StaffScreen() {
   const hasAccess = edit?.lastDay && s.accounts.some((a) => a.staffId === edit.id && a.status !== "off");
   const daysOff = (x: Staff) => [...x.daysOff.map((d) => WEEKDAYS[d]), ...x.datesOff.filter((d) => d >= s.day).map((d) => dateLabel(d))].join(", ") || "None";
   const shift = (x: Staff) => <>{clock(x.starts)} to {clock(x.ends)}{Object.entries(x.otherShifts).map(([d, o]) => <span key={d} className="block text-sm text-muted-foreground">{WEEKDAYS[Number(d)]} {clock(o.starts)} to {clock(o.ends)}</span>)}</>;
+  const groups = s.lounges
+    .filter((l) => !lounge || l.id === lounge)
+    .map((l) => ({ l, people: s.staff.filter((x) => x.loungeId === l.id && matches(`${x.name} ${x.role} ${x.kinds.map((k) => KIND[k]).join(" ")}`, query)).sort((a, b) => Number(hasLeft(a, s.day)) - Number(hasLeft(b, s.day))) }))
+    // A search only shows the lounges it found someone in
+    .filter((g) => !query.trim() || g.people.length);
   return (
     <>
       <PageTitle title="Staff" accent="schedules" />
       <NeedsMoving />
+      {s.staff.length > MANY && (
+        <Toolbar>
+          <TextField compact label="Search staff" placeholder="Search" type="search" autoComplete="off" value={query} onChange={setQuery} />
+          <SelectField compact label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+        </Toolbar>
+      )}
       <div className="grid gap-3">
-        {s.lounges.map((l) => (
+        {groups.map(({ l, people }) => (
           <Card key={l.id} className="gap-3">
             <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add staff at ${l.name}`} onClick={() => open({ id: "", loungeId: l.id, name: "", role: "Technician", kinds: ["nails"], starts: l.opens, ends: l.closes, breakStarts: 720, breakEnds: 780, daysOff: l.closedDays.length ? l.closedDays : [0], datesOff: [], otherShifts: {} })}>Add</Button></CardHeader>
             <CardContent>
               <DataTable
+                page={PAGE}
                 empty="No staff yet."
                 head={[{ label: "Name", width: "w-[18%]" }, { label: "Role", width: "w-[11%]" }, { label: "Does", width: "w-[14%]" }, { label: "Shift", width: "w-[20%]" }, { label: "Break", width: "w-[19%]" }, { label: "Days off", width: "w-[10%]" }, { label: "" }]}
-                rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, open: () => open(x), cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => open(x)}>Edit</Button>] }))}
+                rows={people.map((x) => ({ key: x.id, open: () => open(x), cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => open(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>
         ))}
+        {!groups.length && <Nothing>No staff match.</Nothing>}
       </div>
       <Dialog disablePointerDismissal open={!!edit} onOpenChange={(v) => !v && open(null)}>
         {edit && (

@@ -79,7 +79,7 @@ export function HomeScreen() {
           </div>
         )}
       </section>
-      <nav aria-labelledby="lounges" className={`${rise} grid grid-cols-3 gap-2 px-4 pt-8`} style={step(2)}>
+      <nav aria-labelledby="lounges" className={`${rise} grid gap-2 px-4 pt-8 ${s.lounges.length === 4 ? "grid-cols-2" : "grid-cols-3"}`} style={step(2)}>
         <h2 id="lounges" className="title col-span-full px-1 pb-1">{t("Our lounges", "Mga lounge namin")}</h2>
         {s.lounges.map((l) => (
           <Link key={l.id} href={`/book?lounge=${l.id}`} className="relative isolate flex min-h-48 flex-col overflow-hidden rounded-2xl bg-card p-3.5 text-[15px] leading-tight tracking-[-0.02em] font-medium transition-[scale] duration-150 active:scale-[0.97]">

@@ -44,6 +44,9 @@ function look(b: Booking) {
   return "border-border bg-card shadow-(--shadow-soft)";
 }
 
+/** With more columns than this, people who are off all day are left out until asked for. */
+const WIDE = 8;
+
 /** `top` goes above the filters and gets the chosen lounge, or nothing for all of them. */
 export function Calendar({ top }: { top?: (loungeId: string) => React.ReactNode }) {
   const { state: s, now } = useDemo();
@@ -54,11 +57,13 @@ export function Calendar({ top }: { top?: (loungeId: string) => React.ReactNode 
   const [hover, setHover] = useState<Target | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [help, setHelp] = useState(false);
+  const [withIdle, setWithIdle] = useState(false);
 
   const shown = s.bookings.filter((b) => b.day === day && b.status !== "cancelled");
   const marks = linked(shown);
   // Someone who left keeps a column on days they still have visits
-  const staff = s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!person || x.id === person) && (!hasLeft(x, day) || shown.some((b) => b.lines.some((l) => l.staffId === x.id))));
+  const placed = (x: { loungeId: string }) => s.lounges.findIndex((l) => l.id === x.loungeId);
+  const everyone = s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!person || x.id === person) && (!hasLeft(x, day) || shown.some((b) => b.lines.some((l) => l.staffId === x.id)))).sort((a, b) => placed(a) - placed(b));
   // The longest day of the week, so the grid keeps its height as days change. A visit outside new hours still shows.
   const opening = s.lounges.flatMap((l) => [l, ...Object.values(l.otherHours)]);
   const shifts = s.staff.flatMap((x) => [x, ...Object.values(x.otherShifts)]);
@@ -89,6 +94,10 @@ export function Calendar({ top }: { top?: (loungeId: string) => React.ReactNode 
   const problem = drag && landing ? dropProblem(s, now, landing.bookingId, landing.lineId, day, landing.start, landing.staffId) : "";
   const moving = drag && getBooking(s, drag.bookingId);
   const movingLine = moving?.lines.find((l) => l.id === drag!.lineId);
+  // Whoever holds the visit being dragged keeps their column too, or the browser would drop the touch
+  const needed = new Set([...shown, ...(moving ? [moving] : [])].flatMap((b) => b.lines.map((l) => l.staffId)));
+  const idle = everyone.length > WIDE ? everyone.filter((x) => awayWhy(s, x, day) && !needed.has(x.id)) : [];
+  const staff = withIdle || idle.length === everyone.length ? everyone : everyone.filter((x) => !idle.includes(x));
   const able = movingLine ? staffFor(s, movingLine.serviceId).map((x) => x.id) : null;
   // The block being held stays on the page while the day changes, or the browser would drop the touch
   const drawn = moving && moving.day !== day ? [...shown, moving] : shown;
@@ -113,7 +122,7 @@ export function Calendar({ top }: { top?: (loungeId: string) => React.ReactNode 
     if (key === "t") setDay(s.day);
     else if (key === "j") setDay(addDays(day, 1));
     else if (key === "k") setDay(addDays(day, -1));
-    else if (key === "n") { e.preventDefault(); show({ kind: "booking", slot: { staffId: staff[0]?.id ?? "", day: day < s.day ? s.day : day, start: -1 } }); }
+    else if (key === "n") { e.preventDefault(); show({ kind: "booking", slot: { staffId: person, day: day < s.day ? s.day : day, start: -1 } }); }
   });
   useEffect(() => {
     const key = (e: KeyboardEvent) => onKey(e);
@@ -139,6 +148,7 @@ export function Calendar({ top }: { top?: (loungeId: string) => React.ReactNode 
         </div>
         <SelectField compact label="Lounge" className="min-w-28 flex-1 sm:max-w-44" value={lounge} onChange={chooseLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
         <SelectField compact label="Staff" className="min-w-28 flex-1 sm:max-w-44" value={person} onChange={setPerson} options={[{ value: "", label: "All staff" }, ...s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!hasLeft(x, s.day) || x.id === person)).map((x) => ({ value: x.id, label: x.name }))]} />
+        {idle.length > 0 && idle.length < everyone.length && <Button variant="ghost" className="h-11 text-muted-foreground" aria-pressed={withIdle} onClick={() => setWithIdle(!withIdle)}>{withIdle ? "Hide" : "Show"} {idle.length} off</Button>}
         <Button variant="ghost" size="icon" aria-label="How the calendar works" title="How the calendar works" aria-expanded={help} aria-controls="calendar-help" onClick={() => setHelp(!help)} className="sm:ml-auto"><CircleHelp /></Button>
       </div>
       <p id="calendar-help" hidden={!help} className="px-1 pb-3 text-sm text-muted-foreground">

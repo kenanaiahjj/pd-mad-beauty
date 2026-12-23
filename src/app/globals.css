@@ -251,7 +251,7 @@
 /* Entrance, one step per block. Set --i on each block. */
 @utility rise {
   animation: rise 0.5s var(--curve-out) backwards;
-  animation-delay: calc(var(--i, 0) * 60ms);
+  animation-delay: calc(var(--wait, 0s) + var(--i, 0) * 60ms);
 }
 
 @keyframes rise {

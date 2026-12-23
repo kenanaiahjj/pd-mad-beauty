@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { bookingName, endOf, getLounge, getService, getStaff, isFreeToChange, paidLeft, peso, startOf } from "@/lib/demo/rules";
 import { clock, DAY, longDay, HOUR, stamp, toMs } from "@/lib/demo/time";
 import { AppointmentCard } from "../appointment-card";
+import { BookedMoment, useMoment } from "../booked-moment";
 import { Dock } from "../dock";
 import { LoungeContact } from "../lounge-contact";
 import { InstallPrompt } from "../install-prompt";
@@ -25,9 +26,14 @@ function calendarFile(id: string, title: string, place: string, from: number, to
 }
 
 export function BookedScreen() {
+  const id = useSearchParams().get("id") ?? "";
+  return <Booked key={id} id={id} />;
+}
+
+function Booked({ id }: { id: string }) {
   const { s, now, me, lang, t } = useMe();
-  const id = useSearchParams().get("id");
   const b = s.bookings.find((x) => x.id === id && x.customerId === me.id);
+  const { play, playing, finish } = useMoment(id, b?.status === "confirmed");
   if (!b) return <NotFound />;
   const paid = ["paid", "partly_refunded"].includes(b.feeStatus) ? paidLeft(s, b.id) : 0;
   const lounge = getLounge(s, b.loungeId);
@@ -61,11 +67,12 @@ export function BookedScreen() {
     kinds.includes("nails") && t("Bring a photo of a nail design you love.", "Magdala ng larawan ng nail design na gusto mo."),
   ].filter(Boolean);
   return (
-    <main className="min-h-dvh overflow-x-clip pt-[max(env(safe-area-inset-top),16px)] pb-40">
+    <main style={playing ? ({ "--wait": "0.9s" } as React.CSSProperties) : undefined} className="min-h-dvh overflow-x-clip pt-[max(env(safe-area-inset-top),16px)] pb-40">
       <div className="flex px-4">
         <Link href="/" aria-label={t("Close", "Isara")} className={buttonVariants({ variant: "outline", size: "icon" })}><X strokeWidth={1.6} /></Link>
       </div>
-      <AppointmentCard b={b} />
+      <AppointmentCard b={b} moment={play} playing={playing} />
+      {playing && <BookedMoment words={t(`You’re booked, ${me.name.split(" ")[0]}`, `Booked ka na, ${me.name.split(" ")[0]}`)} onDone={finish} />}
       <div className="px-5 pt-8 pb-7 text-center">
         <h1 style={step(12)} className="display rise">{waiting ? t("Saved for", days < 2 ? "Naka-save para" : "Naka-save") : t("See you", "Kita tayo")} {when}</h1>
         {(waiting || days > 0) && <p style={step(13)} className="rise pt-1.5 text-muted-foreground">
