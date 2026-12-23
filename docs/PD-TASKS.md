@@ -1,12 +1,12 @@
 # MAD Beauty: product design tasks
 
-2026-12-23. The first 62 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 48 done, 14 to do. Tasks 63 to 74 are finished but not on the board yet. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
+2026-12-23. All 81 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 64 done, 2 in progress, 15 to do. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
 
 ## Foundations
 1. [PD] Review and sign off the new look (neutral, with rose accents)
 2. [PD] Map the main flows: register, book, pay the fee, earn points, redeem
 3. ✓ [PD] Design the shared components for the customer app and dashboards
-4. [PD] Design lounge branding: name, logo and colour per lounge
+4. [PD] Design lounge branding: name, logo and colour per lounge (in progress)
 
 ## Customer app
 5. ✓ [PD] Registration: email, 6-digit code and your details (C01, C02)
@@ -36,7 +36,7 @@
 
 ## Across the product
 23. [PD] Email, push, Messenger and SMS messages, in English and Filipino
-24. [PD] Empty, loading, error and expired states
+24. [PD] Empty, loading, error and expired states (in progress)
 25. [PD] Clickable prototype and usability test (register under 30 s, book under 60 s)
 26. [PD] Accessibility check and developer handoff
 
@@ -77,8 +77,6 @@
 60. [PD] Get real lounge details from MAD Beauty: addresses, phone numbers, hours, holidays
 61. [PD] Get Lovely Nest's doctor to approve the health questions, and decide if drips wait for it
 62. ✓ [PD] Test the app in Safari on the iPhone simulator and fix what it shows
-
-## To add to the board
 63. ✓ [PD] Polish focus, hover, pressed and error states across the app
 64. ✓ [PD] Make staff, reception, manager and group pages easier to read and fit tablets
 65. ✓ [PD] Fill in missing states and fix the UX problems found in the audit
@@ -94,6 +92,9 @@
 75. ✓ [PD] Add service order, descriptions and moving staff between lounges
 76. ✓ [PD] Redesign the booking page: one lounge at a time, with a banner managers choose
 77. ✓ [PD] Make every staff task reachable from My day, and label the tablet menu
-78. ✓ [PD] Pass over all four views: proper tables and a full manager menu on tablets
+78. ✓ [PD] Pass over all the views: proper tables and a full manager menu on tablets
+79. [PD] Get stakeholder approval for the prototype
+80. [PD] Get stakeholder answers: drip notice, visits with no receipt, booking further ahead, cancelling discount requests, fee when services change
+81. [PD] Get the original Asia's Lashes logo file
 
 Done means built and polished on sample data; the visual sign-off is task 1.
