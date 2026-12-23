@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PageTitle } from "@/components/app-shell";
+import { PageTitle, Toolbar } from "@/components/app-shell";
 import { FEE } from "@/components/booking-status";
 import { DataTable } from "@/components/data-table";
 import { SelectField } from "@/components/select-field";
@@ -39,12 +39,12 @@ export function FeesScreen() {
   return (
     <>
       <PageTitle title="Fees" accent="and refunds" />
+      <Toolbar>
+            <SelectField compact label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+            <SelectField compact label="Status" value={status} onChange={setStatus} options={[{ value: "", label: "All payments" }, ...(["paid", "credited", "forfeited", "partly_refunded", "refunded"] as const).map((k) => ({ value: k, label: FEE[k] })), { value: "failed", label: "Failed payment" }]} />
+      </Toolbar>
       <Card>
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex flex-wrap gap-3">
-            <SelectField label="Lounge" className="w-48" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
-            <SelectField label="Status" className="w-52" value={status} onChange={setStatus} options={[{ value: "", label: "All" }, ...(["paid", "credited", "forfeited", "partly_refunded", "refunded"] as const).map((k) => ({ value: k, label: FEE[k] })), { value: "failed", label: "Failed payment" }]} />
-          </div>
+        <CardContent>
           <DataTable
             empty="No payments match."
             head={[{ label: "Customer" }, { label: "Visit" }, { label: "Paid" }, { label: "Method" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}
@@ -59,8 +59,8 @@ export function FeesScreen() {
                     {p.providerFee != null && <p className="text-sm text-muted-foreground">Charge {peso(p.providerFee)}</p>}
                     {p.settlementDay && <p className="text-sm text-muted-foreground">Expected {dateLabel(p.settlementDay)}</p>}
                   </div>,
-                  <span key="s" className="flex flex-col items-start gap-1"><Badge variant={p.status === "failed" ? "bad" : b.feeStatus === "paid" ? "ok" : "secondary"}>{p.status === "failed" ? "Failed" : FEE[b.feeStatus]}</Badge>{refunded > 0 && <span className="text-sm text-muted-foreground" title={p.refunds.map((r) => r.reason).join(", ")}>{peso(refunded)} back: {p.refunds.at(-1)!.reason}</span>}</span>,
-                  p.status === "paid" && refundable(b.id) > 0 && <Button key="b" variant="outline" onClick={() => { setOpen(b.id); setAmount(String(refundable(b.id))); setReason(""); }}>Refund</Button>,
+                  <span key="s" className="flex flex-col items-start gap-1">{p.status === "failed" ? <Badge variant="bad">Failed</Badge> : b.feeStatus === "paid" ? "Paid" : <Badge variant="secondary">{FEE[b.feeStatus]}</Badge>}{refunded > 0 && <span className="text-sm text-muted-foreground" title={p.refunds.map((r) => r.reason).join(", ")}>{peso(refunded)} back: {p.refunds.at(-1)!.reason}</span>}</span>,
+                  p.status === "paid" && refundable(b.id) > 0 && <Button key="b" variant="ghost" onClick={() => { setOpen(b.id); setAmount(String(refundable(b.id))); setReason(""); }}>Refund</Button>,
                 ],
               };
             })}
@@ -70,12 +70,12 @@ export function FeesScreen() {
       <Dialog open={!!booking} onOpenChange={(v) => !v && setOpen("")}>
         {booking && (
           <DialogContent>
-            <DialogHeader><DialogTitle>Refund {getCustomer(s, booking.customerId).name}</DialogTitle><DialogDescription>{peso(left)} can be refunded. {booking.feeStatus === "credited" ? "The store credit is taken back." : ""}</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>Refund {getCustomer(s, booking.customerId).name}</DialogTitle><DialogDescription>Up to {peso(left)}{booking.feeStatus === "credited" && ", taken from store credit"}</DialogDescription></DialogHeader>
             <form onSubmit={(e) => { e.preventDefault(); if (act((st, now) => refund(st, now, booking.id, Number(amount), reason), ({ cash, credit }) => !credit ? "Refund recorded" : cash ? `${peso(cash)} refunded, ${peso(credit)} returned as store credit` : `${peso(credit)} returned as store credit`).ok) setOpen(""); }}>
               <FieldGroup>
                 <TextField label="Amount" type="number" min="1" max={left} step="0.01" required value={amount} onChange={setAmount} hint={Number(amount) < left ? "Partial refund" : "Full refund"} />
                 <TextField label="Reason" required value={reason} onChange={setReason} />
-                {split && <p aria-live="polite">Returns {goes}.{split.credit > 0 && " This fee was paid with store credit. To send that part as money, refund the original visit next."}</p>}
+                {split && <p aria-live="polite">Returns {goes}.{split.credit > 0 && " To send that part as money, refund the original visit next."}</p>}
                 <Button size="cta" type="submit" disabled={!reason.trim() || !(Number(amount) > 0)}>Refund {Number(amount) > 0 && peso(Number(amount))}</Button>
                 <p className="text-center text-sm text-muted-foreground">Preview only. No money moves.</p>
               </FieldGroup>

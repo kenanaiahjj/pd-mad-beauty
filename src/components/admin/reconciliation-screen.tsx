@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { PageTitle } from "@/components/app-shell";
+import { PageTitle, Toolbar } from "@/components/app-shell";
+import { Line } from "@/components/customer/screen";
 import { csvHref, DataTable } from "@/components/data-table";
+import { amount, count, Figure, Figures } from "@/components/overview";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +27,7 @@ export function ReconciliationScreen() {
   const [line, setLine] = useState({ loungeId: s.lounges[0].id, receipt: "", value: "" });
   const { all, groups, fees, actors, credited, visits } = daySummary(s, day, lounge);
   const rows = all.filter((r) => show === "all" || (r.problem && !r.resolved));
+  const left = all.filter((r) => r.problem && !r.resolved).length;
   const picked = all.find((r) => r.key === open);
   const voucher = s.vouchers.find((v) => v.code === picked?.code);
   const csv = csvHref([
@@ -40,50 +43,63 @@ export function ReconciliationScreen() {
 
   return (
     <>
-      <PageTitle title="Points used" accent="and receipts">
-        <a className={buttonVariants({ variant: "outline" })} download={`redemptions-${day}.csv`} href={csv}>Export day</a>
+      <PageTitle title="Reconciliation">
+        <Figures>
+          <Figure label="To follow up">{left}</Figure>
+          <Figure label="Redeemed">{peso(groups[0].value)}</Figure>
+        </Figures>
       </PageTitle>
+      <Toolbar>
+        <TextField compact label="Day" type="date" max={s.day} value={day} onChange={(v) => v && setDay(v)} />
+        <SelectField compact label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+        <div className="col-span-2 flex grow flex-wrap justify-between gap-2">
+        <Choices label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "open", label: "To follow up" }]} />
+        <a className={buttonVariants({ variant: "outline", className: "h-11" })} download={`redemptions-${day}.csv`} href={csv}>Export</a>
+        </div>
+      </Toolbar>
       <div className="grid gap-3">
         <Card>
-          <CardContent className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-end gap-3">
-              <TextField label="Day" type="date" max={s.day} value={day} onChange={(v) => v && setDay(v)} className="w-48" />
-              <SelectField label="Lounge" className="w-48" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
-              <Choices label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "open", label: "To follow up" }]} />
-            </div>
-            <DataTable head={[{ label: "Redemptions" }, { label: "Count", right: true }, { label: "Value", right: true }]}
-              rows={groups.map((r) => ({ key: r.name, cells: [r.name, r.count, peso(r.value)] }))} />
-            <p className="font-medium">{all.filter((r) => r.problem && !r.resolved).length} to follow up, including pending and POS-only entries.</p>
+          <CardContent>
             <DataTable
-              empty={show === "open" ? "No follow-ups left." : "No points were used on this day."}
-              head={[{ label: "Voucher" }, { label: "Lounge" }, { label: "Customer" }, { label: "Value", right: true }, { label: "Receipt" }, { label: "Validated by" }, { label: "Status" }, { label: "" }]}
+              empty={show === "open" ? "Nothing to follow up" : "No points used on this day"}
+              head={[{ label: "Voucher" }, { label: "Lounge" }, { label: "Value", right: true }, { label: "Receipt" }, { label: "Validated by" }, { label: "Status" }, { label: "" }]}
               rows={rows.map((r) => ({
                 key: r.key,
                 cells: [
-                  r.kind === "Manual" ? `Manual ${r.code}` : r.code || r.kind, getLounge(s, r.loungeId).name, r.customerId ? getCustomer(s, r.customerId).name : "Unknown", peso(r.value), r.receipt || "None", r.validator,
-                  <Badge key="s" variant={!r.problem ? "ok" : r.resolved ? "secondary" : "bad"}>{!r.problem ? "Matched" : r.resolved ? "Resolved" : r.problem}</Badge>,
-                  r.problem && <Button key="b" variant="outline" onClick={() => { setOpen(r.key); setNote(r.resolved); }}>{r.resolved ? "See note" : "Follow up"}</Button>,
+                  <span key="v" className="block">{r.customerId ? getCustomer(s, r.customerId).name : "Unknown customer"}<span className="block text-sm font-normal text-muted-foreground">{r.kind === "Manual" ? `Manual ${r.code}` : r.code || r.kind}</span></span>, getLounge(s, r.loungeId).name, peso(r.value), r.receipt || "None", r.validator,
+                  r.problem && !r.resolved ? <Badge key="s" variant="bad">{r.problem}</Badge> : r.problem ? "Resolved" : "Matched",
+                  r.problem && <Button key="b" variant={r.resolved ? "ghost" : "outline"} onClick={() => { setOpen(r.key); setNote(r.resolved); }}>{r.resolved ? "See note" : "Follow up"}</Button>,
                 ],
               }))}
             />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader><CardTitle>App redemptions by validator</CardTitle></CardHeader>
+        <div className="grid items-start gap-3 xl:grid-cols-2">
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Redemptions</CardTitle></CardHeader>
+          <CardContent>
+            <DataTable head={[{ label: "Status" }, { label: "Count", right: true }, { label: "Value", right: true }]}
+              rows={groups.map((r) => ({ key: r.name, cells: [r.name, count(r.count), amount(r.value)] }))} />
+          </CardContent>
+        </Card>
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Fees</CardTitle><CardDescription>Without store credit</CardDescription></CardHeader>
+          <CardContent>
+            <DataTable head={[{ label: "Type" }, { label: "Count", right: true }, { label: "Value", right: true }]}
+              rows={fees.map((r) => ({ key: r.name, cells: [r.name, count(r.count), amount(r.value)] }))} />
+            <Line className="border-t pt-4" label="Points credited" detail={`${visits} ${visits === 1 ? "sale" : "sales"}`}>{credited.toLocaleString("en-PH")}</Line>
+          </CardContent>
+        </Card>
+        </div>
+        {actors.length > 0 && <Card className="gap-3">
+          <CardHeader><CardTitle>By validator</CardTitle></CardHeader>
           <CardContent>
             <DataTable head={[{ label: "Validated by" }, { label: "Count", right: true }, { label: "Points", right: true }, { label: "Value", right: true }]}
               rows={actors.map((r) => ({ key: r.actor, cells: [r.name, r.count, r.points, peso(r.value)] }))} />
           </CardContent>
-        </Card>
+        </Card>}
         <Card>
-          <CardHeader><CardTitle>Points and fees</CardTitle><CardDescription>{credited} points credited across {visits} visits. Collections and refunds exclude store credit.</CardDescription></CardHeader>
-          <CardContent>
-            <DataTable head={[{ label: "Fees" }, { label: "Count", right: true }, { label: "Value", right: true }]}
-              rows={fees.map((r) => ({ key: r.name, cells: [r.name, r.count, peso(r.value)] }))} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Add a discount from the POS report</CardTitle><CardDescription>The POS isn’t connected, so type in each discount line at the end of the day.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Add a POS discount</CardTitle><CardDescription>One entry per discount line on the day’s POS report</CardDescription></CardHeader>
           <CardContent>
             <form
               className="flex flex-wrap items-end gap-3"
@@ -100,7 +116,7 @@ export function ReconciliationScreen() {
               <SelectField label="Lounge" className="w-44" value={line.loungeId} onChange={(loungeId) => setLine({ ...line, loungeId })} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
               <TextField label="Receipt number" required className="w-44" value={line.receipt} onChange={(receipt) => setLine({ ...line, receipt })} />
               <TextField label="Discount" required type="number" min="1" className="w-32" value={line.value} onChange={(value) => setLine({ ...line, value })} />
-              <Button type="submit" variant="outline" className="h-12" disabled={!line.receipt.trim() || !(Number(line.value) > 0)}>Add</Button>
+              <Button type="submit" variant="outline" className="h-13 px-6" disabled={!line.receipt.trim() || !(Number(line.value) > 0)}>Add</Button>
             </form>
           </CardContent>
         </Card>

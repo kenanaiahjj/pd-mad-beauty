@@ -91,11 +91,11 @@ function Body({ panel }: { panel: Panel }) {
       );
     }
     case "register":
-      return <Frame title="Register a customer" note="They can book and earn points right away"><Register onDone={panel.onDone && ((id) => { panel.onDone!(id); close(); })} /></Frame>;
+      return <Frame title="Register a customer" note="They can book right away"><Register onDone={panel.onDone && ((id) => { panel.onDone!(id); close(); })} /></Frame>;
     case "points":
       return <Frame title="Add points" note="From the POS receipt"><Sale customerId={panel.customerId} how={panel.how} bookingId={panel.bookingId} onDone={close} /></Frame>;
     case "voucher":
-      return <Frame title="Use a voucher" note="Check the code, then add the receipt"><VoucherCounter code={panel.code} /></Frame>;
+      return <Frame title="Use a voucher" note="Code, then receipt"><VoucherCounter code={panel.code} /></Frame>;
     case "customer":
       return <Frame title="Customer card" note="Points, visits and notes"><CustomerCard id={panel.id} how={panel.how} /></Frame>;
     case "visit":

@@ -18,7 +18,7 @@ import { useDemo } from "@/lib/demo/store";
 import type { Kind, ProductImageName, Service } from "@/lib/demo/types";
 
 export const KIND: Record<Kind, string> = { lashes: "Lashes", nails: "Nails", brows: "Brows", drip: "Drips" };
-const RULE: Record<Service["feeRule"], string> = { auto: "By the fee rules", always: "Always", never: "Never" };
+const RULE: Record<Service["feeRule"], string> = { auto: "By rules", always: "Always", never: "Never" };
 /** Pictures that suit each kind. The first is the one a service gets when nobody chooses. */
 const PICTURES: Record<Kind, Partial<Record<ProductImageName, string>>> = {
   lashes: { lashes: "Natural lashes", wispy: "Wispy lashes", wand: "Lash wand", tweezers: "Tweezers", dropper: "Dropper bottle" },
@@ -32,16 +32,16 @@ export function ServicesScreen() {
   const [edit, setEdit] = useState<Service | null>(null);
   return (
     <>
-      <PageTitle title="Services" accent="and prices" />
+      <PageTitle title="Services" />
       <div className="grid gap-3">
         {s.lounges.map((l) => (
-          <Card key={l.id}>
-            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" onClick={() => setEdit({ id: "", loungeId: l.id, name: "", kind: "nails", minutes: 60, buffer: 5, price: 500, feeRule: "auto", active: true })}>Add service</Button></CardHeader>
+          <Card key={l.id} className="gap-3">
+            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add a service at ${l.name}`} onClick={() => setEdit({ id: "", loungeId: l.id, name: "", kind: "nails", minutes: 60, buffer: 5, price: 500, feeRule: "auto", active: true })}>Add</Button></CardHeader>
             <CardContent>
               <DataTable stack="medium"
                 empty="No services yet."
                 head={[{ label: "Service" }, { label: "Type" }, { label: "Minutes", right: true }, { label: "Buffer", right: true }, { label: "From", right: true }, { label: "Fee" }, { label: "Status" }, { label: "" }]}
-                rows={s.services.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-xl" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], <Badge key="a" variant={x.active ? "ok" : "secondary"}>{x.active ? "Offered" : "Hidden"}</Badge>, <Button key="b" variant="outline" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
+                rows={s.services.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-xl" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], x.active ? "Offered" : <Badge key="a" variant="secondary">Hidden</Badge>, <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>
@@ -50,7 +50,7 @@ export function ServicesScreen() {
       <Dialog open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
         {edit && (
           <DialogContent>
-            <DialogHeader><DialogTitle>{edit.id ? "Edit service" : "New service"}</DialogTitle><DialogDescription>{getLounge(s, edit.loungeId).name}. Booked visits keep their length.</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>{edit.id ? "Edit service" : "New service"}</DialogTitle><DialogDescription>{getLounge(s, edit.loungeId).name}</DialogDescription></DialogHeader>
             <form
               onSubmit={(e) => {
                 e.preventDefault();

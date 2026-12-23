@@ -2,7 +2,7 @@
 
 import { PageTitle } from "@/components/app-shell";
 import { DataTable } from "@/components/data-table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ACCESS, ROLE_IDS, ROLES } from "@/lib/demo/accounts";
 import { useDemo } from "@/lib/demo/store";
 
@@ -10,20 +10,20 @@ export function RolesScreen() {
   const { state: s } = useDemo();
   return (
     <>
-      <PageTitle title="What each role" accent="can open" />
+      <PageTitle title="Roles" />
       <div className="grid gap-3">
-        <Card>
-          <CardHeader><CardTitle>Access by role</CardTitle><CardDescription>Only a nurse or doctor sees health answers. That includes group admins, who can’t open them either.</CardDescription></CardHeader>
+        <Card className="gap-3">
+          <CardHeader><CardTitle>What each role can open</CardTitle></CardHeader>
           <CardContent>
             <DataTable
               stack="wide"
               head={[{ label: "Area" }, ...ROLE_IDS.map((r) => ({ label: ROLES[r].label }))]}
-              rows={ACCESS.map((a) => ({ key: a.area, cells: [a.area, ...ROLE_IDS.map((r) => <span key={r} className={a.by[r] === "No" ? "" : "font-medium text-foreground"}>{a.by[r]}</span>)] }))}
+              rows={ACCESS.map((a) => ({ key: a.area, cells: [a.area, ...ROLE_IDS.map((r) => a.by[r] === "No" ? <span key={r}><span aria-hidden>—</span><span className="sr-only">No</span></span> : <span key={r} className="text-foreground">{a.by[r]}</span>)] }))}
             />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Roles</CardTitle></CardHeader>
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Who has them</CardTitle></CardHeader>
           <CardContent>
             <dl>
               {ROLE_IDS.map((r) => {

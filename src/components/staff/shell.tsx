@@ -29,19 +29,19 @@ function Shell({ children }: { children: React.ReactNode }) {
     { href: "/me/clients", label: "Clients" },
     { href: "/me/alerts", label: "Alerts" },
     { href: "/me/profile", label: "Profile" },
-    ...(isClinical(me.role) ? [{ href: "/me/clinical", label: `Clinical review${waiting ? ` (${waiting})` : ""}` }] : []),
+    ...(isClinical(me.role) ? [{ href: "/me/clinical", label: `Review${waiting ? ` (${waiting})` : ""}` }] : []),
   ];
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[560px] px-4 pt-[max(env(safe-area-inset-top),20px)] pb-16">
+    <div className="mx-auto min-h-dvh w-full max-w-[560px] px-4 pt-[max(env(safe-area-inset-top),20px)] pb-28 sm:pb-16">
       <div className="flex items-end gap-3 px-1 pb-4">
         <SelectField label="Preview as" value={s.staffId} onChange={(id) => run((st) => void (st.staffId = id))} options={s.staff.filter((x) => !hasLeft(x, s.day) || x.id === s.staffId).map((x) => ({ value: x.id, label: `${x.name}, ${x.role}` }))} />
         <Link href="/desk" className="shrink-0 py-3 text-sm text-muted-foreground underline underline-offset-4">Reception view</Link>
       </div>
-      <nav aria-label="Staff" className="pb-3">
-        <Glide axis="xy" radius="rounded-full" marked={tabs.findIndex((t) => t.href === path)} markClassName="bg-card shadow-(--shadow-float)" className="flex flex-wrap gap-1">
-        {tabs.map((t) => <Link key={t.href} data-glide href={t.href} aria-current={path === t.href ? "page" : undefined} className={cn("flex h-11 items-center rounded-full px-4 text-[15px]", "transition-[color] duration-100", path !== t.href && "text-muted-foreground")}>{t.label}</Link>)}
+      <nav aria-label="Staff" className="flex items-start gap-2 pb-5">
+        <Glide axis="xy" radius="rounded-full" marked={tabs.findIndex((t) => t.href === path)} markClassName="bg-card shadow-(--shadow-float)" className="flex grow flex-wrap">
+        {tabs.map((t) => <Link key={t.href} data-glide href={t.href} aria-current={path === t.href ? "page" : undefined} className={cn("flex h-11 items-center rounded-full px-3 text-[15px] sm:px-4", "transition-[color] duration-100", path !== t.href && "text-muted-foreground")}>{t.label}</Link>)}
         </Glide>
-        <Button className="mt-2" onClick={() => show({ kind: "booking", own: true })}><Plus data-icon="inline-start" />New booking</Button>
+        <Button size="icon" aria-label="New booking" title="New booking" className="max-sm:fixed max-sm:right-4 max-sm:bottom-[max(env(safe-area-inset-bottom),24px)] max-sm:z-20 max-sm:size-14 max-sm:shadow-(--shadow-float)" onClick={() => show({ kind: "booking", own: true })}><Plus /></Button>
       </nav>
       {children}
     </div>

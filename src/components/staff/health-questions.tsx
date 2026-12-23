@@ -22,23 +22,23 @@ export function HealthQuestions({ doctor }: { doctor: boolean }) {
   const same = JSON.stringify(draft) === JSON.stringify(form.questions);
   return (
     <section className="pt-8">
-      <h2 className="px-2 pb-3 font-heading text-xl font-medium">Health questions</h2>
-      <div className="flex flex-col gap-4 rounded-[28px] bg-card p-5 shadow-(--shadow-card)">
+      <h2 className="title px-2 pb-3">Health questions</h2>
+      <div className="flex flex-col gap-4 rounded-[28px] bg-card p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={form.approvedAt ? "ok" : "warn"}>{form.approvedAt ? "Approved" : "Draft, not approved by a doctor"}</Badge>
+          <Badge variant={form.approvedAt ? "ok" : "warn"}>{form.approvedAt ? "Approved" : "Not approved"}</Badge>
           <span className="text-sm text-muted-foreground">Version {form.version}{form.approvedAt > 0 && `, ${form.approvedBy}, ${stamp(form.approvedAt)}`}</span>
         </div>
         <ol className="flex list-decimal flex-col gap-2 pl-5">{form.questions.map((q) => <li key={q.id}>{q.en}<span lang="fil" className="block text-sm text-muted-foreground">{q.fil}</span></li>)}</ol>
         {doctor ? (
-          <Button variant="outline" className="self-start" onClick={() => setDraft(form.questions)}>{form.approvedAt ? "Change the questions" : "Review and approve"}</Button>
+          <Button variant="outline" className="self-start" onClick={() => setDraft(form.questions)}>{form.approvedAt ? "Change" : "Review and approve"}</Button>
         ) : (
-          <p className="text-sm text-muted-foreground">Only a doctor can change or approve these.</p>
+          <p className="text-sm text-muted-foreground">Only a doctor can change these</p>
         )}
       </div>
       <Dialog open={!!draft} onOpenChange={(open) => !open && setDraft(null)} disablePointerDismissal>
         {draft && (
           <DialogContent className="max-h-[90dvh] overflow-y-auto">
-            <DialogHeader><DialogTitle>Health questions</DialogTitle><DialogDescription>New customers get these as soon as you approve. Answers already given keep the questions they were asked.</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>Health questions</DialogTitle><DialogDescription>Used as soon as you approve. Past answers don’t change.</DialogDescription></DialogHeader>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -57,8 +57,8 @@ export function HealthQuestions({ doctor }: { doctor: boolean }) {
                   </fieldset>
                 ))}
                 <Button type="button" variant="outline" className="self-start" onClick={() => setDraft([...draft, { id: "", en: "", fil: "" }])}><Plus data-icon="inline-start" />Add a question</Button>
-                <p className="text-sm text-muted-foreground">Write each question so that “Yes” is the answer to look at.</p>
-                <Button size="cta" type="submit" disabled={same && form.approvedAt > 0}>{same ? "Approve these questions" : "Approve and use"}</Button>
+                <p className="text-sm text-muted-foreground">“Yes” should be the answer that needs a look.</p>
+                <Button size="cta" type="submit" disabled={same && form.approvedAt > 0}>{same ? "Approve" : "Approve and use"}</Button>
               </FieldGroup>
             </form>
           </DialogContent>

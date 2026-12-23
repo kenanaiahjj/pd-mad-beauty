@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { PageTitle } from "@/components/app-shell";
 import { DataTable } from "@/components/data-table";
+import { amount, count } from "@/components/overview";
 import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
 import { usePanels } from "@/components/panels";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { act } from "@/lib/demo/act";
@@ -28,29 +29,30 @@ export function AdminCustomersScreen() {
   const bill = Number(form.bill);
   return (
     <>
-      <PageTitle title="Customers" accent="and points" />
+      <PageTitle title="Customers" />
       <div className="grid gap-3">
+        <TextField compact label="Search customers" placeholder={`Search ${s.customers.length} customers`} type="search" value={query} onChange={setQuery} className="max-w-sm" />
         <Card>
-          <CardHeader><CardTitle>{s.customers.length} customers</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <TextField label="Search" type="search" value={query} onChange={setQuery} className="max-w-sm" />
+          <CardContent>
             <DataTable
               empty="No customer found."
               head={[{ label: "Name" }, { label: "Email" }, { label: "Visits", right: true }, { label: "No-shows", right: true }, { label: "Points", right: true }, { label: "Credit", right: true }, { label: "" }]}
-              rows={people.map((c) => ({ key: c.id, cells: [c.name, <span key="e" className="flex flex-wrap items-center gap-2">{c.email}{!c.verified && <Badge variant="warn">Pending verification</Badge>}</span>, visitCount(s, c.id), noShows(s, c.id), balance(s, c.id), peso(c.credit), <Button key="l" variant="outline" aria-label={`Open ${c.name}`} onClick={() => show({ kind: "customer", id: c.id })}>Open</Button>] }))}
+              rows={people.map((c) => ({ key: c.id, cells: [c.name, <span key="e" className="flex flex-wrap items-center gap-2">{c.email}{!c.verified && <Badge variant="warn">Pending verification</Badge>}</span>, visitCount(s, c.id), count(noShows(s, c.id)), balance(s, c.id).toLocaleString("en-PH"), amount(c.credit), <Button key="l" variant="ghost" aria-label={`Open ${c.name}`} onClick={() => show({ kind: "customer", id: c.id })}>Open</Button>] }))}
             />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Posted sales</CardTitle><CardDescription>Only managers can change a receipt number or amount. The difference is added to the points history.</CardDescription></CardHeader>
+        <Card className="gap-3">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>Sales</CardTitle>
+            <TextField compact label="Search sales" placeholder="Receipt or customer" type="search" value={receipt} onChange={setReceipt} className="max-w-64" />
+          </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <TextField label="Receipt or customer" type="search" value={receipt} onChange={setReceipt} className="max-w-sm" />
             <DataTable
               empty="No sale found."
               head={[{ label: "Receipt" }, { label: "Customer" }, { label: "Lounge" }, { label: "Posted" }, { label: "Bill", right: true }, { label: "Points", right: true }, { label: "" }]}
-              rows={sales.slice(0, 20).map((e) => ({ key: e.id, cells: [e.receipt, getCustomer(s, e.customerId).name, getLounge(s, e.loungeId).name, stamp(e.at), peso(e.bill), postedPoints(s, e).toLocaleString("en-PH"), <Button key="b" variant="outline" onClick={() => { setOpen(e.id); setForm({ receipt: e.receipt, bill: String(e.bill), note: "" }); }}>Edit</Button>] }))}
+              rows={sales.slice(0, 20).map((e) => ({ key: e.id, cells: [e.receipt, getCustomer(s, e.customerId).name, getLounge(s, e.loungeId).name, stamp(e.at), peso(e.bill), postedPoints(s, e).toLocaleString("en-PH"), <Button key="b" variant="ghost" onClick={() => { setOpen(e.id); setForm({ receipt: e.receipt, bill: String(e.bill), note: "" }); }}>Edit</Button>] }))}
             />
-            {sales.length > 20 && <p className="text-muted-foreground">Showing the latest 20 of {sales.length}. Search to find others.</p>}
+            {sales.length > 20 && <p className="text-muted-foreground">Latest 20 of {sales.length}</p>}
           </CardContent>
         </Card>
       </div>

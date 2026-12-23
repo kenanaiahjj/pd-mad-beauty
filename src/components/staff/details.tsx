@@ -1,6 +1,8 @@
 "use client";
 
 import { Nothing } from "@/components/app-shell";
+import { Line } from "@/components/customer/screen";
+import { Badge } from "@/components/ui/badge";
 import { getCustomer, getLounge, getService, getStaff, peso } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, WEEKDAYS } from "@/lib/demo/time";
@@ -14,42 +16,40 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
     if (b.day < s.day || ["completed", "no_show"].includes(b.status)) return [];
     const c = getCustomer(s, b.customerId);
     const warnings = [
-      c.allergy && `Allergy: ${c.allergy}`,
-      b.status === "pending_fee" && `${peso(b.fee)} fee unpaid`,
-      b.status === "pending_review" && "Waiting for clinical review",
-    ].filter(Boolean);
+      { bad: true, text: c.allergy && `Allergy: ${c.allergy}` },
+      { bad: false, text: b.status === "pending_fee" && `${peso(b.fee)} fee unpaid` },
+      { bad: false, text: b.status === "pending_review" && "In clinical review" },
+    ].filter((w) => w.text);
     if (!warnings.length) return [];
     return b.lines.filter((l) => l.staffId === me.id && !l.done).map((line) => ({ b, c, line, warnings }));
   }).sort((x, y) => x.b.day.localeCompare(y.b.day) || x.line.start - y.line.start);
 
   return (
     <main className="space-y-3">
-      <h1 className="display px-2 py-3">{view}</h1>
+      <h1 className="display px-2 pt-2 pb-3">{view}</h1>
       {view === "Profile" && (
-        <div className="space-y-2 rounded-3xl bg-card p-5">
-          <h2 className="text-lg font-medium">{me.name}, {me.role}</h2>
-          <p>{getLounge(s, me.loungeId).name}</p>
-          <p>Shift {clock(me.starts)} to {clock(me.ends)}</p>
-          <p>Break {clock(me.breakStarts)} to {clock(me.breakEnds)}</p>
-          {Object.entries(me.otherShifts).map(([d, x]) => <p key={d}>{WEEKDAYS[Number(d)]} {clock(x.starts)} to {clock(x.ends)}, break {clock(x.breakStarts)} to {clock(x.breakEnds)}</p>)}
-          {me.lastDay && <p>Last day {dateLabel(me.lastDay)}</p>}
-          <p>Days off · {[...me.daysOff.map((d) => WEEKDAYS[d]), ...me.datesOff.map((d) => dateLabel(d))].join(", ") || "None"}</p>
+        <div className="flex flex-col gap-3 rounded-[28px] bg-card p-5">
+          <div className="border-b pb-4"><h2 className="title">{me.name}</h2><p className="text-muted-foreground">{me.role}, {getLounge(s, me.loungeId).name}</p></div>
+          <Line label="Shift">{clock(me.starts)} to {clock(me.ends)}</Line>
+          <Line label="Break">{clock(me.breakStarts)} to {clock(me.breakEnds)}</Line>
+          {Object.entries(me.otherShifts).map(([d, x]) => <Line key={d} label={WEEKDAYS[Number(d)]} detail={`Break ${clock(x.breakStarts)} to ${clock(x.breakEnds)}`}>{clock(x.starts)} to {clock(x.ends)}</Line>)}
+          <Line label="Days off">{me.daysOff.map((d) => WEEKDAYS[d]).join(", ") || "None"}</Line>
+          {me.datesOff.length > 0 && <Line label="Other days off"><span className="block max-w-56">{me.datesOff.map((d) => dateLabel(d)).join(", ")}</span></Line>}
+          {me.lastDay && <Line label="Last day">{dateLabel(me.lastDay)}</Line>}
         </div>
       )}
-      {view === "Clients" && (clients.length ? clients.map((c) => (
-        <div key={c.id} className="space-y-1 rounded-3xl bg-card p-5 wrap-anywhere">
-          <h2 className="text-lg font-medium">{c.name}</h2>
-          {c.allergy && <p className="text-bad-foreground">Allergy: {c.allergy}</p>}
-          {c.notes && <p>{c.notes}</p>}
-        </div>
-      )) : <Nothing>No assigned clients.</Nothing>)}
-      {view === "Alerts" && (alerts.length ? alerts.map(({ b, c, line, warnings }) => (
-        <div key={line.id} className="space-y-1 rounded-3xl bg-card p-5 wrap-anywhere">
-          <h2 className="text-lg font-medium">{c.name} · {getService(s, line.serviceId).name}</h2>
-          <p>{dateLabel(b.day)}, {clock(line.start)}</p>
-          <p>{warnings.join(" · ")}</p>
-        </div>
-      )) : <Nothing>No alerts for upcoming visits.</Nothing>)}
+      {view === "Clients" && (clients.length ? <ul className="rounded-[28px] bg-card px-5 py-2">{clients.map((c) => (
+        <li key={c.id} className="row flex items-start justify-between gap-3 wrap-anywhere">
+          <div className="min-w-0"><h2 className="font-medium">{c.name}</h2>{c.notes && <p className="text-sm text-muted-foreground">{c.notes}</p>}</div>
+          {c.allergy && <Badge variant="bad" className="shrink-0">Allergy: {c.allergy}</Badge>}
+        </li>
+      ))}</ul> : <Nothing>No clients yet</Nothing>)}
+      {view === "Alerts" && (alerts.length ? <ul className="rounded-[28px] bg-card px-5 py-2">{alerts.map(({ b, c, line, warnings }) => (
+        <li key={line.id} className="row flex flex-col gap-2 wrap-anywhere">
+          <Line label={<span className="font-medium">{c.name}</span>} detail={getService(s, line.serviceId).name}><span className="text-sm text-muted-foreground">{dateLabel(b.day)}, {clock(line.start)}</span></Line>
+          <div className="flex flex-wrap gap-1.5">{warnings.map((w) => <Badge key={String(w.text)} variant={w.bad ? "bad" : "warn"}>{w.text}</Badge>)}</div>
+        </li>
+      ))}</ul> : <Nothing>No alerts</Nothing>)}
     </main>
   );
 }

@@ -99,6 +99,13 @@ Headings are one colour. We tried a second pink tone on part of a heading and re
 - Adding or opening something slides in from the right over the current page (`src/components/panels.tsx`): new booking, register, add points, use a voucher, visit and customer card. It fills the screen on phones. Panels can stack, and closing one returns to the one below with its form intact. Forms don't close on an outside tap. Short edit forms (service, staff, team) stay as pop-ups.
 
 - Overview pages, the manager's Today and the group Overview (shared parts in `src/components/overview.tsx`): the key figures sit beside the title with no boxes, work that needs an answer comes next, tables come last. Keep tables to the few columns someone acts on and leave the rest to Reports. Show zero money as a grey dash, and progress as a wine-coloured bar with the count in words.
+- Every other staff page follows four rules:
+  1. Filters sit in one row above the content, with no visible labels (`Toolbar` in `src/components/app-shell.tsx`, `compact` on the fields).
+  2. Facts are rows, name left and value right (`Line`). Settings are rows too, with the unit beside the field (`src/components/admin/rules-screen.tsx`).
+  3. A coloured badge marks something to notice. Normal states (paid, active, offered, completed) are plain text in tables and lists.
+  4. Buttons repeated on every row (Edit, Open, Refund) have no outline.
+- Rare actions stay behind a quiet button, such as the manual discount in Add points. Preview-only controls go last on the page.
+- On phones, staff pages keep New booking as a round button at the bottom right.
 - shadcn/ui, reading the same tokens, so they match the customer app.
 - Same shapes and colours, with more information on screen. Tables stay plain.
 - Status always has a word as well as a colour.

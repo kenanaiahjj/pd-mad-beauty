@@ -4,6 +4,7 @@ import { useState } from "react";
 import { clock, dateLabel, toMs } from "@/lib/demo/time";
 import { usePanels } from "@/components/panels";
 import { CustomerSearch, type Found } from "@/components/customer-search";
+import { Line } from "@/components/customer/screen";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
   const [bill, setBill] = useState("");
   const [points, setPoints] = useState("");
   const [discount, setDiscount] = useState("");
+  const [manual, setManual] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
   const visit = visits.find((b) => b.id === bookingId);
   const loungeId = visit?.loungeId ?? lounge;
@@ -53,8 +55,8 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
     return (
       <Card>
         <CardContent className="flex flex-col items-start gap-4">
-          <p className="display">+{added} points for {c.name}</p>
-          <p className="text-muted-foreground">New balance {balance(s, c.id).toLocaleString("en-PH")} points.</p>
+          <p className="display">+{added} points</p>
+          <Line className="w-full" label={c.name} detail="New balance">{balance(s, c.id).toLocaleString("en-PH")} points</Line>
           <div className="flex gap-2"><Button onClick={onDone}>Done</Button><Button variant="outline" onClick={onChange}>Next customer</Button></div>
         </CardContent>
       </Card>
@@ -82,26 +84,22 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
               {visits.length > 0 ? (
                 <SelectField label="Visit" value={bookingId} onChange={setBooking} options={[...visits.map((b) => ({ value: b.id, label: `${bookingName(s, b)}, ${getLounge(s, b.loungeId).name}` })), { value: "", label: "A sale without a visit" }]} />
               ) : (
-                <p className="text-muted-foreground">No checked-in visit. A standalone sale earns points without completing a visit.</p>
+                <Line label="Visit"><span className="text-muted-foreground">None checked in</span></Line>
               )}
               {!visit && <SelectField label="Lounge" value={lounge} onChange={setLounge} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />}
-              {visit && toDeduct(s, visit) > 0 && <p className="rounded-full bg-[var(--pink-100)] px-4 py-3 font-medium text-accent-foreground">Paid {peso(toDeduct(s, visit))}, deduct from bill</p>}
               {unfinished.map((v) => (
                 <p key={v.code} role="status" className="rounded-2xl bg-muted p-4">
                   {peso(v.value)} from {v.code} isn’t marked as used yet. If it’s on this bill, <button type="button" onClick={() => show({ kind: "voucher", code: v.code })} className="cursor-pointer font-medium text-accent-foreground underline">finish it first</button>.
                 </p>
               ))}
               <TextField label="POS receipt number" required autoComplete="off" value={receipt} onChange={setReceipt} error={used ? "This receipt has already earned points." : undefined} />
-              <TextField label="Bill total" required inputMode="decimal" type="number" min="1" step="0.01" value={bill} onChange={setBill} hint="Enter the total before the voucher and reservation fee deductions. We match vouchers by receipt." />
-              {mismatch ? <p role="alert">This voucher receipt belongs to another customer or lounge.</p> : (
-                <div className="space-y-1 rounded-2xl bg-muted p-4 tabular-nums" aria-live="polite">
-                  <p>Voucher {vouchers.map((v) => v.code).join(", ")} · −{peso(savings)}</p>
-                  <p>Reservation fee · −{peso(fee)}</p>
-                  {gross > 0 && (net < 0 ? <p role="alert">The voucher exceeds the bill.</p> : (
-                    <>
-                      <p className="font-medium">{net >= fee ? "Balance due" : "Excess fee"} {peso(Math.abs(net - fee))}</p>
-                      <p>Points on {s.settings.pointsBasis} sales · {peso(total)}</p>
-                    </>
+              <TextField label="Bill total" required inputMode="decimal" type="number" min="1" step="0.01" value={bill} onChange={setBill} hint="Before any voucher or reservation fee" />
+              {mismatch ? <p role="alert" className="text-bad-foreground">This voucher receipt belongs to another customer or lounge.</p> : (
+                <div className="flex flex-col gap-3 empty:hidden" aria-live="polite">
+                  {vouchers.length > 0 && <Line label="Voucher" detail={vouchers.map((v) => v.code).join(", ")}>−{peso(savings)}</Line>}
+                  {fee > 0 && <Line label="Reservation fee" detail="Already paid">−{peso(fee)}</Line>}
+                  {gross > 0 && (net < 0 ? <p role="alert" className="text-bad-foreground">The voucher is more than the bill.</p> : (
+                    <Line className="border-t pt-4 text-lg font-medium" label={net >= fee ? "To pay" : "Excess fee"} detail={`Points count on ${peso(total)}, ${s.settings.pointsBasis === "net" ? "after" : "before"} discounts`}>{peso(Math.abs(net - fee))}</Line>
                   ))}
                 </div>
               )}
@@ -110,13 +108,13 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
           </form>
         </CardContent>
       </Card>
-      <Card>
+      {!manual ? <Button variant="ghost" className="h-12" onClick={() => setManual(true)}>Manual discount</Button> : <Card>
         <CardHeader><CardTitle>Manual discount</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-4">
           {waiting ? (
             waiting.status === "awaiting_customer" ? (
               <>
-                <p>Ask the customer to open their app and enter this code.</p>
+                <p className="text-muted-foreground">Code for the customer’s app</p>
                 <p className="font-heading text-5xl font-medium tracking-[0.08em] tabular-nums">{waiting.confirmCode}</p>
               </>
             ) : waiting.status === "expired" ? (
@@ -129,19 +127,18 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
             )
           ) : (
             <>
-              <p className="text-muted-foreground">Only when the customer can’t make a voucher. A manager approves every one.</p>
               {c.verified ? (
                 <>
-                  <TextField label="Points to use" type="number" inputMode="numeric" min="1" value={points} onChange={setPoints} hint={Number(points) > 0 ? `${peso(worth(s, Number(points)))} off the bill` : undefined} />
+                  <TextField label="Points to use" type="number" inputMode="numeric" min="1" value={points} onChange={setPoints} hint={Number(points) > 0 ? `${peso(worth(s, Number(points)))} off the bill` : "A manager approves every one"} />
                   <Button variant="outline" className="self-start" disabled={!(Number(points) > 0)} onClick={() => { const r = act((st, now) => requestDiscount(st, now, customerId, Number(points), loungeId)); if (r.ok) setDiscount(r.value); }}>Ask the customer</Button>
                 </>
               ) : (
-                <p>This customer has to verify their email before using points.</p>
+                <p>They need to verify their email first.</p>
               )}
             </>
           )}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

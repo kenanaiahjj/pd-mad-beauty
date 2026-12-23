@@ -33,11 +33,11 @@ export function Closures() {
   return (
     <Card className="mb-3">
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <div><CardTitle>Holidays and closures</CardTitle><CardDescription>Nobody can book on these days. Customers see the reason.</CardDescription></div>
-        <Button variant="outline" onClick={() => { setForm(blank); setAt(s.lounges.map((l) => l.id)); setOpen(true); }}>Add closed days</Button>
+        <div><CardTitle>Holidays and closures</CardTitle><CardDescription>Customers see the reason</CardDescription></div>
+        <Button variant="outline" onClick={() => { setForm(blank); setAt(s.lounges.map((l) => l.id)); setOpen(true); }}>Add</Button>
       </CardHeader>
       <CardContent className="flex flex-col">
-        {!list.length && <p className="text-muted-foreground">No closed days coming up.</p>}
+        {!list.length && <p className="text-muted-foreground">None coming up</p>}
         {list.map(({ l, c }) => (
           <div key={`${l.id}${c.id}`} className="row flex flex-wrap items-center gap-3">
             <span className="min-w-0 grow">
@@ -56,7 +56,7 @@ export function Closures() {
       </CardContent>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Add closed days</DialogTitle><DialogDescription>For a holiday, a repair or a staff outing.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Add closed days</DialogTitle><DialogDescription>Nobody can book on these days</DialogDescription></DialogHeader>
           <form onSubmit={(e) => { e.preventDefault(); if (act((st) => addClosure(st, at, { ...form, to }), "Closed days added").ok) setOpen(false); }}>
             <FieldGroup>
               <Field><FieldTitle>Lounges</FieldTitle><Choices multiple label="Lounges" value={at} onChange={setAt} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} /></Field>
@@ -65,7 +65,7 @@ export function Closures() {
                 <TextField label="Last day" type="date" min={form.from || s.day} value={to} onChange={(v) => setForm({ ...form, to: v })} />
               </div>
               <TextField label="Reason" required placeholder="Christmas Day" hint="Customers see this." value={form.reason} onChange={(reason) => setForm({ ...form, reason })} />
-              {affected > 0 && <p role="status" className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">{affected} booked {affected === 1 ? "visit falls" : "visits fall"} on these days. {affected === 1 ? "It stays" : "They stay"} booked and will be listed here for you to move or cancel.</p>}
+              {affected > 0 && <p role="status" className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">{affected} booked {affected === 1 ? "visit falls" : "visits fall"} on these days. Listed here after you save, to move or cancel.</p>}
               <Button size="cta" type="submit" disabled={!at.length || !form.from || !form.reason.trim()}>Close these days</Button>
             </FieldGroup>
           </form>

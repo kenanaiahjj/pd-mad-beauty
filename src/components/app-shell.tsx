@@ -83,13 +83,18 @@ export function PageTitle({ title, accent, note, children }: { title: string; ac
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-3 pt-3 pb-6">
       <SidebarTrigger className="lg:hidden" />
-      <div className="min-w-0 grow">
+      <div className="min-w-0 grow basis-40">
         <h1 className="display">{title} {accent}</h1>
         {note && <p className="pt-1 text-muted-foreground">{note}</p>}
       </div>
       {children}
     </header>
   );
+}
+
+/** Filters for the page, on the background above the first card. Give the fields inside `compact`. */
+export function Toolbar({ children }: { children: React.ReactNode }) {
+  return <div className="grid grid-cols-2 gap-2 pb-4 max-sm:[&>[data-slot=field]:has([type=search])]:col-span-2 sm:flex sm:flex-wrap sm:items-center sm:*:data-[slot=field]:w-48">{children}</div>;
 }
 
 export function Nothing({ children }: { children: React.ReactNode }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PageTitle } from "@/components/app-shell";
+import { PageTitle, Toolbar } from "@/components/app-shell";
 import { csvHref, DataTable } from "@/components/data-table";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
@@ -30,18 +30,18 @@ export function ActivityScreen() {
   const filtered = !!(person || lounge || area || text);
   return (
     <>
-      <PageTitle title="Activity" accent="log">
+      <PageTitle title="Activity log" note="By staff. Can’t be edited or deleted.">
         <a className={buttonVariants({ variant: "outline" })} download={`activity-${s.day}.csv`} href={csvHref([["When", "Who", "What", "Area", "Lounge"], ...found.map((e) => [stamp(e.at), e.who, e.text, e.area, place(e.loungeId)])])}>Export</a>
       </PageTitle>
+      <Toolbar>
+            <TextField compact label="Search" placeholder="Search" type="search" value={query} onChange={pick(setQuery)} />
+            <SelectField compact label="Who" value={person} onChange={pick(setPerson)} options={[{ value: "", label: "Everyone" }, ...names.map((n) => ({ value: n, label: n }))]} />
+            <SelectField compact label="Area" value={area} onChange={pick(setArea)} options={[{ value: "", label: "All areas" }, ...AREAS.map((a) => ({ value: a, label: a }))]} />
+            <SelectField compact label="Lounge" value={lounge} onChange={pick(setLounge)} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+            <p role="status" className="self-center px-2 text-sm text-muted-foreground tabular-nums">{found.length} {found.length === 1 ? "entry" : "entries"}</p>
+      </Toolbar>
       <Card>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <TextField label="Search" type="search" value={query} onChange={pick(setQuery)} />
-            <SelectField label="Who" value={person} onChange={pick(setPerson)} options={[{ value: "", label: "Everyone" }, ...names.map((n) => ({ value: n, label: n }))]} />
-            <SelectField label="Area" value={area} onChange={pick(setArea)} options={[{ value: "", label: "All areas" }, ...AREAS.map((a) => ({ value: a, label: a }))]} />
-            <SelectField label="Lounge" value={lounge} onChange={pick(setLounge)} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
-          </div>
-          <p role="status" className="text-sm text-muted-foreground">{found.length} {found.length === 1 ? "entry" : "entries"}. Entries can’t be edited or deleted. Customers’ own actions aren’t listed.</p>
           <DataTable
             stack="wide"
             empty={filtered ? "Nothing matches these filters." : "Nothing yet."}

@@ -14,7 +14,7 @@ import { Choices } from "@/components/fluid/choices";
 import { Switch } from "@/components/fluid/switch";
 import { NeedsMoving } from "@/components/needs-moving";
 import { act } from "@/lib/demo/act";
-import { hasLeft, needsMoving, saveStaff } from "@/lib/demo/rules";
+import { getLounge, hasLeft, needsMoving, saveStaff } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, fromInput, toInput, WEEKDAYS } from "@/lib/demo/time";
 import type { Kind, Staff } from "@/lib/demo/types";
@@ -37,13 +37,13 @@ export function StaffScreen() {
       <NeedsMoving />
       <div className="grid gap-3">
         {s.lounges.map((l) => (
-          <Card key={l.id}>
-            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" onClick={() => setEdit({ id: "", loungeId: l.id, name: "", role: "Technician", kinds: ["nails"], starts: l.opens, ends: l.closes, breakStarts: 720, breakEnds: 780, daysOff: l.closedDays.length ? l.closedDays : [0], datesOff: [], otherShifts: {} })}>Add staff</Button></CardHeader>
+          <Card key={l.id} className="gap-3">
+            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add staff at ${l.name}`} onClick={() => setEdit({ id: "", loungeId: l.id, name: "", role: "Technician", kinds: ["nails"], starts: l.opens, ends: l.closes, breakStarts: 720, breakEnds: 780, daysOff: l.closedDays.length ? l.closedDays : [0], datesOff: [], otherShifts: {} })}>Add</Button></CardHeader>
             <CardContent>
               <DataTable
                 empty="No staff yet."
                 head={[{ label: "Name" }, { label: "Role" }, { label: "Does" }, { label: "Shift" }, { label: "Break" }, { label: "Days off" }, { label: "" }]}
-                rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="outline" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
+                rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>
@@ -52,7 +52,7 @@ export function StaffScreen() {
       <Dialog open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
         {edit && (
           <DialogContent className="max-h-[90dvh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{edit.id ? edit.name : "New staff member"}</DialogTitle><DialogDescription>Customers can only book times inside the shift.</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>{edit.id ? edit.name : "New staff member"}</DialogTitle><DialogDescription>{getLounge(s, edit.loungeId).name}</DialogDescription></DialogHeader>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -75,11 +75,11 @@ export function StaffScreen() {
                 {edit.id && (
                   <div className="flex flex-col gap-3 border-t pt-5">
                     <Switch className="flex-row-reverse justify-between px-0" label="Leaving the lounge" checked={!!edit.lastDay} onToggle={() => setEdit({ ...edit, lastDay: edit.lastDay ? undefined : s.day })} />
-                    {edit.lastDay && <TextField label="Last working day" type="date" required value={edit.lastDay} onChange={(lastDay) => lastDay && setEdit({ ...edit, lastDay })} hint="Nobody can book them after this day. Their past visits stay in reports." />}
-                    {hasAccess && <p className="text-sm text-muted-foreground">They can still open the app. Ask a group admin to turn off their access under Team.</p>}
+                    {edit.lastDay && <TextField label="Last working day" type="date" required value={edit.lastDay} onChange={(lastDay) => lastDay && setEdit({ ...edit, lastDay })} hint="Not bookable after this day" />}
+                    {hasAccess && <p className="text-sm text-muted-foreground">They can still sign in until a group admin turns off their access</p>}
                   </div>
                 )}
-                {affected > 0 && <p role="status" className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">{affected} booked {affected === 1 ? "visit needs" : "visits need"} a new time or person. After you save, {affected === 1 ? "it is" : "they are"} listed at the top of this page.</p>}
+                {affected > 0 && <p role="status" className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">{affected} booked {affected === 1 ? "visit needs" : "visits need"} a new time or person. Listed on this page after you save.</p>}
                 <Button size="cta" type="submit" disabled={!edit.name.trim() || !edit.kinds.length}>Save</Button>
               </FieldGroup>
             </form>

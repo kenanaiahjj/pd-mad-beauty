@@ -4,6 +4,7 @@ import { Phone } from "lucide-react";
 import { useState } from "react";
 import { BookingStatusBadge, FEE } from "@/components/booking-status";
 import { usePanels } from "@/components/panels";
+import { Line } from "@/components/customer/screen";
 import { Qr } from "@/components/qr";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
@@ -52,16 +53,20 @@ export function BookingDetails({ id }: { id: string }) {
         </div>
         {customer.mobile && <a href={`tel:${customer.mobile.replace(/\s/g, "")}`} className={buttonVariants({ variant: "outline", className: "self-start" })}><Phone data-icon="inline-start" />{customer.mobile}</a>}
         {b.lines.map((l) => (
-          <p key={l.id} className="flex justify-between gap-4"><span>{getService(s, l.serviceId).name}{l.done && " (done)"}</span><span className="text-right text-muted-foreground">{clock(l.start)}, {getStaff(s, l.staffId).name}</span></p>
+          <Line key={l.id} label={getService(s, l.serviceId).name} detail={`${clock(l.start)}, ${getStaff(s, l.staffId).name}${l.done ? ", done" : ""}`}>{b.lines.length > 1 && peso(l.price)}</Line>
         ))}
-        <p className="flex justify-between gap-4 border-t pt-4"><span>Estimated total<span className="block text-sm text-muted-foreground">At the prices when it was booked</span></span><span className="tabular-nums">{peso(total)}</span></p>
-        {b.fee > 0 && <p className="rounded-full bg-[var(--pink-100)] px-4 py-3 font-medium text-accent-foreground">{deduct && b.status !== "completed" ? `Paid ${peso(deduct)}, deduct from bill` : `${peso(b.feeStatus === "forfeited" ? b.forfeitedAmount ?? b.fee : b.fee)} fee: ${FEE[b.feeStatus].toLowerCase()}`}</p>}
+        <div className="flex flex-col gap-3 border-t pt-4">
+          <Line label="Estimate" detail="At the booked prices">{peso(total)}</Line>
+          {b.fee > 0 && (deduct && b.status !== "completed"
+            ? <Line className="font-medium" label="Deduct from bill" detail="Fee already paid">−{peso(deduct)}</Line>
+            : <Line label="Reservation fee" detail={FEE[b.feeStatus]}>{peso(b.feeStatus === "forfeited" ? b.forfeitedAmount ?? b.fee : b.fee)}</Line>)}
+        </div>
         {b.reason && <p className="text-muted-foreground">{b.reason}</p>}
         {b.status === "pending_fee" && (
           <div className="flex items-center gap-4 rounded-[24px] bg-muted p-3 pr-5">
             <Qr value={`${location.origin}/pay?id=${b.id}`} label="Payment page QR code" className="size-28 shrink-0 rounded-[14px] bg-card p-2" />
             <div className="min-w-0 space-y-2">
-              <p>Scan to pay within <span className="font-medium tabular-nums">{countdown(b.holdUntil - now)}</span>. Demo links work in this browser.</p>
+              <p>Scan to pay within <span className="font-medium tabular-nums">{countdown(b.holdUntil - now)}</span>. Works in this browser only.</p>
               <Button size="sm" variant="outline" onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(`${location.origin}/pay?id=${b.id}`);
@@ -77,16 +82,16 @@ export function BookingDetails({ id }: { id: string }) {
         {drip && !b.health && open && (
           <div className="flex items-center gap-4 rounded-[24px] bg-muted p-3 pr-5">
             <Qr value={`${location.origin}/visit?id=${b.id}`} label="Health form QR code" className="size-28 shrink-0 rounded-[14px] bg-card p-2" />
-            <p>The customer scans this to fill in the health form on their own phone.</p>
+            <p><span className="block font-medium">Health form</span><span className="text-muted-foreground">Scan to fill in</span></p>
           </div>
         )}
-        {b.status === "pending_review" && b.health && <p className="text-muted-foreground">Waiting for the nurse or doctor. Only clinical staff can see the health answers.</p>}
+        {b.status === "pending_review" && b.health && <p className="text-muted-foreground">With the nurse or doctor</p>}
 
         {mode === "view" && (
           <div className="flex flex-wrap gap-2">
             {b.status === "confirmed" && b.day === s.day && <Button onClick={() => act((st, at) => checkIn(st, at, id), "Checked in", (st, at) => undoCheckIn(st, id, at))}>Check in</Button>}
-            {b.status === "checked_in" && <Button onClick={() => show({ kind: "points", customerId: b.customerId, bookingId: b.id })}>Complete and add points</Button>}
-            {(b.status === "confirmed" || b.status === "pending_review") && <Button variant="outline" onClick={() => { setSwaps({}); setStart(null); setMode("move"); }}>Move or change staff</Button>}
+            {b.status === "checked_in" && <Button onClick={() => show({ kind: "points", customerId: b.customerId, bookingId: b.id })}>Complete visit</Button>}
+            {(b.status === "confirmed" || b.status === "pending_review") && <Button variant="outline" onClick={() => { setSwaps({}); setStart(null); setMode("move"); }}>Change time or staff</Button>}
             {b.status === "confirmed" && toMs(b.day, startOf(b)) <= now && <Button variant="outline" onClick={() => act((st, at) => markNoShow(st, at, id), "Marked as a no-show", deduct && s.settings.noShowOutcome !== "forfeit" ? undefined : (st, at) => undoNoShow(st, id, at))}>No-show</Button>}
             {open && <Button variant="ghost" onClick={() => setMode("cancel")}>Cancel</Button>}
             <Button variant="ghost" onClick={() => show({ kind: "customer", id: b.customerId })}>Customer card</Button>
@@ -110,7 +115,10 @@ export function BookingDetails({ id }: { id: string }) {
         {mode === "cancel" && (
           <>
             <TextField label="Reason" value={reason} onChange={setReason} />
-            <p className="text-muted-foreground">If the lounge cancels, a paid fee is refunded in full. If the customer asked, the {s.settings.freeCancelHours}-hour rule applies.</p>
+            <div className="flex flex-col gap-3">
+              <Line label="Lounge cancels">Full refund of a paid fee</Line>
+              <Line label="Customer cancels">{s.settings.freeCancelHours}-hour rule</Line>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="destructive" onClick={() => act((st, at) => cancelBooking(st, at, id, "lounge", reason), "Visit cancelled").ok && setMode("view")}>Lounge cancels</Button>
               <Button variant="destructive" onClick={() => act((st, at) => cancelBooking(st, at, id, "customer", reason, "receptionist"), "Visit cancelled").ok && setMode("view")}>Customer cancels</Button>

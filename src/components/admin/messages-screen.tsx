@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { PageTitle } from "@/components/app-shell";
+import { PageTitle, Toolbar } from "@/components/app-shell";
 import { DataTable } from "@/components/data-table";
 import { SelectField } from "@/components/select-field";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { messageText } from "@/lib/demo/messages";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/fluid/switch";
@@ -23,22 +23,14 @@ export function MessagesScreen() {
   const rows = s.messages.filter((m) => (!channel || m.channel === channel) && (!status || m.status === status)).sort((a, b) => b.at - a.at);
   return (
     <>
-      <PageTitle title="Messages" accent="sent" />
+      <PageTitle title="Messages" />
+      <Toolbar>
+            <SelectField compact label="Channel" value={channel} onChange={setChannel} options={[{ value: "", label: "All channels" }, ...["Email", "Push", "Messenger", "SMS"].map((v) => ({ value: v, label: v }))]} />
+            <SelectField compact label="Status" value={status} onChange={setStatus} options={[{ value: "", label: "Any status" }, ...Object.entries(STATUS).map(([value, [label]]) => ({ value, label }))]} />
+      </Toolbar>
+      <div className="grid gap-3">
       <Card>
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex flex-wrap gap-3">
-            <SelectField label="Channel" className="w-44" value={channel} onChange={setChannel} options={[{ value: "", label: "All" }, ...["Email", "Push", "Messenger", "SMS"].map((v) => ({ value: v, label: v }))]} />
-            <SelectField label="Status" className="w-44" value={status} onChange={setStatus} options={[{ value: "", label: "All" }, ...Object.entries(STATUS).map(([value, [label]]) => ({ value, label }))]} />
-          </div>
-          <p className="text-muted-foreground">Critical reminders try push, then Messenger, then SMS after 5 minutes. Email is the record copy. Preview only: nothing is really sent.</p>
-          <div className="flex flex-wrap gap-4">
-            {(["push", "messenger"] as const).map(key => (
-              <Switch key={key} label={key === "push" ? "Simulate push failure" : "Simulate Messenger failure"}
-                checked={!!s.previewFailures?.[key]} onToggle={() => act(st => {
-                  st.previewFailures = { ...st.previewFailures, [key]: !st.previewFailures?.[key] };
-                })} />
-            ))}
-          </div>
+        <CardContent>
           <DataTable stack="medium"
             empty="No messages match."
             head={[{ label: "Customer" }, { label: "Message" }, { label: "Channel" }, { label: "Sent" }, { label: "Status" }, { label: "Preview" }]}
@@ -49,12 +41,12 @@ export function MessagesScreen() {
               const at = m.openedAt ?? m.failedAt ?? m.deliveredAt;
               return { key: m.id, cells: [
                 c?.name ?? m.email ?? "Pending registration", title, m.fallback ? `${m.channel}, fallback` : m.channel, stamp(m.at),
-                <div key="status"><Badge variant={m.inboxOnly ? "secondary" : STATUS[m.status][1]}>{status}</Badge>
-                  {at && <p className="text-sm">{stamp(at)}</p>}
-                  {m.failureReason && <p className="text-sm">{m.failureReason.replaceAll("_", " ")}</p>}
+                <div key="status">{!m.inboxOnly && STATUS[m.status][1] === "bad" ? <Badge variant="bad">{status}</Badge> : status}
+                  {at && <p className="text-sm text-muted-foreground">{stamp(at)}</p>}
+                  {m.failureReason && <p className="text-sm text-muted-foreground">{m.failureReason.replaceAll("_", " ")}</p>}
                 </div>,
                 m.clickedAt ? `Clicked ${stamp(m.clickedAt)}` : ["delivered", "opened"].includes(m.status) &&
-                  <Button key="open" variant="outline" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
+                  <Button key="open" variant="ghost" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
                     {m.status === "opened" ? "Simulate click" : "Simulate open"}
                   </Button>,
               ] };
@@ -62,6 +54,18 @@ export function MessagesScreen() {
           />
         </CardContent>
       </Card>
+      <Card className="gap-3">
+        <CardHeader><CardTitle>Try a failed message</CardTitle><CardDescription>Reminders go by push, then Messenger, then SMS after 5 minutes. Preview only, nothing is sent.</CardDescription></CardHeader>
+        <CardContent className="grid gap-x-12 sm:grid-cols-2">
+          {(["push", "messenger"] as const).map(key => (
+            <Switch key={key} className="flex-row-reverse justify-between px-0" label={key === "push" ? "Push fails" : "Messenger fails"}
+              checked={!!s.previewFailures?.[key]} onToggle={() => act(st => {
+                st.previewFailures = { ...st.previewFailures, [key]: !st.previewFailures?.[key] };
+              })} />
+          ))}
+        </CardContent>
+      </Card>
+      </div>
     </>
   );
 }

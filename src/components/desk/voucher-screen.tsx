@@ -4,6 +4,7 @@ import { Glide } from "@/components/fluid/glide";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PageTitle } from "@/components/app-shell";
+import { Line } from "@/components/customer/screen";
 import { ScanButton } from "@/components/scan-button";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
@@ -29,7 +30,7 @@ export function VoucherScreen() {
   const code = useSearchParams().get("code") ?? "";
   return (
     <>
-      <PageTitle title="Use" accent="a voucher" />
+      <PageTitle title="Vouchers" />
       <div className="@container"><VoucherCounter code={code} /></div>
     </>
   );
@@ -60,11 +61,11 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
           <CardContent>
             <form onSubmit={(e) => { e.preventDefault(); validate(code); }}>
               <FieldGroup>
-                <SelectField label="Lounge" value={loungeId} onChange={setLounge} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
                 <div className="flex items-end gap-2">
                   <TextField label="Voucher code" placeholder="MB-" autoComplete="off" autoCapitalize="characters" value={code} onChange={setCode} />
-                  <ScanButton label="Scan voucher" onScan={validate} />
+                  <ScanButton label="Scan" onScan={validate} />
                 </div>
+                <SelectField label="Lounge" value={loungeId} onChange={setLounge} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
                 <Button size="cta" type="submit" disabled={!code.trim()}>Validate</Button>
               </FieldGroup>
             </form>
@@ -74,34 +75,39 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
           <Card className="@4xl:row-span-2">
             <CardContent className="flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3">
-                <div><p className="font-heading text-4xl font-medium tracking-[-0.04em]">{peso(v.value)}</p><p className="pt-1 text-muted-foreground">{getCustomer(s, v.customerId).name}, {v.code}{v.loungeId && `, ${getLounge(s, v.loungeId).name}`}</p></div>
+                <div><p className="font-heading text-4xl font-medium tracking-[-0.04em]">{peso(v.value)}</p><p className="pt-1 font-medium">{getCustomer(s, v.customerId).name}</p></div>
                 <Badge variant={VOUCHER_STATUS[v.status].variant}>{v.endReason === "Released" ? "Released" : VOUCHER_STATUS[v.status].label}</Badge>
               </div>
-              <p className="text-sm text-muted-foreground">Created {stamp(v.created)}<br />Expires {stamp(v.expires)}</p>
+              <div className="flex flex-col gap-3">
+                <Line label="Code">{v.code}</Line>
+                {v.loungeId && <Line label="Lounge">{getLounge(s, v.loungeId).name}</Line>}
+                <Line label="Created">{stamp(v.created)}</Line>
+                <Line label="Expires">{stamp(v.expires)}</Line>
+                {v.status === "used" && <Line label="Receipt">{v.receipt}</Line>}
+                {v.status === "awaiting_approval" && <Line label="Needs a manager">{v.scenario === "a" ? "Manual discount" : `Over ${peso(s.settings.approvalAbove)}`}</Line>}
+              </div>
+              {v.status === "awaiting_customer" && <div className="border-t pt-5"><p className="text-muted-foreground">Code for the customer’s app</p><p className="font-heading text-4xl font-medium tracking-[0.08em] tabular-nums">{v.confirmCode}</p></div>}
+              {v.status === "locked" && (
+                <form className="flex flex-col gap-4 border-t pt-5" onSubmit={(e) => { e.preventDefault(); act((st, now) => redeemVoucher(st, now, v.code, receipt), (change) => change ? `Marked as used. ${Math.abs(change)} points taken off this sale.` : "Marked as used"); }}>
+                  <p className="font-medium">Take {peso(v.value)} off in the POS first</p>
+                  <TextField label="POS receipt number" required autoComplete="off" value={receipt} onChange={setReceipt} />
+                  <Button size="cta" type="submit" disabled={!receipt.trim()}>Mark as used</Button>
+                </form>
+              )}
+              {v.status === "expired" && <p>{v.endReason || "Expired"}. The points went back to the customer.</p>}
               {v.scenario === "b" && (v.status === "locked" || v.status === "awaiting_approval") && (
-                <Button variant="outline" onClick={() => {
+                <Button variant="ghost" onClick={() => {
                   if (act((st, now) => cancelVoucher(st, now, v.code), "Validation cancelled").ok) {
                     setCode("");
                     setReceipt("");
                   }
                 }}>Cancel and return points</Button>
               )}
-              {v.status === "awaiting_approval" && <p>{v.scenario === "a" ? "Every manual discount needs a manager." : `Vouchers over ${peso(s.settings.approvalAbove)} need a manager.`} This updates when it is approved.</p>}
-              {v.status === "awaiting_customer" && <p>The customer enters {v.confirmCode} in their app.</p>}
-              {v.status === "locked" && (
-                <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); act((st, now) => redeemVoucher(st, now, v.code, receipt), (change) => change ? `Marked as used. ${Math.abs(change)} points taken off this sale.` : "Marked as used"); }}>
-                  <p>1. Key {peso(v.value)} into the POS as a discount. 2. Type the receipt number here.</p>
-                  <TextField label="POS receipt number" required autoComplete="off" value={receipt} onChange={setReceipt} />
-                  <Button size="cta" type="submit" disabled={!receipt.trim()}>Mark as used</Button>
-                </form>
-              )}
-              {v.status === "used" && <p>Used on receipt {v.receipt}.</p>}
-              {v.status === "expired" && <p>{v.endReason || "Expired"}. The points went back to the customer.</p>}
             </CardContent>
           </Card>
         )}
-        <Card>
-          <CardHeader><CardTitle>Not finished</CardTitle></CardHeader>
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Not finished {waiting.length > 0 && <span className="font-normal text-muted-foreground">{waiting.length}</span>}</CardTitle></CardHeader>
           <CardContent className="flex flex-col">
             <Glide className="flex flex-col">{waiting.map((x) => (
               <button key={x.code} data-glide type="button" onClick={() => { setOpen(x.code); setReceipt(""); }} className="row flex min-h-14 cursor-pointer flex-wrap items-center gap-3 text-left">
@@ -109,7 +115,7 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
                 <Badge variant={VOUCHER_STATUS[x.status].variant}>{VOUCHER_STATUS[x.status].label}</Badge>
               </button>
             ))}</Glide>
-            {!waiting.length && <p className="text-muted-foreground">Every voucher has a receipt.</p>}
+            {!waiting.length && <p className="text-muted-foreground">Nothing waiting.</p>}
           </CardContent>
         </Card>
       </div>

@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { BadgeCheck, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { CustomerSearch } from "@/components/customer-search";
 import { usePanels } from "@/components/panels";
+import { Line } from "@/components/customer/screen";
 import { SelectField } from "@/components/select-field";
 import { TimePicker } from "@/components/time-picker";
 import { Badge } from "@/components/ui/badge";
@@ -62,16 +63,16 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
             {customer ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 grow">
-                  <p className="text-lg font-medium">{customer.name}</p>
+                  <p className="text-lg font-medium">{customer.name}{customer.verified && <BadgeCheck role="img" aria-label="Verified" className="ml-1.5 inline size-4.5 -translate-y-px text-ok-foreground" strokeWidth={1.8} />}</p>
                   <p className="truncate text-muted-foreground">{customer.email}</p>
                 </div>
-                <Badge variant={customer.verified ? "ok" : "warn"}>{customer.verified ? "Verified" : "Pending verification"}</Badge>
+                {!customer.verified && <Badge variant="warn">Pending verification</Badge>}
                 {customer.allergy && <Badge variant="bad">Allergy: {customer.allergy}</Badge>}
                 <Button variant="ghost" onClick={() => setCustomer("")}>Change</Button>
               </div>
             ) : (
               <CustomerSearch onPick={setCustomer}>
-                {source === "receptionist" && <Button variant="ghost" className="self-start" onClick={() => show({ kind: "register", onDone: setCustomer })}>Register a new customer</Button>}
+                {source === "receptionist" && <Button variant="secondary" className="self-start" onClick={() => show({ kind: "register", onDone: setCustomer })}><Plus data-icon="inline-start" />New customer</Button>}
               </CustomerSearch>
             )}
             {source === "receptionist" && (
@@ -100,37 +101,39 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
                 checked={together}
                 onToggle={() => setTogether(!together)}
                 label={<>
-                  <span className="block font-medium">Do these together</span>
-                  <span className="block text-sm text-muted-foreground">{possible ? `${minutes} minutes in total` : "Needs different staff and an allowed pair"}</span>
+                  <span className="block font-medium">At the same time</span>
+                  <span className="block text-sm text-muted-foreground">{possible ? `${minutes} min in all` : "Needs different staff and an allowed pair"}</span>
                 </>}
               />
             )}
           </CardContent>
         </Card>
       </div>
-      <Card>
+      {picks.length > 0 && <Card>
         <CardHeader><CardTitle>Time</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          {picks.length ? (
+        <CardContent>
             <TimePicker from={s.day} day={day} onDay={setDay} slots={slots} start={chosen} onStart={setStart} empty={hoursOn(getLounge(s, loungeId), day) ? "No time when everyone is free. Try another day or person." : `Closed on this day${closureOn(getLounge(s, loungeId), day) ? ` (${closureOn(getLounge(s, loungeId), day)!.reason})` : ""}. Try another.`} />
-          ) : (
-            <p className="text-muted-foreground">Choose a service to see open times.</p>
-          )}
+        </CardContent>
+      </Card>}
+      <Card>
+        <CardContent className="flex flex-col gap-5">
           {picks.length > 0 && (
-            <div className="space-y-2 border-t pt-4">
-              {picks.map((line, i) => {
+            <div className="flex flex-col gap-3">
+              {picks.length > 1 && picks.map((line, i) => {
                 const service = getService(s, line.serviceId);
-                return <p key={i} className="flex justify-between gap-3"><span>{service.name}</span>{peso(service.price)}</p>;
+                return <Line key={i} label={service.name}>{peso(service.price)}</Line>;
               })}
-              <p className="flex justify-between font-medium"><span>Total · {minutes} min</span>{peso(total)}</p>
+              <Line className={picks.length > 1 ? "border-t pt-4 text-lg font-medium" : "text-lg font-medium"} label="Total" detail={`${minutes} min`}>{peso(total)}</Line>
               {fee && canWaive && fee.amount > 0 && (
-                <Switch checked={requestFee} onToggle={() => setRequestFee(!requestFee)} label={requestFee ? "Request the usual fee" : "Walk-in fee waived"} />
+                <Switch className="flex-row-reverse justify-between px-0" checked={requestFee} onToggle={() => setRequestFee(!requestFee)} label="Ask for the fee" />
               )}
-              {fee && <p>Fee due now {peso(due)} · At checkout {peso(Math.max(0, total - due))}</p>}
+              {fee && due > 0 && <>
+                <Line label="Fee now" detail={`${fee.why} Paid on their phone within ${s.settings.holdMinutes} min.`}>{peso(due)}</Line>
+                <Line label="At checkout">{peso(Math.max(0, total - due))}</Line>
+              </>}
+              {isDrip(s, ids) && <Line label="Health form">On their phone, then reviewed</Line>}
             </div>
           )}
-          {fee && due > 0 && <p>{fee.why} The customer pays on their phone within {s.settings.holdMinutes} minutes.</p>}
-          {isDrip(s, ids) && <p>The customer fills in a health form on their phone, then the nurse or doctor reviews it.</p>}
           <Button
             size="cta"
             disabled={!customer || chosen === null || picks.length !== lines.length}
@@ -139,7 +142,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
               if (result.ok) onDone(result.value);
             }}
           >
-            {!customer ? "Choose a customer" : !picks.length ? "Choose a service" : chosen === null ? "Choose a time" : `Book ${clock(chosen)}, ${picks.map((p) => getService(s, p.serviceId).name).join(" + ")}`}
+            {!customer ? "Choose a customer" : !picks.length ? "Choose a service" : chosen === null ? "Choose a time" : `Book ${clock(chosen)}`}
           </Button>
         </CardContent>
       </Card>

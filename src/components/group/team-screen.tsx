@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PageTitle } from "@/components/app-shell";
+import { PageTitle, Toolbar } from "@/components/app-shell";
 import { DataTable } from "@/components/data-table";
 import { Choices } from "@/components/fluid/choices";
 import { SelectField } from "@/components/select-field";
@@ -32,37 +32,36 @@ export function TeamScreen() {
   const found = s.accounts.filter((a) => (!role || a.role === role) && (!lounge || loungesOf(s, a).includes(lounge)) && `${a.name} ${a.email}`.toLowerCase().includes(text));
   const lounges = (a: Account) => (a.role === "admin" || a.loungeIds.length === s.lounges.length ? "All lounges" : a.loungeIds.map((id) => getLounge(s, id).short).join(", "));
   const status = (a: Account) =>
-    a.status === "off" ? <Badge variant="secondary">Access off</Badge> : a.status === "active" ? <Badge variant="ok">Active</Badge> : <Badge variant={inviteOver(a, now) ? "bad" : "warn"}>{inviteOver(a, now) ? "Invite expired" : "Invited"}</Badge>;
+    a.status === "off" ? <Badge variant="secondary">Access off</Badge> : a.status === "active" ? "Active" : <Badge variant={inviteOver(a, now) ? "bad" : "warn"}>{inviteOver(a, now) ? "Invite expired" : "Invited"}</Badge>;
   return (
     <>
-      <PageTitle title="Team" accent="and access"><Button onClick={() => setForm(blank)}>Invite someone</Button></PageTitle>
+      <PageTitle title="Team" note="Preview only. No emails sent, no limits yet."><Button onClick={() => setForm(blank)}>Invite</Button></PageTitle>
       <div className="grid gap-3">
-        <p className="px-3 text-muted-foreground">Preview: invites aren’t emailed, and access isn’t limited until staff sign-in is built.</p>
         {missing.length > 0 && (
-          <Card>
-            <CardHeader><CardTitle>On the schedule, no account</CardTitle><CardDescription>They can be booked, but can’t see their own day.</CardDescription></CardHeader>
+          <Card className="gap-3">
+            <CardHeader><CardTitle>No account yet</CardTitle><CardDescription>On the schedule, but can’t see their day</CardDescription></CardHeader>
             <CardContent>
               {missing.map((x) => (
                 <div key={x.id} className="row flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <p className="grow"><span className="font-medium">{x.name}</span> <span className="text-muted-foreground">{x.role}, {getLounge(s, x.loungeId).name}</span></p>
+                  <p className="grow"><span className="block font-medium">{x.name}</span><span className="block text-sm text-muted-foreground">{x.role}, {getLounge(s, x.loungeId).name}</span></p>
                   <Button variant="outline" aria-label={`Invite ${x.name}`} onClick={() => setForm({ ...blank, name: x.name, role: fitsRole(s, x.id, "clinical") ? "clinical" : "staff", staffId: x.id })}>Invite</Button>
                 </div>
               ))}
             </CardContent>
           </Card>
         )}
+        <div className="-mb-3 pt-1"><Toolbar>
+              <TextField compact label="Search" placeholder="Search" type="search" value={query} onChange={setQuery} />
+              <SelectField compact label="Role" value={role} onChange={setRole} options={[{ value: "", label: "All roles" }, ...ROLE_IDS.map((r) => ({ value: r, label: ROLES[r].label }))]} />
+              <SelectField compact label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+        </Toolbar></div>
         <Card>
-          <CardContent className="flex flex-col gap-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <TextField label="Search" type="search" value={query} onChange={setQuery} />
-              <SelectField label="Role" value={role} onChange={setRole} options={[{ value: "", label: "All roles" }, ...ROLE_IDS.map((r) => ({ value: r, label: ROLES[r].label }))]} />
-              <SelectField label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
-            </div>
+          <CardContent>
             <DataTable
               stack="wide"
               empty="No one matches these filters."
               head={[{ label: "Name" }, { label: "Role" }, { label: "Lounges" }, { label: "Last used" }, { label: "Status" }, { label: "" }]}
-              rows={found.map((a) => ({ key: a.id, cells: [<span key="n" className="block min-w-0"><span className="block">{a.name}</span><span className="block text-sm font-normal break-all text-muted-foreground">{a.email}</span></span>, ROLES[a.role].label, lounges(a), a.seen ? stamp(a.seen) : "Never", status(a), <Button key="b" variant="outline" aria-label={`Edit ${a.name}`} onClick={() => setForm({ id: a.id, name: a.name, email: a.email, role: a.role, loungeIds: a.loungeIds, staffId: a.staffId })}>Edit</Button>] }))}
+              rows={found.map((a) => ({ key: a.id, cells: [<span key="n" className="block min-w-0"><span className="block">{a.name}</span><span className="block text-sm font-normal break-all text-muted-foreground">{a.email}</span></span>, ROLES[a.role].label, lounges(a), a.seen ? stamp(a.seen) : "Never", status(a), <Button key="b" variant="ghost" aria-label={`Edit ${a.name}`} onClick={() => setForm({ id: a.id, name: a.name, email: a.email, role: a.role, loungeIds: a.loungeIds, staffId: a.staffId })}>Edit</Button>] }))}
             />
           </CardContent>
         </Card>
@@ -83,7 +82,7 @@ function Editor({ form, onChange, onClose }: { form: Form; onChange: (form: Form
   if (account && turningOff) {
     return (
       <>
-        <DialogHeader><DialogTitle>Turn off access for {account.name}?</DialogTitle><DialogDescription>They won’t be able to open the staff app. Their name stays in the activity log, and you can turn access back on.{account.staffId && " Their bookings and schedule don’t change."}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Turn off access for {account.name}?</DialogTitle><DialogDescription>They can’t open the staff app until you turn it back on.{account.staffId && " Their bookings and schedule stay."}</DialogDescription></DialogHeader>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={() => setTurningOff(false)}>Back</Button>
           <Button variant="destructive" onClick={() => { if (act((st, now) => setAccess(st, now, account.id, false, st.using.group), `Access is off for ${account.name}`, (st, now) => setAccess(st, now, account.id, true, st.using.group)).ok) onClose(); }}>Turn off access</Button>
@@ -93,7 +92,7 @@ function Editor({ form, onChange, onClose }: { form: Form; onChange: (form: Form
   }
   return (
     <>
-      <DialogHeader><DialogTitle>{account ? account.name : "Invite someone"}</DialogTitle><DialogDescription>{account ? "Changes apply the next time they open the app." : `They sign in with this email. The invite lasts ${INVITE_DAYS} days.`}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{account ? account.name : "Invite someone"}</DialogTitle><DialogDescription>{account ? "Applies the next time they open the app" : `The invite lasts ${INVITE_DAYS} days`}</DialogDescription></DialogHeader>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -111,7 +110,7 @@ function Editor({ form, onChange, onClose }: { form: Form; onChange: (form: Form
             people.length ? (
               <SelectField label="Who on the schedule" value={form.staffId} onChange={(staffId) => onChange({ ...form, staffId })} options={[{ value: "", label: "Choose" }, ...people.map((x) => ({ value: x.id, label: `${x.name}, ${getLounge(s, x.loungeId).short}` }))]} />
             ) : (
-              <p className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">Everyone with this job already has an account. Add the person in Staff schedules first.</p>
+              <p className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">Everyone with this job has an account. Add new people in Staff schedules first.</p>
             )
           ) : (
             form.role !== "admin" && <Field><FieldTitle>Lounges they can see</FieldTitle><Choices multiple label="Lounges they can see" value={form.loungeIds} onChange={(loungeIds) => onChange({ ...form, loungeIds })} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} /></Field>

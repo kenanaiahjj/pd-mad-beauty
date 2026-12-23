@@ -8,6 +8,7 @@ import { useDemo } from "@/lib/demo/store";
 import { useState } from "react";
 import { usePanels } from "@/components/panels";
 import { VerifyEmail } from "@/components/customer/verify-email";
+import { Line } from "@/components/customer/screen";
 import { Qr, memberCode } from "@/components/qr";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
@@ -52,26 +53,24 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
     <Card>
       <CardHeader>
         <CardTitle>{customer.name}</CardTitle>
-        <CardDescription>{customer.verified ? "Verified" : "Pending verification · Can book and earn points. Verify before redeeming."}</CardDescription>
+        <CardDescription>{customer.email}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <Qr value={memberCode(saved)} label="Member QR" className="mx-auto size-48" />
-        <p>{customer.email}</p>
         {!customer.verified && <>
-          <p>Sign in with this email on the customer app and enter the code. It lasts 10 minutes.</p>
-          {state.otp?.email === customer.email && <p>Preview code · {state.otp.code}</p>}
-          <TextField label="Correct email" value={email} onChange={setEmail} />
+          <Line className="font-medium" label="Email not verified" detail="Needed before using points. The code lasts 10 minutes.">{state.otp?.email === customer.email && <span className="font-normal text-muted-foreground">Preview code {state.otp.code}</span>}</Line>
+          <Button size="cta" onClick={() => {
+            if (state.otp?.email !== customer.email && !act((s, now) => sendCode(s, now, customer.email, "receptionist")).ok) return;
+            setVerifying(true);
+          }}>Enter code</Button>
+          <TextField label="Wrong email?" value={email} onChange={setEmail} />
           <Button variant="outline" onClick={() => act((s, now) => {
             const target = s.customers.find(c => c.id === saved)!;
             const existing = findByEmail(s, email);
             if (existing && existing.id !== saved) throw new RuleError("This email already has an account.");
             target.email = email.trim().toLowerCase();
             sendCode(s, now, email, "receptionist");
-          }, "Verification code sent in preview")}>Update email and resend</Button>
-          <Button onClick={() => {
-            if (state.otp?.email !== customer.email && !act((s, now) => sendCode(s, now, customer.email, "receptionist")).ok) return;
-            setVerifying(true);
-          }}>Enter code now</Button>
+          }, "Verification code sent in preview")}>Fix and resend</Button>
           <VerifyEmail open={verifying} onOpenChange={setVerifying} atCounter />
         </>}
         <div className="flex flex-wrap gap-2 border-t pt-5">
@@ -107,23 +106,22 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
                   <TextField label="Birthday (optional)" type="date" value={form.birthday} onChange={(birthday) => setForm({ ...form, birthday })} />
                   <TextField label="Mobile number (optional)" type="tel" autoComplete="off" value={form.mobile} onChange={(mobile) => setForm({ ...form, mobile })} />
                 </div>
-                <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: v })} />The customer agrees that MAD Beauty can keep their details.</label>
+                <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: v })} />The customer agrees that MAD Beauty can keep their details</label>
                 <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.marketing} onCheckedChange={(v) => setForm({ ...form, marketing: v })} />Send news and offers (optional)</label>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" className="h-12 px-6" disabled={!ready}>Send code</Button>
-                  <Button type="button" variant="outline" className="h-12 px-6" disabled={!ready} onClick={() => save(false)}>Email is slow, save for now</Button>
+                <div className="flex flex-col gap-2">
+                  <Button type="submit" size="cta" disabled={!ready}>Send code</Button>
+                  <Button type="button" variant="ghost" className="h-12" disabled={!ready} onClick={() => save(false)}>Save without a code</Button>
+                  <p className="text-center text-sm text-muted-foreground">Without it, they can’t use points yet.</p>
                 </div>
-                <p className="text-muted-foreground">Saved as “Pending verification”, the customer can book and earn points. They can use points after they enter the emailed verification code.</p>
               </FieldGroup>
             </form>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader>
-            <CardTitle>On their own phone</CardTitle>
-            <CardDescription>The customer scans this and signs up.</CardDescription>
-          </CardHeader>
-          <CardContent><Qr value={`${location.origin}/start?from=counter`} label="Sign-up QR code" className="mx-auto size-48" /></CardContent>
+          <CardContent className="flex items-center justify-between gap-5">
+            <div><CardTitle>Or on their phone</CardTitle><CardDescription>Scan to sign up</CardDescription></div>
+            <Qr value={`${location.origin}/start?from=counter`} label="Sign-up QR code" className="size-32 shrink-0" />
+          </CardContent>
         </Card>
       </div>
       <VerifyEmail open={verifying} onOpenChange={setVerifying} atCounter onDone={() => save(true)} />

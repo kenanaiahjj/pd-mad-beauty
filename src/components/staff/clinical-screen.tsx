@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Nothing } from "@/components/app-shell";
+import { Line } from "@/components/customer/screen";
 import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,18 +17,20 @@ import { isClinical } from "./shell";
 export function ClinicalScreen() {
   const { state: s } = useDemo();
   const me = getStaff(s, s.staffId);
-  if (!isClinical(me.role)) return <main><h1 className="display px-2 pt-2 pb-5">Clinical staff only</h1><Nothing>Health answers can only be opened by a nurse or doctor.</Nothing></main>;
+  if (!isClinical(me.role)) return <main><h1 className="display px-2 pt-2 pb-5">Clinical staff only</h1><Nothing>Only a nurse or doctor can open health answers.</Nothing></main>;
   const waiting = s.bookings.filter((b) => b.status === "pending_review").sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
   const done = s.bookings.filter((b) => b.review).sort((a, b) => b.review!.at - a.review!.at).slice(0, 5);
   return (
     <main>
       <h1 className="display px-2 pt-2 pb-5">Clinical review</h1>
-      {!waiting.length && <Nothing>No drips are waiting for review.</Nothing>}
+      {!waiting.length && <Nothing>Nothing to review</Nothing>}
       <ul className="flex flex-col gap-3">{waiting.map((b) => <Review key={b.id} b={b} />)}</ul>
-      {done.length > 0 && <h2 className="px-2 pt-8 pb-3 font-heading text-xl font-medium">Reviewed</h2>}
-      <ul className="flex flex-col gap-1.5">
-        {done.map((b) => <li key={b.id} className="rounded-[24px] bg-card px-5 py-4"><span className="font-medium">{getCustomer(s, b.customerId).name}</span>, {b.review!.outcome === "cleared" ? "cleared" : "not cleared"} by {b.review!.by}, {stamp(b.review!.at)}{b.review!.note && `. ${b.review!.note}`}</li>)}
-      </ul>
+      {done.length > 0 && <>
+        <h2 className="title px-2 pt-8 pb-3">Reviewed</h2>
+        <ul className="rounded-[28px] bg-card px-5 py-2">
+          {done.map((b) => <li key={b.id} className="row"><Line label={<span className="font-medium">{getCustomer(s, b.customerId).name}</span>} detail={<>{b.review!.by}, {stamp(b.review!.at)}{b.review!.note && <span className="block">{b.review!.note}</span>}</>}>{b.review!.outcome === "cleared" ? <span className="text-muted-foreground">Cleared</span> : <Badge variant="bad">Not cleared</Badge>}</Line></li>)}
+        </ul>
+      </>}
       <HealthQuestions doctor={me.role === "Doctor"} />
     </main>
   );
@@ -39,21 +42,23 @@ function Review({ b }: { b: Booking }) {
   const c = getCustomer(s, b.customerId);
   const decide = (outcome: "cleared" | "declined") => act((st, now) => reviewDrip(st, now, b.id, st.staffId, outcome, note), outcome === "cleared" ? "Cleared. The visit is confirmed." : "Not cleared. The fee is refunded in full.");
   return (
-    <li className="flex flex-col gap-4 rounded-[28px] bg-card p-5 shadow-(--shadow-card)">
-      <div><p className="text-lg font-medium">{c.name}</p><p>{bookingName(s, b)}</p><p className="text-muted-foreground">{dateLabel(b.day)}, {clock(startOf(b))}</p></div>
-      {c.allergy && <Badge variant="bad">Allergy: {c.allergy}</Badge>}
+    <li className="flex flex-col gap-5 rounded-[28px] bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div><p className="title">{c.name}</p><p className="pt-0.5">{bookingName(s, b)}</p><p className="text-muted-foreground">{dateLabel(b.day)}, {clock(startOf(b))}</p></div>
+        {c.allergy && <Badge variant="bad">Allergy: {c.allergy}</Badge>}
+      </div>
       {b.health ? (
-        <dl className="flex flex-col gap-2">
-          {b.health.version !== s.healthForm.version && <p className="text-sm text-muted-foreground">Answered version {b.health.version} of the questions. Version {s.healthForm.version} is in use now.</p>}
-          {b.health.asked.map(({ id, en }) => <div key={id} className="flex items-center justify-between gap-4"><dt>{en}</dt><dd><Badge variant={b.health!.answers[id] ? "bad" : "secondary"}>{b.health!.answers[id] ? "Yes" : "No"}</Badge></dd></div>)}
-          <div><dt className="text-muted-foreground">Medicines</dt><dd>{b.health.medicines || "None given"}</dd></div>
+        <dl className="flex flex-col gap-3 border-t pt-4">
+          {b.health.version !== s.healthForm.version && <p className="text-sm text-muted-foreground">Older questions, version {b.health.version}</p>}
+          {b.health.asked.map(({ id, en }) => <div key={id} className="flex items-center justify-between gap-4"><dt>{en}</dt><dd>{b.health!.answers[id] ? <Badge variant="bad">Yes</Badge> : <span className="text-muted-foreground">No</span>}</dd></div>)}
+          <div className="flex justify-between gap-4"><dt>Medicines</dt><dd className={b.health.medicines ? "text-right font-medium" : "text-muted-foreground"}>{b.health.medicines || "None given"}</dd></div>
         </dl>
       ) : (
-        <p>The customer hasn’t filled in the health form yet.</p>
+        <p className="text-muted-foreground">Health form not filled in yet</p>
       )}
-      <TextField label="Note (needed if you don’t clear it)" value={note} onChange={setNote} />
-      <div className="flex gap-2">
-        <Button disabled={!b.health} onClick={() => decide("cleared")}>Clear for visit</Button>
+      <TextField label="Note" hint="Required if you don’t clear it" value={note} onChange={setNote} />
+      <div className="flex gap-2 *:h-12 *:flex-1">
+        <Button disabled={!b.health} onClick={() => decide("cleared")}>Clear</Button>
         <Button variant="destructive" disabled={!note.trim()} onClick={() => decide("declined")}>Don’t clear</Button>
       </div>
     </li>

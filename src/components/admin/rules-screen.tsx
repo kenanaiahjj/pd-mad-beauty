@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { PageTitle } from "@/components/app-shell";
-import { TextField } from "@/components/text-field";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/fluid/switch";
@@ -14,12 +14,36 @@ import { useDemo } from "@/lib/demo/store";
 import type { Kind, Settings } from "@/lib/demo/types";
 import { KIND } from "./services-screen";
 
-const GROUPS: { title: string; note: string; fields: [keyof Settings, string][] }[] = [
-  { title: "Reservation fees", note: "New customers, drips, long or high-value services, and anyone with a past no-show pay a fee.", fields: [["flatFee", "Flat fee (₱)"], ["percentFee", "Drips, long and high-value services (%)"], ["longMinutes", "Long service, from (minutes)"], ["highValue", "High-value service, from (₱)"]] },
-  { title: "Booking", note: "", fields: [["holdMinutes", "Hold a time for (minutes)"], ["freeCancelHours", "Free cancel or move until (hours before)"], ["onlineMax", "Services per online booking"]] },
-  { title: "Points", note: "Points post when the visit is completed.", fields: [["pesosPerPoint", "Pesos for 1 point (₱)"], ["pointValue", "1 point is worth (₱)"], ["welcomePoints", "Welcome points"], ["expiryMonths", "Expire after the last visit (months)"]] },
-  { title: "Vouchers and messages", note: "", fields: [["voucherStep", "Voucher step (₱)"], ["voucherHours", "Voucher lasts (hours)"], ["approvalAbove", "Manager approves above (₱)"], ["smsCost", "Cost of one SMS (₱)"]] },
+const GROUPS: { title: string; note: string; fields: [keyof Settings, string, string][] }[] = [
+  { title: "Reservation fees", note: "Flat for new customers and past no-shows. A percentage for drips, long and high-value services.", fields: [["flatFee", "Flat fee", "₱"], ["percentFee", "Percentage", "%"], ["longMinutes", "Long service, from", "min"], ["highValue", "High-value service, from", "₱"]] },
+  { title: "Booking", note: "", fields: [["holdMinutes", "Hold an unpaid time", "min"], ["freeCancelHours", "Free changes until", "h before"], ["onlineMax", "Services per online booking", ""]] },
+  { title: "Points", note: "", fields: [["pesosPerPoint", "Spend for 1 point", "₱"], ["pointValue", "1 point is worth", "₱"], ["welcomePoints", "Welcome points", ""], ["expiryMonths", "Expire after last visit", "months"]] },
+  { title: "Vouchers and messages", note: "", fields: [["voucherStep", "Voucher step", "₱"], ["voucherHours", "Voucher lasts", "hours"], ["approvalAbove", "Manager approves above", "₱"], ["smsCost", "Cost of one SMS", "₱"]] },
 ];
+
+/** One rule: what it is on the left, its control on the right. */
+function Rule({ label, id, error, children }: { label: string; id?: string; error?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 border-t py-1.5 first:border-0">
+      <label htmlFor={id} className="min-w-0 flex-1">{label}</label>
+      {children}
+      {error && <p id={`${id}-note`} className="basis-full pt-1 text-right text-sm text-bad-foreground">{error}</p>}
+    </div>
+  );
+}
+
+function NumberRule({ label, unit, value, onChange, error, placeholder }: { label: string; unit: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string }) {
+  const id = useId();
+  return (
+    <Rule label={label} id={id} error={error}>
+      <span className="flex items-center gap-2 text-muted-foreground">
+        {unit === "₱" && unit}
+        <Input id={id} type="number" min="0" step="any" placeholder={placeholder} aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-note` : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={`h-11 rounded-full px-4 text-right text-foreground tabular-nums ${placeholder ? "w-32" : "w-24"}`} />
+        <span className="w-14 text-sm">{unit !== "₱" && unit}</span>
+      </span>
+    </Rule>
+  );
+}
 
 export function RulesScreen() {
   const { state: s } = useDemo();
@@ -41,53 +65,53 @@ export function RulesScreen() {
     return !optional.includes(k) && !["welcomePoints", "approvalAbove", "freeCancelHours", "flatFee", "percentFee", "smsCost"].includes(k) && n < 0.01;
   }
   const update = (key: keyof Settings) => (v: string) => setForm({ ...form, [key]: v });
-  const outcomes = [{ value: "credit", label: "Store credit" }, { value: "refund", label: "Original payment method" }, { value: "forfeit", label: "Keep the fee" }];
+  const outcomes = [{ value: "credit", label: "Store credit" }, { value: "refund", label: "Refund" }, { value: "forfeit", label: "Keep the fee" }];
   const kinds = Object.keys(KIND) as Kind[];
   return (
     <>
-      <PageTitle title="Rules" accent="and pairs">
+      <PageTitle title="Rules" note="Draft amounts, not final yet">
         <Button disabled={!changed.length} onClick={() => act((st) => { if (changed.some(invalid)) throw new RuleError("Check the highlighted numbers."); for (const k of changed) Object.assign(st.settings, { [k]: value(k) }); }, "Saved. New bookings use these rules.")}>Save rules</Button>
       </PageTitle>
       <div className="grid items-start gap-3 xl:grid-cols-2">
         {GROUPS.map((g) => (
-          <Card key={g.title}>
+          <Card key={g.title} className="gap-3">
             <CardHeader><CardTitle>{g.title}</CardTitle>{g.note && <CardDescription>{g.note}</CardDescription>}</CardHeader>
-            <CardContent className="grid items-end gap-5 sm:grid-cols-2">
+            <CardContent>
               {g.title === "Reservation fees" && (
-                <Choices label="Flat fee options" className="sm:col-span-2" value={form.flatFee} onChange={(flatFee) => setForm({ ...form, flatFee })} options={[{ value: "200", label: "Flat ₱200" }, { value: "300", label: "Flat ₱300" }]} />
+                <Choices label="Flat fee options" className="pt-2 pb-3" value={form.flatFee} onChange={(flatFee) => setForm({ ...form, flatFee })} options={[{ value: "200", label: "Flat ₱200" }, { value: "300", label: "Flat ₱300" }]} />
               )}
-              {g.fields.map(([k, label]) => <TextField key={k} label={label} type="number" min="0" step="any" value={form[k]} onChange={(v) => setForm({ ...form, [k]: v })} error={invalid(k) ? "Enter a valid number." : undefined} />)}
+              {g.fields.map(([k, label, unit]) => <NumberRule key={k} label={label} unit={unit} value={form[k]} onChange={update(k)} error={invalid(k) ? "Enter a valid number." : undefined} />)}
             </CardContent>
           </Card>
         ))}
-        <Card>
-          <CardHeader><CardTitle>Fee outcomes</CardTitle><CardDescription>Lounge cancellations always return the remaining fee. Managers can refund unused credit on request.</CardDescription></CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
-            <SelectField label="Early cancellation" options={outcomes.slice(0, 2)} value={form.earlyOutcome} onChange={update("earlyOutcome")} />
-            <SelectField label="Late cancellation" options={outcomes} value={form.lateOutcome} onChange={update("lateOutcome")} />
-            <SelectField label="No-show" options={outcomes} value={form.noShowOutcome} onChange={update("noShowOutcome")} />
-            <Switch label="No fee for walk-ins, except drips" checked={form.waiveWalkIn === "true"} onToggle={() => update("waiveWalkIn")(String(form.waiveWalkIn !== "true"))} />
+        <Card className="gap-3">
+          <CardHeader><CardTitle>What happens to the fee</CardTitle><CardDescription>If the lounge cancels, it always goes back</CardDescription></CardHeader>
+          <CardContent>
+            <Rule label="Early cancellation"><SelectField compact className="w-52" label="Early cancellation" options={outcomes.slice(0, 2)} value={form.earlyOutcome} onChange={update("earlyOutcome")} /></Rule>
+            <Rule label="Late cancellation"><SelectField compact className="w-52" label="Late cancellation" options={outcomes} value={form.lateOutcome} onChange={update("lateOutcome")} /></Rule>
+            <Rule label="No-show"><SelectField compact className="w-52" label="No-show" options={outcomes} value={form.noShowOutcome} onChange={update("noShowOutcome")} /></Rule>
+            <Switch className="min-h-14 flex-row-reverse justify-between border-t px-0" label="No fee for walk-ins, except drips" checked={form.waiveWalkIn === "true"} onToggle={() => update("waiveWalkIn")(String(form.waiveWalkIn !== "true"))} />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Points and settlement</CardTitle><CardDescription>Count the fee once. Settlement uses the rate at redemption.</CardDescription></CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
-            <SelectField label="Points basis" value={form.pointsBasis} onChange={update("pointsBasis")} options={[{ value: "net", label: "After discounts" }, { value: "gross", label: "Before discounts" }]} />
-            <SelectField label="Welcome points issuer" value={form.welcomeSponsor} onChange={update("welcomeSponsor")} options={s.lounges.map(l => ({ value: l.id, label: l.name }))} />
-            <TextField label="Settlement per point (₱)" type="number" step="0.01" value={form.settlementRate} onChange={update("settlementRate")} error={invalid("settlementRate") ? "Enter a positive rate." : undefined} />
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Settlement between lounges</CardTitle></CardHeader>
+          <CardContent>
+            <Rule label="Points count"><SelectField compact className="w-52" label="Points count" value={form.pointsBasis} onChange={update("pointsBasis")} options={[{ value: "net", label: "After discounts" }, { value: "gross", label: "Before discounts" }]} /></Rule>
+            <Rule label="Welcome points paid by"><SelectField compact className="w-52" label="Welcome points paid by" value={form.welcomeSponsor} onChange={update("welcomeSponsor")} options={s.lounges.map(l => ({ value: l.id, label: l.name }))} /></Rule>
+            <NumberRule label="Rate per point" unit="₱" value={form.settlementRate} onChange={update("settlementRate")} error={invalid("settlementRate") ? "Enter a positive rate." : undefined} />
           </CardContent>
         </Card>
-        <Card className="xl:col-span-2">
-          <CardHeader><CardTitle>Reporting and Asbir Pay</CardTitle><CardDescription>Leave unknown figures blank. Provider terms are for simulation only.</CardDescription></CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <TextField label="Launch date" type="date" value={form.launchDay} onChange={update("launchDay")} />
-            {([["baselinePercent", "Baseline no-shows (%)"], ["asbirPercent", "Asbir Pay fee (%)"], ["settlementDays", "Settlement delay (days)"]] as const).map(([key, label]) =>
-              <TextField key={key} label={label} type="number" step="any" placeholder="Unconfirmed" value={form[key]} onChange={update(key)} error={invalid(key) ? "Check this value." : undefined} />)}
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Reports and Asbir Pay</CardTitle><CardDescription>Leave blank if unknown</CardDescription></CardHeader>
+          <CardContent>
+            <Rule label="Launch date" id="launch-day"><Input id="launch-day" type="date" value={form.launchDay} onChange={(e) => update("launchDay")(e.target.value)} className="h-11 w-44 rounded-full px-4" /></Rule>
+            {([["baselinePercent", "No-shows before launch", "%"], ["asbirPercent", "Asbir Pay charge", "%"], ["settlementDays", "Asbir Pay pays out after", "days"]] as const).map(([key, label, unit]) =>
+              <NumberRule key={key} label={label} unit={unit} placeholder="Unknown" value={form[key]} onChange={update(key)} error={invalid(key) ? "Check this value." : undefined} />)}
           </CardContent>
         </Card>
-        <Card className="xl:col-span-2">
-          <CardHeader><CardTitle>Services that can run together</CardTitle><CardDescription>Two staff can work on one customer at the same time only for these pairs. Changes save at once.</CardDescription></CardHeader>
-          <CardContent className="grid gap-x-10 gap-y-1 sm:grid-cols-2">
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Can be done at the same time</CardTitle><CardDescription>By two staff on one customer. Saves at once.</CardDescription></CardHeader>
+          <CardContent className="grid gap-x-10 gap-y-1">
             {kinds.flatMap((a, i) => kinds.slice(i).map((b) => {
               const key = pairKey(a, b);
               return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-[14px] px-3" label={a === b ? `Two ${KIND[a].toLowerCase()} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!s.pairs[key]} onToggle={() => act((st) => void (st.pairs[key] = !st.pairs[key]))} />;
@@ -95,7 +119,6 @@ export function RulesScreen() {
           </CardContent>
         </Card>
       </div>
-      <p className="px-3 pt-5 text-muted-foreground">These are the brief’s working defaults. The amounts still have to be finalized.</p>
     </>
   );
 }
