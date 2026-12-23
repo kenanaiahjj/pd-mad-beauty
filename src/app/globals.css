@@ -61,11 +61,12 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-md: 12px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
+  /* Small pictures 12, pictures 16, rows 20, tiles 24, sections 28 */
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: var(--radius-section);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
@@ -91,6 +92,17 @@
   ::-webkit-calendar-picker-indicator {
     opacity: 0.5;
     cursor: pointer;
+  }
+  /* Icons that don't set their own weight match the rest */
+  .lucide[stroke-width="2"] {
+    stroke-width: 1.7;
+  }
+  input[type="number"] {
+    appearance: textfield;
+  }
+  ::-webkit-inner-spin-button,
+  ::-webkit-outer-spin-button {
+    appearance: none;
   }
   ::-webkit-color-swatch-wrapper {
     padding: 10px 0;

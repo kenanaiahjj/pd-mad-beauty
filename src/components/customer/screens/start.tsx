@@ -139,7 +139,7 @@ export function StartScreen() {
               <h2 className="display pb-8">{t("About you", "Tungkol sa iyo")}</h2>
               <FieldGroup>
                 <TextField label={t("Name", "Pangalan")} required autoComplete="name" value={form.name} onChange={(name) => setForm({ ...form, name })} />
-                <TextField label={t("Birthday (optional)", "Kaarawan (opsyonal)")} type="date" autoComplete="bday" max={state.day} value={form.birthday} onChange={(birthday) => setForm({ ...form, birthday })} />
+                <TextField label={t("Birthday (optional)", "Kaarawan (opsyonal)")} type="date" lang={lang} autoComplete="bday" max={state.day} value={form.birthday} onChange={(birthday) => setForm({ ...form, birthday })} />
                 <TextField label={t("Mobile number (optional)", "Mobile number (opsyonal)")} type="tel" autoComplete="tel" value={form.mobile} onChange={(mobile) => setForm({ ...form, mobile })} hint={t("For backup reminders only", "Para lang sa backup na paalala")} />
                 <label className="flex cursor-pointer items-start gap-3.5">
                   <Checkbox checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: v === true })} />

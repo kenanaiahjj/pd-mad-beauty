@@ -15,7 +15,7 @@ export function InboxScreen() {
   return (
     <Screen back="/" backLabel="Home" title={t("Your", "Ang")} accent={t("inbox", "inbox mo")}>
       {!messages.length && <Panel>{t("Nothing here yet.", "Wala pang laman.")}</Panel>}
-      {messages.length > 0 && <ul className="mx-4 divide-y rounded-(--radius-section) bg-card px-5 py-1">
+      {messages.length > 0 && <ul className="mx-4 divide-y rounded-3xl bg-card px-5 py-1">
         {messages.map((m) => {
           const text = messageText(m, lang);
           const href = m.bookingId ? `/visit?id=${m.bookingId}` : "/wallet";

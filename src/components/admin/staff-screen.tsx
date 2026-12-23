@@ -42,7 +42,7 @@ export function StaffScreen() {
             <CardContent>
               <DataTable
                 empty="No staff yet."
-                head={[{ label: "Name" }, { label: "Role" }, { label: "Does" }, { label: "Shift" }, { label: "Break" }, { label: "Days off" }, { label: "" }]}
+                head={[{ label: "Name", width: "w-[18%]" }, { label: "Role", width: "w-[11%]" }, { label: "Does", width: "w-[14%]" }, { label: "Shift", width: "w-[20%]" }, { label: "Break", width: "w-[19%]" }, { label: "Days off", width: "w-[10%]" }, { label: "" }]}
                 rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
               />
             </CardContent>
@@ -68,7 +68,7 @@ export function StaffScreen() {
                 <Field><FieldTitle>Services</FieldTitle><Choices multiple label="Services" value={edit.kinds} onChange={(v) => setEdit({ ...edit, kinds: v as Kind[] })} options={(Object.keys(KIND) as Kind[]).map((k) => ({ value: k, label: KIND[k] }))} /></Field>
                 <div className="flex gap-3">{time("starts", "Shift starts")}{time("ends", "Shift ends")}</div>
                 <div className="flex gap-3">{time("breakStarts", "Break starts")}{time("breakEnds", "Break ends")}</div>
-                <Field><FieldTitle>Weekly days off</FieldTitle><Choices multiple label="Weekly days off" value={edit.daysOff.map(String)} onChange={(v) => setEdit({ ...edit, daysOff: v.map(Number) })} options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))} /></Field>
+                <Field><FieldTitle>Weekly days off</FieldTitle><Choices week multiple label="Weekly days off" value={edit.daysOff.map(String)} onChange={(v) => setEdit({ ...edit, daysOff: v.map(Number) })} options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))} /></Field>
                 <OtherDays label="Different shift on" off={edit.daysOff} usual={edit} value={edit.otherShifts} fields={[["starts", "Shift starts"], ["ends", "Shift ends"], ["breakStarts", "Break starts"], ["breakEnds", "Break ends"]]} onChange={(otherShifts) => setEdit({ ...edit, otherShifts })} />
                 <div className="flex items-end gap-2"><TextField label="Other day off" type="date" min={s.day} value={off} onChange={setOff} /><Button type="button" variant="outline" className="h-12" disabled={!off || edit.datesOff.includes(off)} onClick={() => { setEdit({ ...edit, datesOff: [...edit.datesOff, off].sort() }); setOff(""); }}>Add</Button></div>
                 {edit.datesOff.length > 0 && <div className="flex flex-wrap gap-2">{edit.datesOff.map((d) => <Button key={d} type="button" variant="secondary" aria-label={`Remove ${dateLabel(d)}`} onClick={() => setEdit({ ...edit, datesOff: edit.datesOff.filter((x) => x !== d) })}>{dateLabel(d)}<X data-icon="inline-end" /></Button>)}</div>}

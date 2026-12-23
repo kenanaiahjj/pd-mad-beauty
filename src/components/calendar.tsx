@@ -154,7 +154,7 @@ export function Calendar() {
       </p>
       <NeedsMoving loungeId={lounge} />
       {!shown.length && <p role="status" className="px-1 pb-3 font-medium">No bookings on this day.</p>}
-      <div ref={scroller} className={cn("isolate max-h-[calc(100dvh-7rem)] overflow-auto overscroll-x-contain rounded-[28px] bg-card pr-3 pb-4 sm:pr-4", drag && "cursor-grabbing select-none")} tabIndex={0} role="region" aria-label="Day calendar">
+      <div ref={scroller} className={cn("isolate max-h-[calc(100dvh-7rem)] overflow-auto overscroll-x-contain rounded-3xl bg-card pr-3 pb-4 sm:pr-4", drag && "cursor-grabbing select-none")} tabIndex={0} role="region" aria-label="Day calendar">
         <div className="grid" style={{ gridTemplateColumns: `76px repeat(${staff.length}, minmax(136px, 1fr))` }}>
           <span className="sticky top-0 left-0 z-40 bg-card" />
           {staff.map((x) => {
@@ -267,7 +267,7 @@ function Confirm({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   const { state: s } = useDemo();
   const b = getBooking(s, plan.bookingId);
   return (
-    <div role="group" aria-label="Move visit" className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-[28px] bg-popover p-4 pl-6 shadow-(--shadow-float) transition-[transform,opacity] duration-200 ease-out starting:translate-y-4 starting:opacity-0 motion-reduce:starting:translate-y-0">
+    <div role="group" aria-label="Move visit" className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-3xl bg-popover p-4 pl-6 shadow-(--shadow-float) transition-[transform,opacity] duration-200 ease-out starting:translate-y-4 starting:opacity-0 motion-reduce:starting:translate-y-0">
       <p className="min-w-0 grow basis-64">
         <span className="block font-medium">Move {getCustomer(s, b.customerId).name} to {dateLabel(plan.day)}, {clock(plan.start)}, with {getStaff(s, plan.staffId).name}?</span>
         <span className="block text-sm text-muted-foreground">{b.lines.length > 1 && `All ${b.lines.length} services move together. `}The customer gets a message.</span>

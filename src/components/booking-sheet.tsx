@@ -63,11 +63,11 @@ export function BookingDetails({ id }: { id: string }) {
         </div>
         {b.reason && <p className="text-muted-foreground">{b.reason}</p>}
         {b.status === "pending_fee" && (
-          <div className="flex items-center gap-4 rounded-[24px] bg-muted p-3 pr-5">
-            <Qr value={`${location.origin}/pay?id=${b.id}`} label="Payment page QR code" className="size-28 shrink-0 rounded-[14px] bg-card p-2" />
+          <div className="flex items-center gap-4 rounded-2xl bg-muted p-3 pr-5">
+            <Qr value={`${location.origin}/pay?id=${b.id}`} label="Payment page QR code" className="size-28 shrink-0 rounded-lg bg-card p-2" />
             <div className="min-w-0 space-y-2">
               <p>Scan to pay within <span className="font-medium tabular-nums">{countdown(b.holdUntil - now)}</span>. Works in this browser only.</p>
-              <Button size="sm" variant="outline" onClick={async () => {
+              <Button variant="outline" onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(`${location.origin}/pay?id=${b.id}`);
                   setCopy("Link copied");
@@ -80,8 +80,8 @@ export function BookingDetails({ id }: { id: string }) {
           </div>
         )}
         {drip && !b.health && open && (
-          <div className="flex items-center gap-4 rounded-[24px] bg-muted p-3 pr-5">
-            <Qr value={`${location.origin}/visit?id=${b.id}`} label="Health form QR code" className="size-28 shrink-0 rounded-[14px] bg-card p-2" />
+          <div className="flex items-center gap-4 rounded-2xl bg-muted p-3 pr-5">
+            <Qr value={`${location.origin}/visit?id=${b.id}`} label="Health form QR code" className="size-28 shrink-0 rounded-lg bg-card p-2" />
             <p><span className="block font-medium">Health form</span><span className="text-muted-foreground">Scan to fill in</span></p>
           </div>
         )}

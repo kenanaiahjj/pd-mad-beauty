@@ -32,16 +32,16 @@ export function VoucherScreen() {
       ) : (
         <>
           <div className="px-4 pb-2">
-            <div className="aura flex aspect-[1.6] flex-col justify-between rounded-(--radius-section) p-6 text-white">
+            <div className="aura flex aspect-[1.6] flex-col justify-between rounded-3xl p-6 text-white">
               <span className="aura-light" aria-hidden="true" />
               <Logo className="w-18 self-end" />
               <p className="font-heading text-5xl leading-none font-medium tracking-[-0.03em] tabular-nums"><Swap value={value}>{peso(value)}</Swap></p>
             </div>
           </div>
           <Panel className="flex items-center justify-between py-4" role="group" aria-label={t("Amount", "Halaga")}>
-              <Button variant="secondary" size="icon" className="size-13" aria-label={t("Less", "Bawasan")} disabled={steps <= 1} onClick={() => setSteps(steps - 1)}><Minus strokeWidth={1.8} /></Button>
+              <Button variant="secondary" size="icon" className="size-13" aria-label={t("Less", "Bawasan")} disabled={steps <= 1} onClick={() => setSteps(steps - 1)}><Minus strokeWidth={1.6} /></Button>
               <p aria-live="polite" className="text-center tabular-nums"><span className="sr-only">{peso(value)}, </span><span className="title block">{cost.toLocaleString("en-PH")} points</span><span className="block text-sm text-muted-foreground">{t(`You have ${points.toLocaleString("en-PH")}`, `May ${points.toLocaleString("en-PH")} ka`)}</span></p>
-              <Button variant="secondary" size="icon" className="size-13" aria-label={t("More", "Dagdagan")} disabled={steps >= most} onClick={() => setSteps(steps + 1)}><Plus strokeWidth={1.8} /></Button>
+              <Button variant="secondary" size="icon" className="size-13" aria-label={t("More", "Dagdagan")} disabled={steps >= most} onClick={() => setSteps(steps + 1)}><Plus strokeWidth={1.6} /></Button>
           </Panel>
           <p className="px-5 pt-5 text-center text-[15px] text-muted-foreground">
             {t(`One use within ${s.settings.voucherHours} hours. Unused points come back.`, `Isang gamit sa loob ng ${s.settings.voucherHours} oras. Babalik ang points kung hindi magamit.`)}

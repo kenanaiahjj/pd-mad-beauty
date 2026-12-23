@@ -188,17 +188,17 @@ export function BookScreen() {
       <Screen step={step} turn={turn} back={() => go("services", "back")} backLabel={t("Back", "Bumalik")} title={t("Who would you", "Sino ang")} accent={t("like?", "gusto mo?")}>
         <div className="flex flex-col gap-2">
           {picked.map((id) => (
-            <section key={id} className="mx-4 rounded-(--radius-section) bg-card px-5 pt-6 pb-4">
-              <h2 className="title flex items-center gap-4 pb-3"><ProductImage name={serviceImage(getService(s, id))} sizes="56px" className="size-14 shrink-0 rounded-[16px]" />{getService(s, id).name}</h2>
+            <section key={id} className="mx-4 rounded-3xl bg-card px-5 pt-6 pb-4">
+              <h2 className="title flex items-center gap-4 pb-3"><ProductImage name={serviceImage(getService(s, id))} sizes="56px" className="size-14 shrink-0 rounded-lg" />{getService(s, id).name}</h2>
               <ToggleGroup aria-label={getService(s, id).name} variant="slot" value={[staff[id] ?? "any"]} onValueChange={(v) => v[0] && setStaff({ ...staff, [id]: v[0] })} spacing={1} className="-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-1 rounded-none">
                 {[{ id: "any", name: t("Anyone", "Kahit sino") }, ...staffFor(s, id)].map((x) => (
-                  <ToggleGroupItem key={x.id} value={x.id} className="h-auto justify-between gap-4 rounded-[20px] border-transparent px-3 py-2.5 text-left text-base whitespace-normal aria-pressed:border-transparent aria-pressed:text-foreground">
+                  <ToggleGroupItem key={x.id} value={x.id} className="h-auto justify-between gap-4 rounded-xl border-transparent px-3 py-2.5 text-left text-base whitespace-normal aria-pressed:border-transparent aria-pressed:text-foreground">
                     <span className="min-w-0">
                       <span className="block font-medium">{x.name}</span>
                       <span className="block text-sm font-normal text-muted-foreground tabular-nums">{when(x.id === "any" ? soonest[id] : firstOpen(s, now, [{ serviceId: id, staffId: x.id }]))}</span>
                     </span>
                     <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] border-muted-foreground/40 text-transparent transition-colors duration-150 group-aria-pressed/toggle:border-primary group-aria-pressed/toggle:bg-primary group-aria-pressed/toggle:text-white">
-                      <Check strokeWidth={2.6} className="size-3.5" />
+                      <Check strokeWidth={2.4} className="size-3.5" />
                     </span>
                   </ToggleGroupItem>
                 ))}
@@ -243,7 +243,7 @@ export function BookScreen() {
   return (
     <main ref={page} className={cn("min-h-dvh pt-[max(env(safe-area-inset-top),16px)]", picked.length ? "pb-72" : "pb-12")}>
       <div data-still className="px-4">
-        <Link href="/" aria-label={t("Close", "Isara")} className={buttonVariants({ variant: "outline", size: "icon" })}><X strokeWidth={1.7} /></Link>
+        <Link href="/" aria-label={t("Close", "Isara")} className={buttonVariants({ variant: "outline", size: "icon" })}><X strokeWidth={1.6} /></Link>
       </div>
       <h1 className="display px-5 pt-6 pb-3">
         {only ? t("What would you like at", "Ano ang gusto mo sa") : t("What would you", "Ano ang gusto")}{" "}
@@ -278,9 +278,9 @@ export function BookScreen() {
                   aria-pressed={on}
                   disabled={full && !on && pickedAt === lounge.id}
                   onClick={() => toggle(x.id)}
-                  className="group flex w-full cursor-pointer items-center gap-3.5 rounded-[22px] p-2 text-left transition-[background-color,scale,opacity] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98] disabled:cursor-default disabled:opacity-45 aria-pressed:bg-accent"
+                  className="group flex w-full cursor-pointer items-center gap-3.5 rounded-2xl p-2 text-left transition-[background-color,scale,opacity] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98] disabled:cursor-default disabled:opacity-45 aria-pressed:bg-accent"
                 >
-                  <ProductImage name={serviceImage(x)} sizes="68px" className="size-17 shrink-0 rounded-[18px]" />
+                  <ProductImage name={serviceImage(x)} sizes="68px" className="size-17 shrink-0 rounded-lg" />
                   <span className="min-w-0 grow">
                     <span className="block leading-snug font-medium">{x.name}</span>
                     <span className="block text-[15px] tabular-nums">{t("From", "Mula")} {peso(x.price)}<span className="text-muted-foreground">, {x.minutes} min</span></span>
@@ -307,7 +307,7 @@ export function BookScreen() {
       {only && <Button variant="ghost" className="mx-auto mt-3 flex h-11" onClick={() => setOnly("")}>{t("All lounges", "Lahat ng lounge")}</Button>}
       {tray.length > 0 && (
         <Dock open={picked.length > 0}>
-          <section aria-label={t("Your visit", "Ang visit mo")} className="rounded-(--radius-section) bg-card p-3 shadow-(--shadow-float) transition-[translate,opacity] duration-300 ease-drawer motion-reduce:translate-y-0! starting:translate-y-6 starting:opacity-0 in-inert:translate-y-6 in-inert:opacity-0 in-inert:duration-200">
+          <section aria-label={t("Your visit", "Ang visit mo")} className="rounded-3xl bg-card p-3 shadow-(--shadow-float) transition-[translate,opacity] duration-300 ease-drawer motion-reduce:translate-y-0! starting:translate-y-6 starting:opacity-0 in-inert:translate-y-6 in-inert:opacity-0 in-inert:duration-200">
             <div aria-live="polite" className="px-2 pt-1 pb-3">
               <p className="flex justify-between gap-4 font-medium"><span className="min-w-0">{tray.map((id) => getService(s, id).name).join(" + ")}</span><span className="shrink-0 tabular-nums">{t("From", "Mula")} {peso(tray.reduce((n, id) => n + getService(s, id).price, 0))}</span></p>
               <p className="text-sm text-muted-foreground tabular-nums">

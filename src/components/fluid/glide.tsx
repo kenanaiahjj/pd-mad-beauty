@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * second one springs to the item marked `aria-current` or `aria-pressed`.
  * Mark each item with `data-glide`.
  */
-export function Glide({ axis = "y", marked, radius = "rounded-[20px]", markClassName, className, children }: { axis?: "x" | "y" | "xy"; /** Which item is chosen, by position. */ marked?: number; radius?: string; markClassName?: string; className?: string; children: React.ReactNode }) {
+export function Glide({ axis = "y", marked, radius = "rounded-xl", markClassName, className, children }: { axis?: "x" | "y" | "xy"; /** Which item is chosen, by position. */ marked?: number; radius?: string; markClassName?: string; className?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const known = useRef<HTMLElement[]>([]);
   const still = useReducedMotion();

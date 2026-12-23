@@ -23,7 +23,7 @@ export function HealthQuestions({ doctor }: { doctor: boolean }) {
   return (
     <section className="pt-8">
       <h2 className="title px-2 pb-3">Health questions</h2>
-      <div className="flex flex-col gap-4 rounded-[28px] bg-card p-5">
+      <div className="flex flex-col gap-4 rounded-3xl bg-card p-5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={form.approvedAt ? "ok" : "warn"}>{form.approvedAt ? "Approved" : "Not approved"}</Badge>
           <span className="text-sm text-muted-foreground">Version {form.version}{form.approvedAt > 0 && `, ${form.approvedBy}, ${stamp(form.approvedAt)}`}</span>
@@ -47,10 +47,10 @@ export function HealthQuestions({ doctor }: { doctor: boolean }) {
             >
               <FieldGroup>
                 {draft.map((q, i) => (
-                  <fieldset key={i} className="flex flex-col gap-3 rounded-[24px] bg-muted p-4">
+                  <fieldset key={i} className="flex flex-col gap-3 rounded-2xl bg-muted p-4">
                     <div className="flex items-center justify-between gap-3">
                       <span className="font-medium">Question {i + 1}</span>
-                      {draft.length > 1 && <Button type="button" variant="ghost" size="sm" aria-label={`Remove question ${i + 1}`} onClick={() => setDraft(draft.filter((_, j) => j !== i))}>Remove</Button>}
+                      {draft.length > 1 && <Button type="button" variant="ghost" aria-label={`Remove question ${i + 1}`} onClick={() => setDraft(draft.filter((_, j) => j !== i))}>Remove</Button>}
                     </div>
                     <TextField label="English" required value={q.en} onChange={(en) => set(i, { en })} />
                     <TextField label="Filipino" required value={q.fil} onChange={(fil) => set(i, { fil })} />

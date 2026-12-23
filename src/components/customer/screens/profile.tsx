@@ -3,6 +3,7 @@
 import { BadgeCheck, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DateInput } from "@/components/date-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -19,11 +20,11 @@ import { Panel, Screen } from "../screen";
 import { useMe } from "../use-me";
 
 /** One detail as a line: its name on the left, the value typed on the right. */
-function FieldRow({ label, detail, className, ...props }: { label: string; detail?: string } & React.ComponentProps<"input">) {
+function FieldRow({ label, detail, children, ...props }: { label: string; detail?: string } & React.ComponentProps<"input">) {
   return (
-    <label className="relative -mx-3 flex min-h-14 cursor-text items-center gap-4 rounded-[20px] px-3 transition-shadow duration-150 focus-within:ring-2 focus-within:ring-ring/50 focus-within:ring-inset not-first:before:absolute not-first:before:inset-x-3 not-first:before:top-0 not-first:before:h-px not-first:before:bg-border">
-      <span className="shrink-0">{label}{detail && <span className="block text-sm text-muted-foreground">{detail}</span>}</span>
-      <input className={cn("h-14 min-w-0 grow bg-transparent text-right text-base outline-none placeholder:text-muted-foreground", className)} {...props} />
+    <label className="relative -mx-3 flex min-h-14 cursor-text items-center gap-4 rounded-xl px-3 transition-shadow duration-150 focus-within:ring-2 focus-within:ring-ring/50 focus-within:ring-inset not-first:before:absolute not-first:before:inset-x-3 not-first:before:top-0 not-first:before:h-px not-first:before:bg-border">
+      <span className="min-w-fit has-[span]:min-w-0">{label}{detail && <span className="block text-sm text-muted-foreground">{detail}</span>}</span>
+      {children ?? <input className="h-14 min-w-32 grow bg-transparent text-right text-base outline-none placeholder:text-muted-foreground" {...props} />}
     </label>
   );
 }
@@ -54,9 +55,10 @@ export function ProfileScreen() {
             }}
           >
             <FieldRow label={t("Name", "Pangalan")} required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            {/* The date field is only as wide as its text, so it sits right like the others */}
-            <FieldRow label={t("Birthday", "Kaarawan")} type="date" autoComplete="bday" max={s.day} value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} className={cn("ml-auto grow-0", !form.birthday && "text-muted-foreground")} />
-            <FieldRow label="Mobile" detail={t("For backup reminders only", "Para lang sa backup na paalala")} type="tel" autoComplete="tel" placeholder={t("Optional", "Opsyonal")} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} />
+            <FieldRow label={t("Birthday", "Kaarawan")}>
+              <DateInput frame="ml-auto min-w-40" className="h-14 bg-transparent text-right outline-none" lang={me.language} autoComplete="bday" max={s.day} value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} />
+            </FieldRow>
+            <FieldRow label="Mobile" detail={t("Backup reminders", "Backup na paalala")} type="tel" autoComplete="tel" placeholder={t("Optional", "Opsyonal")} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} />
           </form>
           <div className="border-t">
             <ChangeEmail
@@ -67,7 +69,7 @@ export function ProfileScreen() {
                   Email
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate">{me.email}</span>
-                    {me.verified ? <BadgeCheck role="img" aria-label={t("Verified", "Beripikado")} className="size-4.5 text-ok-foreground" strokeWidth={1.8} /> : <Badge variant="warn">{t("Not verified", "Hindi pa beripikado")}</Badge>}
+                    {me.verified ? <BadgeCheck role="img" aria-label={t("Verified", "Beripikado")} className="size-4.5 text-ok-foreground" strokeWidth={1.6} /> : <Badge variant="warn">{t("Not verified", "Hindi pa beripikado")}</Badge>}
                     <ChevronRight className="-mr-1 size-5 text-muted-foreground" strokeWidth={1.6} />
                   </span>
                 </>

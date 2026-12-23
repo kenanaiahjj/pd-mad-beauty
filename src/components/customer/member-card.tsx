@@ -16,9 +16,9 @@ export function MemberCard({ home = false }: { home?: boolean }) {
   const [hidden, setHidden] = useState(false);
   const points = balance(s, me.id);
   const owner = "flex h-11 min-w-0 items-center gap-1 px-1 text-[17px] font-medium";
-  const verified = me.verified && <BadgeCheck role="img" aria-label={t("Verified", "Beripikado")} className="size-4.5 shrink-0" strokeWidth={1.8} />;
+  const verified = me.verified && <BadgeCheck role="img" aria-label={t("Verified", "Beripikado")} className="size-4.5 shrink-0" strokeWidth={1.6} />;
   return (
-    <div className="aura flex aspect-[1.6] flex-col rounded-(--radius-section) text-white">
+    <div className="aura flex aspect-[1.6] flex-col rounded-3xl text-white">
       <span className="aura-light" aria-hidden="true" />
       <div className="relative flex flex-1 flex-col justify-between gap-4 p-5">
         <div className="flex items-start justify-between gap-4">
@@ -32,7 +32,7 @@ export function MemberCard({ home = false }: { home?: boolean }) {
             <span className={`${owner} -mt-1.5`}><span className="truncate">{me.name}</span>{verified}</span>
           )}
           {home ? (
-            <span className="shrink-0 rounded-[16px] bg-white p-2">
+            <span className="shrink-0 rounded-lg bg-white p-2">
               <Qr value={memberCode(me.id)} label={t("Your member QR code", "Ang member QR code mo")} className="size-17" />
             </span>
           ) : (

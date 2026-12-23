@@ -40,8 +40,8 @@ export function ServicesScreen() {
             <CardContent>
               <DataTable stack="medium"
                 empty="No services yet."
-                head={[{ label: "Service" }, { label: "Type" }, { label: "Minutes", right: true }, { label: "Buffer", right: true }, { label: "From", right: true }, { label: "Fee" }, { label: "Status" }, { label: "" }]}
-                rows={s.services.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-xl" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], x.active ? "Offered" : <Badge key="a" variant="secondary">Hidden</Badge>, <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
+                head={[{ label: "Service", width: "w-[32%]" }, { label: "Type", width: "w-[10%]", wideOnly: true }, { label: "Minutes", right: true, width: "w-[10%]" }, { label: "Buffer", right: true, width: "w-[9%]", wideOnly: true }, { label: "From", right: true, width: "w-[11%]" }, { label: "Fee", width: "w-[10%]", usual: "By rules" }, { label: "Status", width: "w-[10%]", usual: "Offered" }, { label: "" }]}
+                rows={s.services.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-md" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], x.active ? "Offered" : <Badge key="a" variant="secondary">Hidden</Badge>, <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>
@@ -72,9 +72,9 @@ export function ServicesScreen() {
                   <legend className="pb-2 text-sm font-medium">Picture</legend>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(PICTURES[edit.kind]).map(([name, label]) => (
-                      <label key={name} className="cursor-pointer rounded-[18px] p-1 transition-shadow duration-150 has-checked:shadow-[inset_0_0_0_2px_var(--primary)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+                      <label key={name} className="cursor-pointer rounded-lg p-1 transition-shadow duration-150 has-checked:shadow-[inset_0_0_0_2px_var(--primary)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                         <input type="radio" name="picture" className="sr-only" aria-label={label} checked={serviceImage(edit) === name} onChange={() => setEdit({ ...edit, image: name as ProductImageName })} />
-                        <ProductImage name={name as ProductImageName} sizes="56px" className="size-14 rounded-[14px]" />
+                        <ProductImage name={name as ProductImageName} sizes="56px" className="size-14 rounded-lg" />
                       </label>
                     ))}
                   </div>

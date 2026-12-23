@@ -53,7 +53,7 @@ export function WalletScreen() {
         )}
         {vouchers.map((v) => (
           <Panel key={v.code} className="p-2">
-            <div className="aura flex items-end justify-between gap-3 rounded-[20px] p-5 pt-14 text-white">
+            <div className="aura flex items-end justify-between gap-3 rounded-xl p-5 pt-14 text-white">
               <span className="aura-light" aria-hidden="true" />
               <h2 className="font-heading text-4xl leading-none font-medium tracking-[-0.03em]">{peso(v.value)} <span className="block pt-2 font-sans text-[15px] font-normal tracking-[-0.02em]">{v.scenario === "a" ? t("discount", "bawas") : "voucher"}</span></h2>
               <span className="rounded-full bg-white px-3.5 py-2 text-sm font-medium text-foreground">{v.status === "active" ? t("Ready to use", "Puwede nang gamitin") : t("At the counter", "Nasa counter")}</span>

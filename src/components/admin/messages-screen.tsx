@@ -42,11 +42,11 @@ export function MessagesScreen() {
               return { key: m.id, cells: [
                 c?.name ?? m.email ?? "Pending registration", title, m.fallback ? `${m.channel}, fallback` : m.channel, stamp(m.at),
                 <div key="status">{!m.inboxOnly && STATUS[m.status][1] === "bad" ? <Badge variant="bad">{status}</Badge> : status}
-                  {at && <p className="text-sm text-muted-foreground">{stamp(at)}</p>}
+                  {at && stamp(at) !== stamp(m.at) && <p className="text-sm text-muted-foreground">{stamp(at)}</p>}
                   {m.failureReason && <p className="text-sm text-muted-foreground">{m.failureReason.replaceAll("_", " ")}</p>}
                 </div>,
                 m.clickedAt ? `Clicked ${stamp(m.clickedAt)}` : ["delivered", "opened"].includes(m.status) &&
-                  <Button key="open" variant="ghost" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
+                  <Button key="open" variant="ghost" className="-ml-4 @max-xl:-mr-4 @max-xl:ml-0" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
                     {m.status === "opened" ? "Simulate click" : "Simulate open"}
                   </Button>,
               ] };

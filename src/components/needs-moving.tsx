@@ -13,7 +13,7 @@ export function NeedsMoving({ loungeId = "" }: { loungeId?: string }) {
   const visits = [...s.bookings.filter((b) => reviewMissed(b, now)), ...needsMoving(s, now)].filter((b) => !loungeId || b.loungeId === loungeId);
   if (!visits.length) return null;
   return (
-    <section aria-label="Visits that need moving" className="mb-3 rounded-[28px] bg-warn p-2 text-warn-foreground">
+    <section aria-label="Visits that need moving" className="mb-3 rounded-3xl bg-warn p-2 text-warn-foreground">
       <h2 className="px-3 pt-2 pb-1 font-medium">{visits.length === 1 ? "1 booked visit needs" : `${visits.length} booked visits need`} a new time or person</h2>
       <ul className="flex max-h-72 flex-col overflow-y-auto">
         {visits.map((b) => {
@@ -24,7 +24,7 @@ export function NeedsMoving({ loungeId = "" }: { loungeId?: string }) {
           });
           return (
             <li key={b.id}>
-              <button type="button" onClick={() => show({ kind: "visit", id: b.id })} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[20px] px-3 py-2 text-left outline-none hover:bg-card/60 focus-visible:ring-3 focus-visible:ring-ring/50">
+              <button type="button" onClick={() => show({ kind: "visit", id: b.id })} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left outline-none hover:bg-card/60 focus-visible:ring-3 focus-visible:ring-ring/50">
                 <span className="min-w-0 grow">
                   <span className="block font-medium">{getCustomer(s, b.customerId).name}, {dateLabel(b.day)}, {clock(startOf(b))}</span>
                   <span className="block text-sm">{bookingName(s, b)}. {[...new Set(why)].join(", ") || (reviewMissed(b, now) ? "Its time passed before the clinical review" : "Outside the new hours")}.</span>

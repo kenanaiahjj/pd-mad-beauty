@@ -33,7 +33,7 @@ export function CustomerSearch({ onPick, children }: { onPick: (id: string, how:
         <Glide><ul>
           {found.map((c) => (
             <li key={c.id} data-glide className="row p-0">
-              <button type="button" onClick={() => { setQuery(""); onPick(c.id, "email_search"); }} className="flex min-h-14 w-full cursor-pointer rounded-[20px] px-3 py-3.5 items-center gap-3 text-left">
+              <button type="button" onClick={() => { setQuery(""); onPick(c.id, "email_search"); }} className="flex min-h-14 w-full cursor-pointer rounded-xl px-3 py-3.5 items-center gap-3 text-left">
                 <span className="min-w-0 grow">
                   <span className="block font-medium">{c.name}</span>
                   <span className="block truncate text-sm text-muted-foreground">{c.email}</span>

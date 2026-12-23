@@ -19,12 +19,12 @@ export function VisitsScreen() {
   const past = mine.filter((b) => !isUpcoming(b)).sort((a, b) => b.day.localeCompare(a.day));
 
   const row = (b: Booking) => (
-    <Link href={`/visit?id=${b.id}`} className="flex min-w-0 grow items-center gap-4 rounded-2xl transition-[scale] duration-150 active:scale-[0.97]">
-      <ProductImage name={bookingImage(s, b)} sizes="64px" className="size-16 shrink-0 rounded-[18px]" />
+    <Link href={`/visit?id=${b.id}`} className="flex min-w-0 grow items-center gap-3 rounded-2xl transition-[scale] duration-150 active:scale-[0.97]">
+      <ProductImage name={bookingImage(s, b)} sizes="64px" className="size-16 shrink-0 rounded-lg" />
       <span className="min-w-0 grow">
         <span className="block font-medium">{bookingName(s, b)}</span>
         <span className="block text-sm text-muted-foreground">{dateLabel(b.day, lang)}, {clock(startOf(b))}<span className="block">{getLounge(s, b.loungeId).name}</span></span>
-        {b.status !== "completed" && <span className="mt-1.5 block"><BookingStatusBadge lang={lang} status={b.status} /></span>}
+        {!["completed", "confirmed"].includes(b.status) && <span className="mt-1.5 block"><BookingStatusBadge lang={lang} status={b.status} /></span>}
       </span>
     </Link>
   );
@@ -46,9 +46,9 @@ export function VisitsScreen() {
           <SectionTitle>{t("Past visits", "Mga nakaraang visit")}</SectionTitle>
           <ul className="flex flex-col gap-5">
             {past.map((b) => (
-              <li key={b.id} className="flex items-center gap-3">
+              <li key={b.id} className="flex items-center gap-2 max-[359px]:flex-col max-[359px]:items-stretch">
                 {row(b)}
-                {canRebook(s, b) && <Link href={rebookHref(b)} className={buttonVariants({ variant: "secondary", className: "h-11" })}>{t("Rebook", "I-book ulit")}</Link>}
+                {canRebook(s, b) && <Link href={rebookHref(b)} className={buttonVariants({ variant: "secondary", className: "h-11 px-3.5 max-[359px]:ml-19 max-[359px]:self-start" })}>{t("Rebook", "Ulitin")}</Link>}
               </li>
             ))}
           </ul>

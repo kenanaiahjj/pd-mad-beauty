@@ -91,7 +91,7 @@ function DayTable({ lounges, staff }: { lounges: Row[]; staff: Row[] }) {
     <Card className="min-w-0 gap-3 xl:col-span-2">
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>Today by {tab ? "staff" : "lounge"}</CardTitle>
-        <Tabs aria-label="Group today by" idPrefix="today" selectedIndex={tab} onSelect={setTab} className="mx-0 my-0 rounded-full bg-muted p-1">
+        <Tabs aria-label="Group today by" idPrefix="today" selectedIndex={tab} onSelect={setTab} className="mx-0 my-0 rounded-full bg-fill-strong p-1">
           <TabsItem index={0} label="Lounge" />
           <TabsItem index={1} label="Staff" />
         </Tabs>

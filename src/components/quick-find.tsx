@@ -71,7 +71,7 @@ function Results({ items, onGo }: { items: NavItem[]; onGo: () => void }) {
         <ul>
           {found.map(({ key, go, label, note, icon: Icon }, i) => (
             <li key={key} data-glide>
-              <button type="button" onClick={() => pick(go)} className={cn("flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[20px] px-3 py-2 text-left", i === at && "bg-hover")}>
+              <button type="button" onClick={() => pick(go)} className={cn("flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left", i === at && "bg-hover")}>
                 <Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.6} />
                 <span className="min-w-0"><span className="block truncate font-medium">{label}</span>{note && <span className="block truncate text-sm text-muted-foreground">{note}</span>}</span>
               </button>

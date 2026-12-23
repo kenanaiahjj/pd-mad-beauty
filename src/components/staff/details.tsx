@@ -28,7 +28,7 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
     <main className="space-y-3">
       <h1 className="display px-2 pt-2 pb-3">{view}</h1>
       {view === "Profile" && (
-        <div className="flex flex-col gap-3 rounded-[28px] bg-card p-5">
+        <div className="flex flex-col gap-3 rounded-3xl bg-card p-5">
           <div className="border-b pb-4"><h2 className="title">{me.name}</h2><p className="text-muted-foreground">{me.role}, {getLounge(s, me.loungeId).name}</p></div>
           <Line label="Shift">{clock(me.starts)} to {clock(me.ends)}</Line>
           <Line label="Break">{clock(me.breakStarts)} to {clock(me.breakEnds)}</Line>
@@ -38,13 +38,13 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
           {me.lastDay && <Line label="Last day">{dateLabel(me.lastDay)}</Line>}
         </div>
       )}
-      {view === "Clients" && (clients.length ? <ul className="rounded-[28px] bg-card px-5 py-2">{clients.map((c) => (
+      {view === "Clients" && (clients.length ? <ul className="rounded-3xl bg-card px-5 py-2">{clients.map((c) => (
         <li key={c.id} className="row flex items-start justify-between gap-3 wrap-anywhere">
           <div className="min-w-0"><h2 className="font-medium">{c.name}</h2>{c.notes && <p className="text-sm text-muted-foreground">{c.notes}</p>}</div>
           {c.allergy && <Badge variant="bad" className="shrink-0">Allergy: {c.allergy}</Badge>}
         </li>
       ))}</ul> : <Nothing>No clients yet</Nothing>)}
-      {view === "Alerts" && (alerts.length ? <ul className="rounded-[28px] bg-card px-5 py-2">{alerts.map(({ b, c, line, warnings }) => (
+      {view === "Alerts" && (alerts.length ? <ul className="rounded-3xl bg-card px-5 py-2">{alerts.map(({ b, c, line, warnings }) => (
         <li key={line.id} className="row flex flex-col gap-2 wrap-anywhere">
           <Line label={<span className="font-medium">{c.name}</span>} detail={getService(s, line.serviceId).name}><span className="text-sm text-muted-foreground">{dateLabel(b.day)}, {clock(line.start)}</span></Line>
           <div className="flex flex-wrap gap-1.5">{warnings.map((w) => <Badge key={String(w.text)} variant={w.bad ? "bad" : "warn"}>{w.text}</Badge>)}</div>

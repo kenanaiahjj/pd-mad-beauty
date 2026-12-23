@@ -33,12 +33,12 @@ export function Screen({
       <div data-still className="px-4">
         {typeof back === "string" ? (
           <Link href={back} aria-label={backLabel} className={buttonVariants({ variant: "outline", size: "icon" })}>
-            <ArrowLeft strokeWidth={1.7} />
+            <ArrowLeft strokeWidth={1.6} />
           </Link>
         ) : (
           back && (
             <Button variant="outline" size="icon" aria-label={backLabel} onClick={back}>
-              <ArrowLeft strokeWidth={1.7} />
+              <ArrowLeft strokeWidth={1.6} />
             </Button>
           )
         )}
@@ -53,7 +53,7 @@ export function Screen({
 
 /** A white section, 16px in from the screen edge like everything else. Stack them with gap-2. */
 export function Panel({ className, ...props }: React.ComponentProps<"section">) {
-  return <section className={cn("mx-4 rounded-(--radius-section) bg-card px-5 py-6", className)} {...props} />;
+  return <section className={cn("mx-4 rounded-3xl bg-card px-5 py-6", className)} {...props} />;
 }
 
 /** One fact: what it is on the left, the value on the right. Use this before writing a sentence. */

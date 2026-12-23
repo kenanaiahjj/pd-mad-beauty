@@ -71,13 +71,13 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-wrap items-start gap-2">
               <div className="min-w-0 grow">
-                <h2 className="flex items-center gap-1.5 font-heading text-2xl font-medium tracking-[-0.03em]">{c.name}{c.verified && <BadgeCheck role="img" aria-label="Verified" className="size-5 shrink-0 text-ok-foreground" strokeWidth={1.8} />}</h2>
+                <h2 className="flex items-center gap-1.5 font-heading text-2xl font-medium tracking-[-0.03em]">{c.name}{c.verified && <BadgeCheck role="img" aria-label="Verified" className="size-5 shrink-0 text-ok-foreground" strokeWidth={1.6} />}</h2>
                 <p className="wrap-anywhere text-muted-foreground">{c.email}{c.mobile && <span className="block">{c.mobile}</span>}<span className="block tabular-nums">{memberNumber(c)}</span></p>
               </div>
               {c.allergy ? <Badge variant="bad">Allergy: {c.allergy}</Badge> : <Badge variant="secondary">No allergy noted</Badge>}
               {!c.verified && <Badge variant="warn">Pending verification</Badge>}
             </div>
-            <p className="aura rounded-[24px] px-5 py-4 text-white">
+            <p className="aura rounded-2xl px-5 py-4 text-white">
               <span className="aura-light" aria-hidden="true" />
               <span className="block font-heading text-4xl leading-tight font-medium tracking-[-0.04em] tabular-nums">{points.toLocaleString("en-PH")}</span>
               <span className="text-[15px]">points, worth {peso(worth(s, points))}</span>

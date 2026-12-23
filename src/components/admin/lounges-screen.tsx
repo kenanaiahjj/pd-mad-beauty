@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { PageTitle } from "@/components/app-shell";
 import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldTitle } from "@/components/ui/field";
 import { Choices } from "@/components/fluid/choices";
 import { NeedsMoving } from "@/components/needs-moving";
 import { act } from "@/lib/demo/act";
@@ -32,7 +32,6 @@ export function LoungesScreen() {
 function LoungeForm({ lounge }: { lounge: Lounge }) {
   const saved = loungeDetails(lounge);
   const [form, setForm] = useState(saved);
-  const id = useId();
   const same = JSON.stringify(form) === JSON.stringify(saved);
   return (
     <Card>
@@ -48,14 +47,15 @@ function LoungeForm({ lounge }: { lounge: Lounge }) {
             <TextField label="Phone" type="tel" value={form.phone} onChange={(phone) => setForm({ ...form, phone })} />
             <TextField label="Colour" type="color" value={form.color} onChange={(color) => setForm({ ...form, color })} />
             <Field>
-              <FieldLabel htmlFor={id}>Logo</FieldLabel>
+              <FieldTitle>Logo</FieldTitle>
               {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded data address */}
               {form.logo && <img src={form.logo} alt={`${form.name} logo`} className="h-12 w-auto! self-start object-contain" />}
+              <label className={buttonVariants({ variant: "secondary", className: "h-11 w-auto! cursor-pointer self-start has-focus-visible:ring-3 has-focus-visible:ring-ring/50 relative" })}>
+              {form.logo ? "Replace logo" : "Choose logo"}
               <input
-                id={id}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                className="max-w-full text-sm text-muted-foreground file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-secondary file:px-4 file:font-medium file:text-foreground"
+                className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
@@ -65,6 +65,7 @@ function LoungeForm({ lounge }: { lounge: Lounge }) {
                   reader.readAsDataURL(file);
                 }}
               />
+              </label>
               <FieldDescription>Up to 200 KB</FieldDescription>
               {form.logo && <Button type="button" variant="ghost" className="w-auto! self-start" onClick={() => setForm({ ...form, logo: "" })}>Remove logo</Button>}
             </Field>
@@ -72,7 +73,7 @@ function LoungeForm({ lounge }: { lounge: Lounge }) {
               <TextField label="Opens" type="time" step="1800" required value={toInput(form.opens)} onChange={(v) => v && setForm({ ...form, opens: fromInput(v) })} />
               <TextField label="Closes" type="time" step="1800" required value={toInput(form.closes)} onChange={(v) => v && setForm({ ...form, closes: fromInput(v) })} />
             </div>
-            <Field><FieldTitle>Closed every</FieldTitle><Choices multiple label="Closed every" value={form.closedDays.map(String)} onChange={(v) => setForm({ ...form, closedDays: v.map(Number).sort() })} options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))} /></Field>
+            <Field><FieldTitle>Closed every</FieldTitle><Choices week multiple label="Closed every" value={form.closedDays.map(String)} onChange={(v) => setForm({ ...form, closedDays: v.map(Number).sort() })} options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))} /></Field>
             <OtherDays label="Different hours on" off={form.closedDays} usual={form} value={form.otherHours} fields={[["opens", "Opens"], ["closes", "Closes"]]} onChange={(otherHours) => setForm({ ...form, otherHours })} />
             <Button type="submit" className="self-start" disabled={same || !form.name.trim() || !form.short.trim()}>Save</Button>
           </FieldGroup>

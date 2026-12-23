@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { PageTitle } from "@/components/app-shell";
+import { DateInput } from "@/components/date-input";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,10 +70,10 @@ export function RulesScreen() {
   const kinds = Object.keys(KIND) as Kind[];
   return (
     <>
-      <PageTitle title="Rules" note="Draft amounts, not final yet">
+      <PageTitle title="Rules" note="Draft amounts">
         <Button disabled={!changed.length} onClick={() => act((st) => { if (changed.some(invalid)) throw new RuleError("Check the highlighted numbers."); for (const k of changed) Object.assign(st.settings, { [k]: value(k) }); }, "Saved. New bookings use these rules.")}>Save rules</Button>
       </PageTitle>
-      <div className="grid items-start gap-3 xl:grid-cols-2">
+      <div className="gap-3 *:mb-3 *:break-inside-avoid xl:columns-2">
         {GROUPS.map((g) => (
           <Card key={g.title} className="gap-3">
             <CardHeader><CardTitle>{g.title}</CardTitle>{g.note && <CardDescription>{g.note}</CardDescription>}</CardHeader>
@@ -104,7 +105,7 @@ export function RulesScreen() {
         <Card className="gap-3">
           <CardHeader><CardTitle>Reports and Asbir Pay</CardTitle><CardDescription>Leave blank if unknown</CardDescription></CardHeader>
           <CardContent>
-            <Rule label="Launch date" id="launch-day"><Input id="launch-day" type="date" value={form.launchDay} onChange={(e) => update("launchDay")(e.target.value)} className="h-11 w-44 rounded-full px-4" /></Rule>
+            <Rule label="Launch date" id="launch-day"><DateInput id="launch-day" value={form.launchDay} onChange={(e) => update("launchDay")(e.target.value)} className="h-11 w-44 rounded-full px-4" /></Rule>
             {([["baselinePercent", "No-shows before launch", "%"], ["asbirPercent", "Asbir Pay charge", "%"], ["settlementDays", "Asbir Pay pays out after", "days"]] as const).map(([key, label, unit]) =>
               <NumberRule key={key} label={label} unit={unit} placeholder="Unknown" value={form[key]} onChange={update(key)} error={invalid(key) ? "Check this value." : undefined} />)}
           </CardContent>
@@ -114,7 +115,7 @@ export function RulesScreen() {
           <CardContent className="grid gap-x-10 gap-y-1">
             {kinds.flatMap((a, i) => kinds.slice(i).map((b) => {
               const key = pairKey(a, b);
-              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-[14px] px-3" label={a === b ? `Two ${KIND[a].toLowerCase()} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!s.pairs[key]} onToggle={() => act((st) => void (st.pairs[key] = !st.pairs[key]))} />;
+              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={a === b ? `Two ${KIND[a].toLowerCase()} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!s.pairs[key]} onToggle={() => act((st) => void (st.pairs[key] = !st.pairs[key]))} />;
             }))}
           </CardContent>
         </Card>

@@ -70,17 +70,17 @@ export function VisitScreen() {
         <Panel>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-5">
             <h2 className="title">{getLounge(s, b.loungeId).name}</h2>
-            <BookingStatusBadge lang={lang} status={b.status} />
+            {b.status === "confirmed" ? <span className="text-sm text-muted-foreground tabular-nums">{b.id}</span> : <BookingStatusBadge lang={lang} status={b.status} />}
           </div>
           <div className="flex flex-col gap-3">
           {b.lines.map((l) => (
             <div key={l.id} className="flex items-center gap-4">
-              <ProductImage name={serviceImage(getService(s, l.serviceId))} sizes="56px" className="size-14 shrink-0 rounded-[16px]" />
+              <ProductImage name={serviceImage(getService(s, l.serviceId))} sizes="56px" className="size-14 shrink-0 rounded-lg" />
               <Line className="grow" label={<span className="font-medium">{getService(s, l.serviceId).name}</span>} detail={getStaff(s, l.staffId).name}>{clock(l.start)}</Line>
             </div>
           ))}
           </div>
-          <Line label={t("Estimated total", "Tinatayang kabuuan")} detail={b.id} className="mt-5 border-t pt-5">{peso(b.lines.reduce((sum, l) => sum + l.price, 0))}</Line>
+          <Line label={t("Estimated total", "Tinatayang kabuuan")} detail={b.status === "confirmed" ? undefined : b.id} className="mt-5 border-t pt-5">{peso(b.lines.reduce((sum, l) => sum + l.price, 0))}</Line>
         </Panel>
         {needsForm && (
           <Panel className="flex items-center justify-between gap-4">
@@ -101,7 +101,7 @@ export function VisitScreen() {
             {b.feeStatus === "partly_refunded" && <p>{t("Remaining fee", "Natitirang bayad")} · {peso(paidLeft(s, b.id))}</p>}
             {b.feeStatus === "credited" && paidLeft(s, b.id) > 0 && <p>{t("Unused credit", "Natitirang credit")} · {peso(b.creditRemaining ?? paidLeft(s, b.id))}</p>}
             {b.feeStatus === "forfeited" && <p>{t("Fee kept", "Hindi ibinalik")} · {peso(b.forfeitedAmount ?? b.fee)}</p>}
-            <p className="mt-3 border-t pt-4 text-sm text-muted-foreground">{b.feeStatus === "paid" && b.status !== "completed" ? t("Comes off your bill", "Ibabawas sa bill mo") : (lang === "fil" ? FIL_FEE : FEE)[b.feeStatus]}</p>
+            <p className="text-sm text-muted-foreground">{b.feeStatus === "paid" && b.status !== "completed" ? t("Comes off your bill", "Ibabawas sa bill mo") : (lang === "fil" ? FIL_FEE : FEE)[b.feeStatus]}</p>
           </Panel>
         )}
         <LoungeContact named={false} lounge={getLounge(s, b.loungeId)} />

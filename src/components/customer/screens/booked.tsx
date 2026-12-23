@@ -63,20 +63,20 @@ export function BookedScreen() {
   return (
     <main className="min-h-dvh overflow-x-clip pt-[max(env(safe-area-inset-top),16px)] pb-40">
       <div className="flex px-4">
-        <Link href="/" aria-label={t("Close", "Isara")} className={buttonVariants({ variant: "outline", size: "icon" })}><X strokeWidth={1.7} /></Link>
+        <Link href="/" aria-label={t("Close", "Isara")} className={buttonVariants({ variant: "outline", size: "icon" })}><X strokeWidth={1.6} /></Link>
       </div>
       <AppointmentCard b={b} />
       <div className="px-5 pt-8 pb-7 text-center">
         <h1 style={step(12)} className="display rise">{waiting ? t("Saved for", days < 2 ? "Naka-save para" : "Naka-save") : t("See you", "Kita tayo")} {when}</h1>
-        <p style={step(13)} className="rise pt-1.5 text-muted-foreground">
-          {waiting ? t("We’ll confirm after a nurse or doctor checks your answers.", "Iko-confirm namin pagkatapos tingnan ng nurse o doktor ang mga sagot mo.") : days > 0 ? sleeps : t(`We’re ready for you at ${clock(startOf(b))}`, `Handa na kami para sa iyo ng ${clock(startOf(b))}`)}
-        </p>
+        {(waiting || days > 0) && <p style={step(13)} className="rise pt-1.5 text-muted-foreground">
+          {waiting ? t("We’ll confirm after a nurse or doctor checks your answers.", "Iko-confirm namin pagkatapos tingnan ng nurse o doktor ang mga sagot mo.") : sleeps}
+        </p>}
       </div>
       <div className="flex flex-col gap-2">
         <Panel className="rise" style={step(14)}>
           <div className="flex items-center justify-between gap-3 pb-3">
-            <BookingStatusBadge status={b.status} lang={lang} />
-            <span className="text-sm text-muted-foreground">{b.id}</span>
+            <h2 className="title">{t("Your visit", "Ang visit mo")}</h2>
+            <span className="text-sm text-muted-foreground tabular-nums">{b.id}</span>
           </div>
           {b.lines.map((l) => (
             <p key={l.id} className="flex justify-between gap-3 py-1.5">
@@ -91,8 +91,8 @@ export function BookedScreen() {
             </div>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href={`/visit?id=${b.id}`} className={buttonVariants({ variant: "secondary" })}>{paid > 0 ? t("Receipt", "Resibo") : t("Details", "Mga detalye")}</Link>
-            {isFreeToChange(s, now, b) && <Link href={`/visit?id=${b.id}&move=1`} className={buttonVariants({ variant: "secondary" })}>{t("Move", "Ilipat")}</Link>}
+            <Link href={`/visit?id=${b.id}`} className={buttonVariants({ variant: "secondary", className: "h-11" })}>{paid > 0 ? t("Receipt", "Resibo") : t("Details", "Mga detalye")}</Link>
+            {isFreeToChange(s, now, b) && <Link href={`/visit?id=${b.id}&move=1`} className={buttonVariants({ variant: "secondary", className: "h-11" })}>{t("Move", "Ilipat")}</Link>}
           </div>
         </Panel>
         {!waiting && (tips.length > 0 || reminders.length > 0) && (
@@ -101,7 +101,7 @@ export function BookedScreen() {
             {tips.map((tip) => <p key={String(tip)} className="py-1.5">{tip}</p>)}
             {reminders.map((hours) => (
               <p key={hours} className="flex items-start gap-3 py-1.5">
-                <Bell strokeWidth={1.7} aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                <Bell strokeWidth={1.6} aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
                 <span><span className="sr-only">{t("Reminder", "Paalala")} </span>{stamp(toMs(b.day, startOf(b)) - hours * HOUR, lang)}<span className="block text-sm text-muted-foreground">{channels(hours)}</span></span>
               </p>
             ))}

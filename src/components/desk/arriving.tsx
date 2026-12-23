@@ -19,7 +19,7 @@ export function Arriving() {
   return (
     <>
       {due.length > 0 && (
-        <section aria-label="Arriving" className="mb-3 rounded-[28px] bg-card px-5 py-3 lg:flex lg:items-start lg:gap-x-8 lg:py-1.5">
+        <section aria-label="Arriving" className="mb-3 rounded-3xl bg-card px-5 py-3 lg:flex lg:items-start lg:gap-x-8 lg:py-1.5">
           <div className="flex items-baseline gap-x-2 lg:min-h-14 lg:flex-col lg:justify-center">
             <h2 className="font-heading text-lg leading-snug font-medium">Arriving</h2>
             {due.length > SHOWN && <p className="text-sm whitespace-nowrap text-muted-foreground">{due.length - SHOWN} more below</p>}

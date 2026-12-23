@@ -27,7 +27,7 @@ export function ClinicalScreen() {
       <ul className="flex flex-col gap-3">{waiting.map((b) => <Review key={b.id} b={b} />)}</ul>
       {done.length > 0 && <>
         <h2 className="title px-2 pt-8 pb-3">Reviewed</h2>
-        <ul className="rounded-[28px] bg-card px-5 py-2">
+        <ul className="rounded-3xl bg-card px-5 py-2">
           {done.map((b) => <li key={b.id} className="row"><Line label={<span className="font-medium">{getCustomer(s, b.customerId).name}</span>} detail={<>{b.review!.by}, {stamp(b.review!.at)}{b.review!.note && <span className="block">{b.review!.note}</span>}</>}>{b.review!.outcome === "cleared" ? <span className="text-muted-foreground">Cleared</span> : <Badge variant="bad">Not cleared</Badge>}</Line></li>)}
         </ul>
       </>}
@@ -43,7 +43,7 @@ function Review({ b }: { b: Booking }) {
   const c = getCustomer(s, b.customerId);
   const decide = (outcome: "cleared" | "declined") => act((st, now) => reviewDrip(st, now, b.id, st.staffId, outcome, note), outcome === "cleared" ? "Cleared. The visit is confirmed." : "Not cleared. The fee is refunded in full.");
   return (
-    <li className="flex flex-col gap-5 rounded-[28px] bg-card p-5">
+    <li className="flex flex-col gap-5 rounded-3xl bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div><p className="title">{c.name}</p><p className="pt-0.5">{bookingName(s, b)}</p><p className="text-muted-foreground">{dateLabel(b.day)}, {clock(startOf(b))}</p></div>
         {c.allergy && <Badge variant="bad">Allergy: {c.allergy}</Badge>}

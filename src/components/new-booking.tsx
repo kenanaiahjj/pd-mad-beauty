@@ -69,7 +69,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
             {customer ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 grow">
-                  <p className="text-lg font-medium">{customer.name}{customer.verified && <BadgeCheck role="img" aria-label="Verified" className="ml-1.5 inline size-4.5 -translate-y-px text-ok-foreground" strokeWidth={1.8} />}</p>
+                  <p className="text-lg font-medium">{customer.name}{customer.verified && <BadgeCheck role="img" aria-label="Verified" className="ml-1.5 inline size-4.5 -translate-y-px text-ok-foreground" strokeWidth={1.6} />}</p>
                   <p className="truncate text-muted-foreground">{customer.email}</p>
                 </div>
                 {!customer.verified && <Badge variant="warn">Pending verification</Badge>}

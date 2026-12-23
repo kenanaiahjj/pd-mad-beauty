@@ -45,7 +45,7 @@ export function HomeScreen() {
           <Link href="/profile" aria-label={t("Profile", "Profile")} className={round}><CircleUserRound strokeWidth={1.6} /></Link>
         </div>
         <div className={rise}><MemberCard home /></div>
-        <Link href={me.verified ? "/voucher" : "/wallet"} className="mt-3 flex items-center gap-3 rounded-[22px] bg-card py-3.5 pr-3.5 pl-5 transition-[scale] duration-150 active:scale-[0.98]">
+        <Link href={me.verified ? "/voucher" : "/wallet"} className="mt-2 flex items-center gap-3 rounded-3xl bg-card py-4 pr-3.5 pl-5 transition-[scale] duration-150 active:scale-[0.97]">
           <span className="min-w-0 grow">
             <span className="block font-medium">{me.verified ? t("Make a voucher", "Gumawa ng voucher") : t("Verify your email", "I-verify ang email")}</span>
             <span className="block text-sm text-muted-foreground">{t("Earn 1 point per", "1 point bawat")} {peso(s.settings.pesosPerPoint)}</span>
@@ -55,8 +55,8 @@ export function HomeScreen() {
         {next && (
           <div className={`${rise} pt-8`} style={step(1)}>
             <h2 className="title px-1 pb-3">{t("Next visit", "Susunod na visit")}</h2>
-            <Link href={`/visit?id=${next.id}`} className="flex items-center gap-3.5 rounded-(--radius-section) bg-card p-3 pr-3.5 transition-[scale] duration-150 active:scale-[0.97]">
-              <ProductImage name={bookingImage(s, next)} sizes="64px" className="size-16 shrink-0 rounded-[18px]" />
+            <Link href={`/visit?id=${next.id}`} className="flex items-center gap-3.5 rounded-3xl bg-card p-3 pr-3.5 transition-[scale] duration-150 active:scale-[0.97]">
+              <ProductImage name={bookingImage(s, next)} sizes="64px" className="size-16 shrink-0 rounded-lg" />
               <span className="min-w-0 grow">
                 <span className="block font-medium">{bookingName(s, next)}</span>
                 <span className="block text-sm text-muted-foreground">{dateLabel(next.day, lang)}, {clock(startOf(next))}<span className="block">{getLounge(s, next.loungeId).name}</span></span>
@@ -70,11 +70,11 @@ export function HomeScreen() {
       <nav aria-labelledby="lounges" className={`${rise} grid grid-cols-3 gap-2 px-4 pt-8`} style={step(2)}>
         <h2 id="lounges" className="title col-span-full px-1 pb-1">{t("Our lounges", "Mga lounge namin")}</h2>
         {s.lounges.map((l) => (
-          <Link key={l.id} href={`/book?lounge=${l.id}`} className="relative isolate flex min-h-48 flex-col overflow-hidden rounded-[22px] bg-card p-3.5 text-[15px] leading-tight tracking-[-0.02em] font-medium transition-[scale] duration-150 active:scale-[0.97]">
+          <Link key={l.id} href={`/book?lounge=${l.id}`} className="relative isolate flex min-h-48 flex-col overflow-hidden rounded-2xl bg-card p-3.5 text-[15px] leading-tight tracking-[-0.02em] font-medium transition-[scale] duration-150 active:scale-[0.97]">
             {/* eslint-disable-next-line @next/next/no-img-element -- lounge logos are uploaded by the manager */}
             {l.logo ? <img src={l.logo} alt={l.name} className="h-6 max-w-full object-contain object-left" /> : <span className="line-clamp-2">{l.name}</span>}
             <span className="block pt-1 text-xs font-normal text-muted-foreground first-letter:uppercase">{[...new Set(s.services.filter((x) => x.active && x.loungeId === l.id).map((x) => x.kind))].map((k) => t(...KIND[k])).join(", ")}</span>
-            <ProductImage name={l.image} sizes="130px" className="absolute inset-x-2 bottom-2 -z-10 aspect-square h-auto w-[calc(100%-1rem)] rounded-[14px]" />
+            <ProductImage name={l.image} sizes="130px" className="absolute inset-x-2 bottom-2 -z-10 aspect-square h-auto w-[calc(100%-1rem)] rounded-lg" />
           </Link>
         ))}
       </nav>

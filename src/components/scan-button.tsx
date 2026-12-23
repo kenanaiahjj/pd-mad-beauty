@@ -8,11 +8,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 type Detector = { detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]> };
 type DetectorClass = new (options: { formats: string[] }) => Detector;
 
-export function ScanButton({ onScan, label = "Scan QR" }: { onScan: (value: string) => void; label?: string }) {
+export function ScanButton({ onScan, label = "Scan" }: { onScan: (value: string) => void; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant="outline" className="h-12" onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" className="h-13" onClick={() => setOpen(true)}>
         <ScanLine data-icon="inline-start" />
         {label}
       </Button>

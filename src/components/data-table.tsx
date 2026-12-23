@@ -5,13 +5,16 @@ import { cn } from "@/lib/utils";
 
 // Below its width a table turns into one block per row, with each heading beside its value
 const STACK = {
-  wide: { head: "@max-3xl:hidden", block: "@max-3xl:block", row: "@max-3xl:grid @max-3xl:gap-x-8 @max-3xl:border-b @max-3xl:py-3 @max-3xl:last:border-0 @lg:@max-3xl:grid-cols-2", cell: "@max-3xl:flex @max-3xl:min-h-8 @max-3xl:items-center @max-3xl:justify-between @max-3xl:gap-4 @max-3xl:border-0 @max-3xl:py-1 @max-3xl:text-right @max-3xl:whitespace-normal @max-3xl:before:shrink-0 @max-3xl:before:text-muted-foreground @max-3xl:before:content-[attr(data-label)]", full: "@max-3xl:col-span-full @max-3xl:justify-start @max-3xl:text-left @max-3xl:before:hidden" },
-  medium: { head: "@max-xl:hidden", block: "@max-xl:block", row: "@max-xl:block @max-xl:border-b @max-xl:py-3 @max-xl:last:border-0", cell: "@max-xl:flex @max-xl:min-h-8 @max-xl:items-center @max-xl:justify-between @max-xl:gap-4 @max-xl:border-0 @max-xl:py-1 @max-xl:text-right @max-xl:whitespace-normal @max-xl:before:shrink-0 @max-xl:before:text-muted-foreground @max-xl:before:content-[attr(data-label)]", full: "@max-xl:justify-start @max-xl:text-left @max-xl:before:hidden" },
-  never: { head: "", block: "", row: "", cell: "", full: "" },
+  wide: { hide: "@max-3xl:hidden", bare: "@max-3xl:empty:hidden", head: "@max-3xl:hidden", block: "@max-3xl:block", row: "@max-3xl:grid @max-3xl:gap-x-8 @max-3xl:border-b @max-3xl:py-3 @max-3xl:last:border-0 @lg:@max-3xl:grid-cols-2", cell: "@max-3xl:flex @max-3xl:min-h-8 @max-3xl:items-center @max-3xl:justify-between @max-3xl:gap-4 @max-3xl:border-0 @max-3xl:py-1 @max-3xl:text-right @max-3xl:whitespace-normal @max-3xl:before:shrink-0 @max-3xl:before:text-muted-foreground @max-3xl:before:content-[attr(data-label)]", full: "@max-3xl:col-span-full @max-3xl:justify-start @max-3xl:text-left @max-3xl:before:hidden" },
+  medium: { hide: "@max-xl:hidden", bare: "@max-xl:empty:hidden", head: "@max-xl:hidden", block: "@max-xl:block", row: "@max-xl:block @max-xl:border-b @max-xl:py-3 @max-xl:last:border-0", cell: "@max-xl:flex @max-xl:min-h-8 @max-xl:items-center @max-xl:justify-between @max-xl:gap-4 @max-xl:border-0 @max-xl:py-1 @max-xl:text-right @max-xl:whitespace-normal @max-xl:before:shrink-0 @max-xl:before:text-muted-foreground @max-xl:before:content-[attr(data-label)]", full: "@max-xl:justify-start @max-xl:text-left @max-xl:before:hidden" },
+  never: { hide: "", bare: "", head: "", block: "", row: "", cell: "", full: "" },
 };
 
+/** `width` lines columns up between tables. When rows stack, `wideOnly` is left out, and so is `usual`, the value not worth a line. */
+type Column = { label: string; right?: boolean; width?: string; wideOnly?: boolean; usual?: string };
+
 /** A table whose row highlight follows the pointer. Numbers go in columns marked "right". Roles are spelled out because the stacked layout would drop them. */
-export function DataTable({ head, rows, empty = "Nothing here yet.", stack = head.length > 4 ? "wide" : head.length > 3 ? "medium" : "never" }: { head: { label: string; right?: boolean }[]; rows: { key: string; cells: React.ReactNode[] }[]; empty?: string; stack?: keyof typeof STACK }) {
+export function DataTable({ head, rows, empty = "Nothing here yet.", stack = head.length > 4 ? "wide" : head.length > 3 ? "medium" : "never" }: { head: Column[]; rows: { key: string; cells: React.ReactNode[] }[]; empty?: string; stack?: keyof typeof STACK }) {
   if (!rows.length) return <p className="py-6 text-center text-muted-foreground">{empty}</p>;
   const as = STACK[stack];
   return (
@@ -19,10 +22,10 @@ export function DataTable({ head, rows, empty = "Nothing here yet.", stack = hea
     <div className="@container -mx-3 overflow-x-auto">
       <Table role="table" className={cn("tabular-nums", as.block)}>
         <TableHeader role="rowgroup" className={as.head}>
-          <TableRow role="row">{head.map((h, i) => <TableHead key={i} role="columnheader" className={cn("align-bottom font-normal text-muted-foreground", h.right && "text-right")}>{h.label || <span className="sr-only">Actions</span>}</TableHead>)}</TableRow>
+          <TableRow role="row">{head.map((h, i) => <TableHead key={i} role="columnheader" className={cn("align-bottom font-normal text-muted-foreground", h.right && "text-right", h.width)}>{h.label || <span className="sr-only">Actions</span>}</TableHead>)}</TableRow>
         </TableHeader>
         <TableBody role="rowgroup" className={as.block}>
-          {rows.map((r, n) => <TableRow key={r.key} role="row" index={n} className={cn(n === rows.length - 1 && "*:border-b-0", as.row)}>{r.cells.map((c, i) => <TableCell key={i} role="cell" data-label={head[i].label} className={cn(i ? "whitespace-nowrap" : "min-w-32", (!i || head[i].right) && "text-foreground", head[i].right && "text-right", !i && "font-medium", as.cell, (!i || !head[i].label) && as.full, !head[i].label && "text-right text-foreground empty:hidden [&_[data-slot=button]]:-mr-2", !head[i].label && stack !== "never" && (stack === "wide" ? "@max-3xl:[&_[data-slot=button]]:-ml-4" : "@max-xl:[&_[data-slot=button]]:-ml-4"))}>{c}</TableCell>)}</TableRow>)}
+          {rows.map((r, n) => <TableRow key={r.key} role="row" index={n} className={cn(n === rows.length - 1 && "*:border-b-0", as.row)}>{r.cells.map((c, i) => <TableCell key={i} role="cell" data-label={head[i].label} className={cn(i ? "whitespace-nowrap" : "min-w-32", (!i || head[i].right) && "text-foreground", head[i].right && "text-right", !i && "font-medium", as.cell, (!i || !head[i].label) && as.full, !head[i].label && as.bare, !head[i].label && "text-right text-foreground [&_[data-variant=ghost]]:-mr-2", !head[i].label && stack !== "never" && (stack === "wide" ? "@max-3xl:[&_[data-variant=ghost]]:-ml-4" : "@max-xl:[&_[data-variant=ghost]]:-ml-4"), (head[i].wideOnly || (head[i].usual && c === head[i].usual)) && as.hide)}>{c}</TableCell>)}</TableRow>)}
         </TableBody>
       </Table>
     </div>

@@ -33,8 +33,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   ];
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[560px] px-4 pt-[max(env(safe-area-inset-top),20px)] pb-28 sm:pb-16">
-      <div className="flex items-end gap-3 px-1 pb-4">
-        <SelectField label="Preview as" value={s.staffId} onChange={(id) => run((st) => void (st.staffId = id))} options={s.staff.filter((x) => !hasLeft(x, s.day) || x.id === s.staffId).map((x) => ({ value: x.id, label: `${x.name}, ${x.role}` }))} />
+      <div className="flex items-center gap-3 pr-1 pb-4">
+        <SelectField compact label="Preview as" value={s.staffId} onChange={(id) => run((st) => void (st.staffId = id))} options={s.staff.filter((x) => !hasLeft(x, s.day) || x.id === s.staffId).map((x) => ({ value: x.id, label: `${x.name}, ${x.role}` }))} />
         <Link href="/desk" className="shrink-0 py-3 text-sm text-muted-foreground underline underline-offset-4">Reception view</Link>
       </div>
       <nav aria-label="Staff" className="flex items-start gap-2 pb-5">

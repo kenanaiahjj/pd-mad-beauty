@@ -53,7 +53,7 @@ export function ReconciliationScreen() {
         <TextField compact label="Day" type="date" max={s.day} value={day} onChange={(v) => v && setDay(v)} />
         <SelectField compact label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
         <div className="col-span-2 flex grow flex-wrap justify-between gap-2">
-        <Choices label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "open", label: "To follow up" }]} />
+        <Choices view label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "open", label: "To follow up" }]} />
         <a className={buttonVariants({ variant: "outline", className: "h-11" })} download={`redemptions-${day}.csv`} href={csv}>Export</a>
         </div>
       </Toolbar>

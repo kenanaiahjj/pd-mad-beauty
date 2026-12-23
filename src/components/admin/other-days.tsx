@@ -19,6 +19,7 @@ export function OtherDays<K extends string>({ label, off, usual, value, fields, 
     <Field>
       <FieldTitle>{label}</FieldTitle>
       <Choices
+        week
         multiple
         label={label}
         value={chosen.map(String)}
@@ -26,7 +27,7 @@ export function OtherDays<K extends string>({ label, off, usual, value, fields, 
         options={days.map((d) => ({ value: String(d), label: WEEKDAYS[d] }))}
       />
       {chosen.map((d) => (
-        <fieldset key={d} className="mt-2 rounded-[24px] bg-muted p-4">
+        <fieldset key={d} className="mt-2 rounded-2xl bg-muted p-4">
           <legend className="sr-only">{WEEKDAYS[d]}</legend>
           <p aria-hidden="true" className="pb-3 font-medium">{WEEKDAYS[d]}</p>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">

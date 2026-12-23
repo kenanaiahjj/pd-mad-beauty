@@ -81,10 +81,10 @@ export function AppShell({ items, children }: { items: NavItem[]; children: Reac
 
 export function PageTitle({ title, accent, note, children }: { title: string; accent?: string; note?: string; children?: React.ReactNode }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-3 pt-3 pb-6">
-      <SidebarTrigger className="lg:hidden" />
-      <div className="min-w-0 grow basis-40">
-        <h1 className="display">{title} {accent}</h1>
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-4 pt-3 pr-3 pb-6 lg:gap-x-4 lg:pl-3">
+      <SidebarTrigger variant="outline" className="self-start lg:hidden" />
+      <div className="min-w-0 grow basis-32 max-lg:pt-1.5">
+        <h1 className="display max-sm:text-[1.625rem]">{title} {accent}</h1>
         {note && <p className="pt-1 text-muted-foreground">{note}</p>}
       </div>
       {children}

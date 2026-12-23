@@ -31,17 +31,17 @@ export function DayScreen() {
     <main>
       <h1 className="display px-2 pt-2">{longDay(day)}, {fullDate(day)}</h1>
       <p className="px-2 pt-1 pb-5 text-muted-foreground tabular-nums">{off === "Closed" ? "Lounge closed" : off || !shift ? "Day off" : `${clock(shift.starts)} to ${clock(shift.ends)}, break ${clock(shift.breakStarts)}`}</p>
-      <Choices label="Schedule" value={view} onChange={setView} options={["Day", "Week"].map((value) => ({ value, label: value }))} />
+      <Choices view label="Schedule" value={view} onChange={setView} options={["Day", "Week"].map((value) => ({ value, label: value }))} />
       <TimePickerDays from={s.day} day={day} onDay={setDay} className="my-3" />
       {view === "Week" ? (
-        <ul className="rounded-[28px] bg-card px-5 py-2">
+        <ul className="rounded-3xl bg-card px-5 py-2">
           {Array.from({ length: 7 }, (_, i) => {
             const date = addDays(day, i);
             const visits = assigned.filter((b) => b.day === date);
             const away = awayWhy(s, me, date);
             return (
               <li key={date} className="row p-0">
-                <button type="button" className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-[20px] px-3 hover:bg-muted" onClick={() => { setDay(date); setView("Day"); }}>
+                <button type="button" className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 hover:bg-muted" onClick={() => { setDay(date); setView("Day"); }}>
                   <span>{dateLabel(date)}</span>
                   <span className={visits.length ? "font-medium" : "text-muted-foreground"}>{[away && (away === "Day off" ? "Off" : away), (visits.length || !away) && `${visits.length || "No"} ${visits.length === 1 ? "visit" : "visits"}`].filter(Boolean).join(" · ")}</span>
                 </button>
@@ -57,7 +57,7 @@ export function DayScreen() {
             const main = line.id === current ? { size: "cta" as const } : { variant: "secondary" as const, className: "h-13 text-base" };
             const others = b.lines.filter((l) => l.staffId !== me.id);
             return (
-              <li key={line.id} className="flex flex-col gap-4 rounded-[28px] bg-card p-5">
+              <li key={line.id} className="flex flex-col gap-4 rounded-3xl bg-card p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div><p className="title">{c.name}</p><p className="pt-0.5">{getService(s, line.serviceId).name}</p><p className="text-muted-foreground tabular-nums">{clock(line.start)} to {clock(line.start + line.minutes)}</p></div>
                   <BookingStatusBadge status={b.status} label={line.done && b.status === "checked_in" ? "Your part is done" : undefined} />

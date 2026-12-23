@@ -42,9 +42,9 @@ export function TabBar() {
             )}
           >
             {active ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 fill-primary [&_.cut]:fill-none [&_.cut]:stroke-white [&_.line]:fill-none [&_.line]:stroke-primary" strokeWidth={1.7} strokeLinecap="round">{solid[href]}</svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 fill-primary [&_.cut]:fill-none [&_.cut]:stroke-white [&_.line]:fill-none [&_.line]:stroke-primary" strokeWidth={1.6} strokeLinecap="round">{solid[href]}</svg>
             ) : (
-              <Icon strokeWidth={1.5} className="size-7 text-foreground" />
+              <Icon strokeWidth={1.6} className="size-7 text-foreground" />
             )}
             {t(label, fil)}
           </Link>

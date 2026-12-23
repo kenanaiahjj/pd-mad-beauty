@@ -22,6 +22,8 @@ export const longDay = (day: string, lang: Lang = "en") => format(day, lang, { w
 export const shortDay = (day: string, lang: Lang = "en") => format(day, lang, { weekday: "short" });
 export const dateLabel = (day: string, lang: Lang = "en") => format(day, lang, { weekday: "short", day: "numeric", month: "short" });
 export const fullDate = (day: string, lang: Lang = "en") => format(day, lang, { day: "numeric", month: "long" });
+/** With the year: birthdays, launch date, closures. */
+export const dateWithYear = (day: string, lang: Lang = "en") => format(day, lang, { day: "numeric", month: "short", year: "numeric" });
 export const stamp = (ms: number, lang: Lang = "en") => `${dateLabel(dayOf(ms), lang)}, ${clock(minuteOf(ms))}`;
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

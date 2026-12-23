@@ -304,7 +304,7 @@ const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
             {Icon && (
               <Icon
                 size={sizeClasses.icon}
-                strokeWidth={1.5}
+                strokeWidth={1.6}
                 className="shrink-0 text-muted-foreground transition-[color,stroke-width] duration-80 group-hover:text-foreground group-hover:stroke-[2]"
               />
             )}

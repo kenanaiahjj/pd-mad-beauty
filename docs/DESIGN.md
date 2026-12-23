@@ -52,6 +52,11 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Main button | `Button size="cta"`, 60px pill. One per screen or section. In a list of cards, only the current one gets it |
 | Chosen option | Rose outline with a faint tint, in every view. Never a solid rose pill, which is for buttons |
 | Service | Always shown with its picture: booking, staff choice, visit |
+| View or filter switch | A white pill sliding in a grey track: `Choices view` (Day and Week, All and To follow up). Rose outline is only for a choice that gets saved |
+| Weekdays | An even grid, seven across or four on narrow cards: `Choices week` |
+| Date field | `DateInput`: reads "2 Dec 2026" or "Add date", and a tap anywhere opens the calendar |
+| Corners | Sections 28px, cards inside them 24px, pictures and rows 20px, small pictures 12 to 16px, controls full pills. Use the scale in `globals.css`, not one-off values |
+| Icons | Line weight 1.6 to 1.7 |
 | Other buttons | `variant="secondary"`: neutral fill, dark text. `ghost` for the least important |
 | Round buttons | White, 44px, dark icon, soft neutral shadow (`--shadow-orb`) |
 | Close button in a sheet | Small grey circle, 28px, inside a 44px touch area |
@@ -59,7 +64,7 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Body text | Inter Tight, 16px, with 14px grey for details, spacing -0.012em. Large numbers no tighter than -0.03em |
 | Lists | Pictures 64 to 68px on `--shell`. Hairlines only in text-only lists |
 | Home | Greeting, member card, voucher row, next visit, lounges, book again. Every section has a plain left-aligned title |
-| Badges | Soft tint with dark text of the same hue: green for done, amber for waiting, red for a problem, grey for facts |
+| Badges | Soft tint with dark text of the same hue: green for done, amber for waiting, red for a problem, grey for facts. Customers see no badge on a confirmed visit |
 | Navigation | Four thin dark line icons with labels, fading into the page. The current one is solid rose |
 | Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
 | Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
@@ -115,12 +120,12 @@ Headings are one colour. We tried a second pink tone on part of a heading and re
 - Cards, buttons, text fields, badges and dialogs are shadcn components in `src/components/ui`, shared with the customer app.
 - The side menu, tables, tabs, dropdowns, switches, tick boxes, option pills and lists use [Fluid Functionalism](https://www.fluidfunctionalism.com/) (MIT), in `src/components/fluid`. Staff side only.
 - One pale grey highlight (`--hover`) glides down a list with the pointer. The chosen item's background slides to its new place. Movement takes 80 to 240ms and is switched off when less motion is asked for.
-- We changed its grey to our pink, its sharp corners to 14px or full pills, and its 36px controls to 44px for tablets and phones.
+- We changed its grey to our pink, its sharp corners to 16px or full pills, and its 36px controls to 44px for tablets and phones.
 - Reception calendar: keep what sits above the grid short, so staff see the day at once. Arrivals are one strip, filters are 44px with no visible label (`compact` on `SelectField`), and the instructions open from the help button.
 - Calendar: drag a visit to a new time, person or day (hold it over the day arrows). On touch, hold first, then drag. All services in a visit move together. A new time asks for a yes, because the customer gets a message. A new person saves at once, with Undo. Click or tap an empty time to book it.
 - Calendar blocks: white is still to come, tinted is in the lounge now, grey is done, dashed is pending. Text starts at the top. The time line runs behind the blocks, with the time beside it.
 - Keys: Cmd K or Ctrl K finds a customer or page. On the calendar, T is today, J next day, K previous day, N new booking.
-- Below 1024px the side menu opens from a button. Tables that don't fit turn into stacked rows (`src/components/data-table.tsx`).
+- Below 1024px the side menu opens from a button. Tables that don't fit turn into stacked rows (`src/components/data-table.tsx`). Stacked rows leave out `wideOnly` columns and `usual` values. Tables repeated per lounge set a `width` for each column so they line up.
 - To update a part, copy it by hand. `shadcn add` would write over `src/components/ui`.
 
 ## A2UI and AI SDK UI
