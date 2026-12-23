@@ -7,7 +7,13 @@ import { STATUS } from "@/components/booking-status";
 import { Line } from "@/components/customer/screen";
 import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { usePanels } from "@/components/panels";
+import { act } from "@/lib/demo/act";
+import { saveNotes } from "@/lib/demo/catalog";
 import { getCustomer, getLounge, getService, getStaff, peso } from "@/lib/demo/rules";
 import { matches } from "@/lib/search";
 import { useDemo } from "@/lib/demo/store";
@@ -26,7 +32,7 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
     const warnings = [
       { bad: true, text: c.allergy && `Allergy: ${c.allergy}` },
       { bad: false, text: b.status === "pending_fee" && `${peso(b.fee)} fee unpaid` },
-      { bad: false, text: b.status === "pending_review" && "In clinical review" },
+      { bad: false, text: b.status === "pending_review" && "Waiting for health check" },
     ].filter((w) => w.text);
     if (!warnings.length) return [];
     return b.lines.filter((l) => l.staffId === me.id && !l.done).map((line) => ({ b, c, line, warnings }));
@@ -79,16 +85,18 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
         </button></li>
       ))}</ul> : <Nothing>No alerts</Nothing>)}
       <Dialog open={!!client} onOpenChange={(v) => !v && setOpen("")}>
-        {client && <DialogContent><Client id={client.id} staffId={me.id} /></DialogContent>}
+        {client && <DialogContent><Client id={client.id} staffId={me.id} onClose={() => setOpen("")} /></DialogContent>}
       </Dialog>
     </main>
   );
 }
 
 /** What a staff member needs before the client sits down, and what they did last time. Contact details and points stay with reception. */
-function Client({ id, staffId }: { id: string; staffId: string }) {
+export function Client({ id, staffId, onClose }: { id: string; staffId: string; onClose: () => void }) {
+  const { show } = usePanels();
   const { state: s } = useDemo();
   const c = getCustomer(s, id);
+  const [draft, setDraft] = useState<{ notes: string; allergy: string } | null>(null);
   const visits = s.bookings
     .filter((b) => b.customerId === id && b.status !== "cancelled")
     .flatMap((b) => b.lines.filter((l) => l.staffId === staffId).map((line) => ({ b, line })))
@@ -99,10 +107,20 @@ function Client({ id, staffId }: { id: string; staffId: string }) {
         <DialogTitle>{c.name}</DialogTitle>
         <DialogDescription>{visits.length} {visits.length === 1 ? "visit" : "visits"} with you</DialogDescription>
       </DialogHeader>
-      {(c.allergy || c.notes) && (
+      {draft ? (
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (act((st) => saveNotes(st, id, draft), "Saved").ok) setDraft(null); }}>
+          <TextField label="Allergy" value={draft.allergy} onChange={(allergy) => setDraft({ ...draft, allergy })} />
+          <Field><FieldLabel htmlFor="client-notes">Notes</FieldLabel><Textarea id="client-notes" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></Field>
+          <div className="flex gap-2"><Button type="submit">Save</Button><Button type="button" variant="ghost" onClick={() => setDraft(null)}>Back</Button></div>
+        </form>
+      ) : (
         <div className="flex flex-col items-start gap-3">
           {c.allergy && <AllergyBadge allergy={c.allergy} />}
           {c.notes && <p className="wrap-anywhere">{c.notes}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setDraft({ notes: c.notes, allergy: c.allergy })}>{c.notes || c.allergy ? "Edit notes" : "Add a note"}</Button>
+            <Button variant="outline" onClick={() => { onClose(); show({ kind: "booking", own: true, customerId: id }); }}>Book a visit</Button>
+          </div>
         </div>
       )}
       <div className="flex flex-col gap-3 border-t pt-5">

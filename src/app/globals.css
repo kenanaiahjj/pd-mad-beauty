@@ -262,22 +262,21 @@
   transition: translate 400ms var(--curve-out);
 }
 
+/* Each speck has its own place, size and rhythm, set in AuraLight */
 @utility aura-dust {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 12% 30%, rgb(255 214 226 / 0.5) 0.5px, transparent 1.4px),
-    radial-gradient(circle at 22% 12%, rgb(255 214 226 / 0.35) 0.4px, transparent 1.3px),
-    radial-gradient(circle at 34% 38%, rgb(255 214 226 / 0.4) 0.5px, transparent 1.4px),
-    radial-gradient(circle at 44% 14%, rgb(255 214 226 / 0.55) 0.6px, transparent 1.5px),
-    radial-gradient(circle at 53% 48%, rgb(255 214 226 / 0.3) 0.4px, transparent 1.3px),
-    radial-gradient(circle at 61% 27%, rgb(255 214 226 / 0.6) 0.7px, transparent 1.6px),
-    radial-gradient(circle at 72% 58%, rgb(255 214 226 / 0.5) 0.5px, transparent 1.4px),
-    radial-gradient(circle at 80% 40%, rgb(255 214 226 / 0.7) 0.8px, transparent 1.7px),
-    radial-gradient(circle at 88% 62%, rgb(255 214 226 / 0.45) 0.5px, transparent 1.4px),
-    radial-gradient(circle at 94% 36%, rgb(255 214 226 / 0.5) 0.5px, transparent 1.4px),
-    radial-gradient(circle at 27% 60%, rgb(255 214 226 / 0.3) 0.4px, transparent 1.3px),
-    radial-gradient(circle at 66% 72%, rgb(255 214 226 / 0.4) 0.5px, transparent 1.4px);
+  & > span {
+    position: absolute;
+    left: var(--l);
+    top: var(--t);
+    width: var(--d);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgb(255 226 234);
+    box-shadow: 0 0 4px 0.5px rgb(255 158 186 / 0.6);
+    opacity: var(--o);
+  }
 }
 
 /* Slow enough that you notice the card is lit, not that it moves. Only transform and opacity, so it costs little */
@@ -290,6 +289,9 @@
   }
   & > .aura-dust {
     animation: dust 14s ease-in-out infinite alternate;
+  }
+  & > .aura-dust > span {
+    animation: twinkle var(--every) ease-in-out var(--from) infinite;
   }
 }
 
@@ -310,6 +312,20 @@
   to {
     opacity: 0.85;
     transform: scale(1.06);
+  }
+}
+
+/* Faint most of the time, then a short glint */
+@keyframes twinkle {
+  0%,
+  55%,
+  100% {
+    opacity: calc(var(--o) * 0.45);
+    transform: scale(0.8);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1.35);
   }
 }
 
@@ -389,6 +405,32 @@
   background: linear-gradient(112deg, #fff 30%, #ffd3de 62%, #ff9dbb);
   background-clip: text;
   color: transparent;
+}
+
+/* A slim dark row lit from the left by the small card on it. The light fades out before the words */
+@utility spill {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  --ring-line: #fff;
+  background:
+    radial-gradient(46% 130% at 4% 78%, rgb(214 58 112 / 0.62), rgb(150 32 82 / 0.34) 48%, transparent),
+    radial-gradient(40% 110% at 10% 0, rgb(104 38 92 / 0.6), transparent),
+    #1a0911;
+  box-shadow: inset 0 0 0 1px rgb(255 206 220 / 0.13), 0 2px 6px -3px rgb(58 18 35 / 0.3);
+}
+
+@utility spill-card {
+  rotate: 2.5deg;
+  translate: calc(var(--x, 0) * 6px) calc(var(--y, 0) * 4px);
+  transition: translate 400ms var(--curve-out);
+  background:
+    radial-gradient(70% 70% at 22% 88%, #fff1f4, transparent),
+    radial-gradient(90% 80% at 80% 100%, #ffc2d3, transparent),
+    linear-gradient(172deg, #d9537f, #f79ab6 48%, #ffd3de);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 236 241 / 0.4),
+    0 6px 22px -4px rgb(255 96 142 / 0.45);
 }
 
 /* A glass button on the card. Clear in the middle, bright at the edge */
@@ -537,6 +579,10 @@
       scale: 0.97;
       opacity: 0;
     }
+    /* A shorter one on top would leave the buttons of this one showing below it */
+    &[data-covered] {
+      opacity: 0;
+    }
   }
 }
 
@@ -624,6 +670,7 @@
 @media (prefers-reduced-motion: reduce) {
   .aura-alive > *,
   .aura-alive > *::before,
+  .aura-dust > span,
   .drift,
   .drift-glass,
   .drift-foil,

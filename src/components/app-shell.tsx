@@ -9,7 +9,6 @@ import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PanelProvider, usePanels, type Panel } from "@/components/panels";
 import { QuickFind } from "@/components/quick-find";
 import { toast } from "sonner";
@@ -59,7 +58,7 @@ function Rail({ items }: { items: NavItem[] }) {
   const { isMobile, openMobile } = useSidebar();
   const { show } = usePanels();
   return (
-    <div className="no-scrollbar sticky top-0 hidden h-dvh w-[calc(4.5rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-1 overflow-y-auto pt-8 pb-6 pl-[env(safe-area-inset-left)] md:flex menu:hidden">
+    <div className="no-scrollbar sticky top-0 hidden h-dvh w-[calc(5.75rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-1 overflow-y-auto pt-8 pb-6 pl-[env(safe-area-inset-left)] md:flex menu:hidden">
       <SidebarTrigger variant="outline" className="mb-3 shrink-0" />
       {/* One at a time, so the shortcut opens one window */}
       {isMobile && !openMobile ? <QuickFind compact items={items} onGo={() => {}} className="shrink-0" /> : <span className="size-11 shrink-0" />}
@@ -69,15 +68,12 @@ function Rail({ items }: { items: NavItem[] }) {
             const active = path === href;
             const props = {
               "aria-label": count ? `${label}, ${count}` : label,
-              className: buttonVariants({ variant: "ghost", size: "icon", className: cn("relative", active && "bg-card text-primary shadow-(--shadow-soft) hover:bg-card") }),
-              children: <><Icon strokeWidth={1.6} />{!!count && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-primary ring-2 ring-background" />}</>,
+              className: buttonVariants({ variant: "ghost", className: cn("relative h-auto min-h-14 w-21 flex-col gap-1 rounded-2xl px-1 py-2 text-[11.5px] leading-tight whitespace-normal [&_svg]:size-5.5!", active && "bg-card text-primary shadow-(--shadow-soft) hover:bg-card") }),
+              children: <><Icon strokeWidth={1.6} /><span className="text-center">{label}</span>{!!count && <span aria-hidden className="absolute top-1.5 right-6 size-2 rounded-full bg-primary ring-2 ring-background" />}</>,
             };
             return (
               <li key={label}>
-                <Tooltip>
-                  <TooltipTrigger render={href ? <Link href={href} aria-current={active ? "page" : undefined} {...props} /> : <button type="button" onClick={() => show(panel!)} {...props} />} />
-                  <TooltipContent side="right">{label}</TooltipContent>
-                </Tooltip>
+                {href ? <Link href={href} aria-current={active ? "page" : undefined} {...props} /> : <button type="button" onClick={() => show(panel!)} {...props} />}
               </li>
             );
           })}

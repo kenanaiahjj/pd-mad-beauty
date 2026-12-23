@@ -18,20 +18,34 @@ export function HealthForm({ onSend, button, given }: { onSend: (health: Health)
   const [answers, setAnswers] = useState<Record<string, boolean>>(given?.answers ?? {});
   const [medicines, setMedicines] = useState(given?.medicines ?? "");
   const [consent, setConsent] = useState(given?.consent ?? false);
-  const ready = consent && questions.every(({ id }) => id in answers);
+  // Marked only after someone tries to go on
+  const [tried, setTried] = useState(false);
+
+  function next() {
+    const gap = questions.find(({ id }) => !(id in answers));
+    if (!gap && consent) return onSend({ answers, medicines: medicines.trim(), consent, asked: questions, version });
+    setTried(true);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const row = document.getElementById(gap ? `q-${gap.id}` : "health-consent")?.parentElement;
+    row?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+    row?.querySelector<HTMLElement>("button, [role=checkbox]")?.focus({ preventScroll: true });
+  }
   return (
     <>
       <div className="flex flex-col gap-2">
       <Panel className="flex flex-col gap-5">
         {questions.map(({ id, en, fil }) => (
           <div key={id} className="flex items-center justify-between gap-4">
-            <p id={`q-${id}`}>{t(en, fil)}</p>
+            <p id={`q-${id}`}>
+              {t(en, fil)}
+              {tried && !(id in answers) && <span className="block text-sm text-destructive">{t("Choose one", "Pumili ng isa")}</span>}
+            </p>
             <ToggleGroup
               aria-labelledby={`q-${id}`}
               variant="slot"
               spacing={1}
               value={id in answers ? [answers[id] ? "yes" : "no"] : []}
-              onValueChange={(v) => v[0] && setAnswers({ ...answers, [id]: v[0] === "yes" })}
+              onValueChange={(v) => v[0] && setAnswers((now) => ({ ...now, [id]: v[0] === "yes" }))}
             >
               <ToggleGroupItem value="yes">{t("Yes", "Oo")}</ToggleGroupItem>
               <ToggleGroupItem value="no">{t("No", "Hindi")}</ToggleGroupItem>
@@ -46,12 +60,15 @@ export function HealthForm({ onSend, button, given }: { onSend: (health: Health)
         </Field>
         <label className="flex cursor-pointer items-start gap-3">
           <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} />
-          <span>{t("I agree to share this with the nurse and doctor only.", "Pumapayag akong ibahagi ito sa nurse at doktor lang.")}</span>
+          <span id="health-consent">
+            {t("I agree to share this with the nurse and doctor only.", "Pumapayag akong ibahagi ito sa nurse at doktor lang.")}
+            {tried && !consent && <span className="block text-sm text-destructive">{t("Needed to book", "Kailangan para makapag-book")}</span>}
+          </span>
         </label>
       </Panel>
       </div>
       <Dock>
-        <Button size="cta" disabled={!ready} onClick={() => onSend({ answers, medicines: medicines.trim(), consent, asked: questions, version })}>
+        <Button size="cta" onClick={next}>
           {button}
         </Button>
       </Dock>

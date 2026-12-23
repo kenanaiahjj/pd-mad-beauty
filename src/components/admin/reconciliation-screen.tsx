@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Choices } from "@/components/fluid/choices";
 import { act } from "@/lib/demo/act";
-import { getCustomer, getLounge, peso, reissueVoucher, RuleError } from "@/lib/demo/rules";
+import { addPosDiscount, getCustomer, getLounge, peso, reissueVoucher, removePosDiscount, resolveMismatch } from "@/lib/demo/rules";
 import { daySummary } from "@/lib/demo/reports";
 import { useDemo } from "@/lib/demo/store";
 
@@ -30,6 +30,8 @@ export function ReconciliationScreen() {
   const left = all.filter((r) => r.problem && !r.resolved).length;
   const picked = all.find((r) => r.key === open);
   const voucher = s.vouchers.find((v) => v.code === picked?.code);
+  /** What was copied from the POS report, which may be the part that is wrong. */
+  const typed = s.posDiscounts.find((p) => p.day === day && p.receipt === picked?.receipt && p.loungeId === picked.loungeId);
   const csv = csvHref([
     ["Type", "Voucher", "Lounge", "Customer", "Points", "Value", "Receipt", "Validator ID", "Validated by", "Problem", "Resolution"],
     ...all.map((r) => [r.kind, r.code, getLounge(s, r.loungeId).name, r.customerId ? getCustomer(s, r.customerId).name : "", r.points, r.value, r.receipt, r.actor, r.validator, r.problem, r.resolved]),
@@ -106,11 +108,7 @@ export function ReconciliationScreen() {
               className="flex flex-wrap items-end gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                const receipt = line.receipt.trim().toUpperCase();
-                const done = act((st) => {
-                  if (st.posDiscounts.some((p) => p.loungeId === line.loungeId && p.receipt === receipt && p.day === day)) throw new RuleError("That receipt is already listed.");
-                  st.posDiscounts.push({ id: `D-${st.nextId++}`, loungeId: line.loungeId, receipt, value: Number(line.value), day });
-                }, "Added");
+                const done = act((st) => addPosDiscount(st, { loungeId: line.loungeId, receipt: line.receipt, value: Number(line.value), day }), "Added");
                 if (done.ok) setLine({ ...line, receipt: "", value: "" });
               }}
             >
@@ -128,8 +126,9 @@ export function ReconciliationScreen() {
             <DialogHeader><DialogTitle>{picked.problem}</DialogTitle><DialogDescription>{picked.code || `Receipt ${picked.receipt}`}, {peso(picked.value)}, {getLounge(s, picked.loungeId).name}</DialogDescription></DialogHeader>
             <TextField label="What happened" value={note} onChange={setNote} />
             <div className="flex flex-wrap gap-2">
-              <Button disabled={!note.trim()} onClick={() => { act((st) => void (st.resolved[picked.key] = note.trim()), "Resolved"); setOpen(""); }}>Mark resolved</Button>
+              <Button disabled={!note.trim()} onClick={() => { act((st) => resolveMismatch(st, picked.key, note), "Resolved", (st) => resolveMismatch(st, picked.key, "")); setOpen(""); }}>Mark resolved</Button>
               {voucher?.status === "locked" && voucher.scenario === "b" && <Button variant="outline" onClick={() => { act((st, now) => reissueVoucher(st, now, voucher.code), (code) => `New voucher ${code} is in the customer’s wallet`); setOpen(""); }}>Never used, reissue it</Button>}
+              {typed && <Button variant="destructive" onClick={() => { if (act((st) => removePosDiscount(st, typed.id), "POS discount removed", (st) => void st.posDiscounts.push(typed)).ok) setOpen(""); }}>Remove the POS entry</Button>}
             </div>
           </DialogContent>
         )}

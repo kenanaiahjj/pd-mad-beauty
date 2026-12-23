@@ -61,11 +61,7 @@ function Booked({ id }: { id: string }) {
   const when = days === 0 ? t("today", "ngayon") : days === 1 ? t("tomorrow", "bukas") : t(longDay(b.day, lang), `sa ${longDay(b.day, lang)}`);
   const sleeps = days === 1 ? t("One more sleep", "Isang tulog na lang") : t(`${days} sleeps to go`, `${days} tulog na lang`);
   const kinds = b.lines.map((l) => getService(s, l.serviceId).kind);
-  const tips = [
-    kinds.includes("lashes") && t("Come with clean lashes and no mascara.", "Dumating nang malinis ang pilikmata at walang mascara."),
-    kinds.includes("brows") && t("Skip brow makeup that day.", "Huwag munang maglagay ng makeup sa kilay."),
-    kinds.includes("nails") && t("Bring a photo of a nail design you love.", "Magdala ng larawan ng nail design na gusto mo."),
-  ].filter(Boolean);
+  const tips = s.kinds.filter((k) => k.tip && kinds.includes(k.id)).map((k) => t(k.tip, k.tipFil));
   return (
     <main style={playing ? ({ "--wait": "0.9s" } as React.CSSProperties) : undefined} className="min-h-dvh overflow-x-clip pt-[max(env(safe-area-inset-top),16px)] pb-40">
       <div className="flex px-4">
@@ -73,7 +69,7 @@ function Booked({ id }: { id: string }) {
       </div>
       <AppointmentCard b={b} moment={play} playing={playing} />
       {playing && <BookedMoment words={t(`You’re booked, ${me.name.split(" ")[0]}`, `Booked ka na, ${me.name.split(" ")[0]}`)} onDone={finish} />}
-      <div className="px-5 pt-8 pb-7 text-center">
+      <div className="px-5 pt-6 pb-7 text-center">
         <h1 style={step(12)} className="display rise">{waiting ? t("Saved for", days < 2 ? "Naka-save para" : "Naka-save") : t("See you", "Kita tayo")} {when}</h1>
         {(waiting || days > 0) && <p style={step(13)} className="rise pt-1.5 text-muted-foreground">
           {waiting ? t("We’ll confirm after a nurse or doctor checks your answers.", "Iko-confirm namin pagkatapos tingnan ng nurse o doktor ang mga sagot mo.") : sleeps}

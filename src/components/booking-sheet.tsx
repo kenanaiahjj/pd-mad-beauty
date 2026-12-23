@@ -14,16 +14,17 @@ import { TimePicker } from "@/components/time-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { VisitServices } from "@/components/visit-services";
 import { act } from "@/lib/demo/act";
 import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, isFreeToChange, markNoShow, moveSlots, needsMoving, paidLeft, peso, readyToPay, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, countdown, dateLabel, toMs } from "@/lib/demo/time";
 
-/** One booking and everything the receptionist can do with it. Shown in a panel. */
-export function BookingDetails({ id }: { id: string }) {
+/** One booking and everything the receptionist can do with it. Shown in a panel. With `own`, a staff member changes their own visit: contact details, payment and fees stay with reception. */
+export function BookingDetails({ id, own = false }: { id: string; own?: boolean }) {
   const { state: s, now } = useDemo();
   const { show } = usePanels();
-  const [mode, setMode] = useState<"view" | "move" | "cancel">("view");
+  const [mode, setMode] = useState<"view" | "move" | "services" | "cancel">("view");
   const b = getBooking(s, id);
   const [day, setDay] = useState(b.day > s.day ? b.day : s.day);
   const [start, setStart] = useState<number | null>(null);
@@ -61,8 +62,8 @@ export function BookingDetails({ id }: { id: string }) {
           {customer.allergy && <AllergyBadge allergy={customer.allergy} />}
           <Badge variant="secondary">{{ app: "Booked in the app", walk_in: "Walk-in", phone: "Phone", messenger: "Messenger", staff: "Booked by staff" }[b.via]}</Badge>
         </div>
-        {customer.mobile && <a href={`tel:${customer.mobile.replace(/\s/g, "")}`} className={buttonVariants({ variant: "outline", className: "self-start" })}><Phone data-icon="inline-start" />{customer.mobile}</a>}
-        {b.lines.map((l) => (
+        {!own && customer.mobile && <a href={`tel:${customer.mobile.replace(/\s/g, "")}`} className={buttonVariants({ variant: "outline", className: "self-start" })}><Phone data-icon="inline-start" />{customer.mobile}</a>}
+        {mode === "services" ? <VisitServices id={id} onDone={() => setMode("view")} /> : b.lines.map((l) => (
           <Line key={l.id} label={getService(s, l.serviceId).name} detail={`${clock(l.start)}, ${getStaff(s, l.staffId).name}${l.done && b.status === "checked_in" ? ", finished" : ""}`}>{b.lines.length > 1 && peso(l.price)}</Line>
         ))}
         <div className="flex flex-col gap-3 border-t pt-4">
@@ -100,13 +101,16 @@ export function BookingDetails({ id }: { id: string }) {
         {mode === "view" && (
           <div className="flex flex-wrap gap-2">
             {b.status === "confirmed" && b.day <= s.day && <Button onClick={() => act((st, at) => checkIn(st, at, id), "Checked in", (st, at) => undoCheckIn(st, id, at))}>{b.day < s.day ? "They came" : "Check in"}</Button>}
-            {b.status === "checked_in" && <Button onClick={() => show({ kind: "points", customerId: b.customerId, bookingId: b.id })}>Complete visit</Button>}
+            {!own && b.status === "checked_in" && <Button onClick={() => show({ kind: "points", customerId: b.customerId, bookingId: b.id })}>Complete visit</Button>}
             {(b.status === "confirmed" || b.status === "pending_review") && <Button variant="outline" onClick={() => { setSwaps({}); setStart(null); setMode("move"); }}>Change time or staff</Button>}
-            {b.status === "confirmed" && toMs(b.day, startOf(b)) <= now && <Button variant="outline" onClick={() => (returned ? setMissing(true) : noShow())}>No-show</Button>}
-            {open && <Button variant="ghost" onClick={() => setMode("cancel")}>Cancel</Button>}
-            <Button variant="ghost" onClick={() => show({ kind: "customer", id: b.customerId })}>Customer card</Button>
+            {["confirmed", "pending_review", "checked_in"].includes(b.status) && b.day >= s.day && (!drip || b.lines.length > 1) && <Button variant="outline" onClick={() => setMode("services")}>Change services</Button>}
+            {["completed", "cancelled", "no_show"].includes(b.status) && <Button variant="outline" onClick={() => show({ kind: "booking", customerId: b.customerId, own: own || undefined })}>Book again</Button>}
+            {!own && b.status === "confirmed" && toMs(b.day, startOf(b)) <= now && <Button variant="outline" onClick={() => (returned ? setMissing(true) : noShow())}>No-show</Button>}
+            {open && (!own || !held) && <Button variant="ghost" onClick={() => setMode("cancel")}>Cancel</Button>}
+            {!own && <Button variant="ghost" onClick={() => show({ kind: "customer", id: b.customerId })}>Customer card</Button>}
           </div>
         )}
+        {own && open && held > 0 && mode === "view" && <p className="text-sm text-muted-foreground">A fee was paid, so reception handles cancelling.</p>}
         {mode === "move" && (
           <>
             {b.lines.length > 1 && <p className="text-muted-foreground">All {b.lines.length} services move together.</p>}

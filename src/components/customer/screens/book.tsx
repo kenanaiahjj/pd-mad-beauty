@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +11,6 @@ import { TimePicker } from "@/components/time-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { act } from "@/lib/demo/act";
 import { canRunTogether, createBooking, earliestTime, enoughPeople, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, isDrip, isShared, layout, openTimes, peso, type Pick, serviceImage, staffFor } from "@/lib/demo/rules";
 import { addDays, clock, dateLabel, longDay, stamp, toMs, HOUR } from "@/lib/demo/time";
@@ -20,29 +19,28 @@ import { cn } from "@/lib/utils";
 import { Dock } from "../dock";
 import { HealthForm } from "../health-form";
 import { hoursText, noTimes, telHref } from "../lounge-contact";
+import { LoungeSwitch } from "../lounge-switch";
 import { type Turn, useStepIn } from "../motion";
 import { Line, Panel, Screen } from "../screen";
+import { LoungeMark } from "@/components/lounge-mark";
+import { ServiceBanner } from "../service-banner";
 import { StaffChoice } from "../staff-choice";
+import { bannerOf, isOffered, menuOf } from "@/lib/demo/catalog";
 import { useMe } from "../use-me";
-
-const KINDS: [Kind, string, string][] = [["lashes", "Lashes", "Pilikmata"], ["nails", "Nails", "Kuko"], ["brows", "Brows", "Kilay"], ["drip", "Drips", "Drip"]];
 
 type Step = "services" | "staff" | "health" | "time";
 
-/** A lounge with more services than this shows a few of each type, with the rest one tap away. */
-const LONG_MENU = 9;
-const PER_KIND = 2;
-
-/** Next.js keeps a page's state after leaving it. Once a visit is booked, the next one starts at the first step. */
+/** Next.js keeps a page's state after leaving it. Once a visit is booked, the next one starts at the first step, and opening another lounge from Home starts there. */
 export function BookScreen() {
   const [round, setRound] = useState(0);
+  const lounge = useSearchParams().get("lounge");
   const booked = useRef(false);
   useEffect(() => () => {
     if (!booked.current) return;
     booked.current = false;
     setRound((n) => n + 1);
   }, []);
-  return <Booking key={round} onBooked={() => { booked.current = true; }} />;
+  return <Booking key={`${round} ${lounge}`} onBooked={() => { booked.current = true; }} />;
 }
 
 function Booking({ onBooked }: { onBooked: () => void }) {
@@ -56,10 +54,15 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   });
   const [step, setStep] = useState<Step>(again ? (again.health || isDrip(s, again.lines.map((l) => l.serviceId)) ? "health" : "time") : "services");
   const [turn, setTurn] = useState<Turn>();
-  // Set when someone opens one lounge from Home. Empty shows every lounge.
-  const [only, setOnly] = useState(s.lounges.find((l) => l.id === params.get("lounge"))?.id ?? "");
-  const [kind, setKind] = useState<Kind | "all">("all");
+  // One visit is at one lounge, so one menu shows at a time: the lounge opened from Home, or else the one they last booked
+  const [at, setAt] = useState(() => {
+    const last = s.bookings.filter((b) => b.customerId === me.id).sort((a, b) => b.day.localeCompare(a.day))[0]?.loungeId;
+    return [params.get("lounge"), again?.loungeId, last].find((id) => s.services.some((x) => x.loungeId === id && isOffered(s, x))) ?? "";
+  });
+  const top = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
+  // An old search would hide the lounge just opened
+  useEffect(() => () => setQuery(""), []);
   const [picked, setPicked] = useState<string[]>(again?.lines.map((l) => l.serviceId) ?? []);
   const [staff, setStaff] = useState<Record<string, string>>(Object.fromEntries(again?.lines.map((l) => [l.serviceId, l.staffId]) ?? []));
   const [wantTogether, setTogether] = useState(true);
@@ -224,22 +227,26 @@ function Booking({ onBooked }: { onBooked: () => void }) {
     );
   }
 
-  const inView = s.services.filter((x) => x.active && (!only || x.loungeId === only));
-  const kinds = KINDS.filter(([k]) => inView.some((x) => x.kind === k));
-  const shown = kinds.some(([k]) => k === kind) ? kind : "all";
+  const KINDS = s.kinds.map((k): [Kind, string, string] => [k.id, k.name, k.fil]);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
+  const open = s.lounges.map((lounge) => ({ lounge, menu: menuOf(s, lounge.id).filter((x) => isOffered(s, x)) })).filter((g) => g.menu.length);
+  const here = open.find((g) => g.lounge.id === at) ?? open[0];
   /** By name, type in either language, or lounge. */
   const found = (x: Service) => {
-    const text = [x.name, ...KINDS.find(([k]) => k === x.kind)!, getLounge(s, x.loungeId).name].join(" ").toLowerCase();
+    const text = [x.name, x.about, x.aboutFil, ...KINDS.find(([k]) => k === x.kind)!, getLounge(s, x.loungeId).name].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   };
-  const order = (x: Service) => KINDS.findIndex(([k]) => k === x.kind);
-  const groups = s.lounges.map((lounge) => ({ lounge, menu: inView.filter((x) => x.loungeId === lounge.id && (shown === "all" || x.kind === shown) && found(x)).sort((a, b) => order(a) - order(b)) })).filter((g) => g.menu.length).map((g) => {
-    // Browsing everything: keep each lounge short, so the next one isn't a long scroll away
-    if (only || words.length || shown !== "all" || g.menu.length <= LONG_MENU) return { ...g, more: 0 };
-    const menu = g.menu.filter((x, i) => picked.includes(x.id) || g.menu.slice(0, i).filter((y) => y.kind === x.kind).length < PER_KIND);
-    return { ...g, menu, more: g.menu.length - menu.length };
-  });
+  // A search looks through every lounge
+  const groups = searching
+    ? open.map((g) => ({ ...g, menu: g.menu.filter(found) })).filter((g) => g.menu.length)
+    : here ? [here] : [];
+  const banner = !searching && here ? bannerOf(s, here.lounge) : undefined;
+  /** Another menu starts at its top, with the lounges still in reach. */
+  function visitLounge(id: string) {
+    setAt(id);
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView();
+  }
   const pickedAt = picked.length ? getService(s, picked[0]).loungeId : "";
   const full = picked.length >= max;
   const trayFee = feeFor(s, me.id, tray).amount;
@@ -248,55 +255,54 @@ function Booking({ onBooked }: { onBooked: () => void }) {
 
   return (
     <main ref={page} className={cn("min-h-dvh pt-[max(env(safe-area-inset-top),16px)]", picked.length ? "pb-72" : "pb-12")}>
-      <div data-still className="px-4">
-        <Link href="/" aria-label={t("Close", "Isara")} className={buttonVariants({ variant: "outline", size: "icon" })}><X strokeWidth={1.6} /></Link>
+      <div data-still className="flex items-center gap-2 px-4">
+        <Link href="/" aria-label={t("Close", "Isara")} className={buttonVariants({ variant: "outline", size: "icon", className: "shrink-0" })}><X strokeWidth={1.6} /></Link>
+        <TextField compact label={t("Search services", "Maghanap ng serbisyo")} placeholder={t("Search all lounges", "Maghanap sa lahat ng lounge")} type="search" autoComplete="off" enterKeyHint="search" value={query} onChange={setQuery} />
       </div>
-      <h1 className="display px-5 pt-6 pb-3">
-        {only ? t("What would you like at", "Ano ang gusto mo sa") : t("What would you", "Ano ang gusto")}{" "}
-        {only ? `${getLounge(s, only).name}?` : t("like done?", "mong ipagawa?")}
-      </h1>
-      {/* Searching looks through every type, so a type chosen earlier can't hide the answer */}
-      <div className="px-4 pt-2 pb-1"><TextField compact label={t("Search services", "Maghanap ng serbisyo")} placeholder={t("Search services", "Maghanap ng serbisyo")} type="search" autoComplete="off" enterKeyHint="search" value={query} onChange={(v) => { setQuery(v); setKind("all"); }} /></div>
-      {kinds.length > 1 && (
-        <ToggleGroup
-          aria-label={t("Type of service", "Uri ng serbisyo")}
-          spacing={1}
-          value={[shown]}
-          onValueChange={(v) => v[0] && setKind(v[0] as Kind | "all")}
-          className="flex w-full overflow-x-auto rounded-none px-4 pt-2 pb-4 [scrollbar-width:none]"
-        >
-          <ToggleGroupItem value="all">{t("All", "Lahat")}</ToggleGroupItem>
-          {kinds.map(([k, en, fil]) => <ToggleGroupItem key={k} value={k}>{t(en, fil)}</ToggleGroupItem>)}
-        </ToggleGroup>
-      )}
+      <h1 className="display px-5 pt-6 pb-4">{t("What would you like done?", "Ano ang gusto mong ipagawa?")}</h1>
+      {!searching && here && <>
+        <div ref={top} />
+        {open.length > 1 && (
+          <div data-still className="sticky top-0 z-10 bg-background px-4 pt-[max(env(safe-area-inset-top),8px)] pb-3">
+            <LoungeSwitch lounges={open.map((g) => g.lounge)} value={here.lounge.id} picked={{ loungeId: picked.length ? getService(s, picked[0]).loungeId : "", count: picked.length }} onChange={visitLounge} />
+          </div>
+        )}
+        {banner && <div key={banner.id} className="pb-2"><ServiceBanner service={banner} on={picked.includes(banner.id)} disabled={full && !picked.includes(banner.id) && pickedAt === banner.loungeId} onToggle={() => toggle(banner.id)} /></div>}
+      </>}
       <div className="flex flex-col gap-2">
-        {groups.map(({ lounge, menu, more }) => (
-          <Panel key={lounge.id} className="px-3 pb-3">
-            <h2 className="title px-2">{only ? t("Services", "Mga serbisyo") : lounge.name}</h2>
-            <p className="px-2 pb-2 text-sm text-muted-foreground tabular-nums">{hoursText(lounge, s.day, t, lang)}</p>
+        {groups.map(({ lounge, menu }) => (
+          <Panel key={lounge.id} className="px-2 pb-2">
+            <div className="flex items-center gap-3.5 px-3 pb-4">
+              <LoungeMark seal lounge={lounge} />
+              <div className="min-w-0">
+                <h2 className="title">{lounge.name}</h2>
+                <p className="text-sm text-muted-foreground tabular-nums">{hoursText(lounge, s.day, t, lang)}</p>
+              </div>
+            </div>
             <div className="flex flex-col gap-1">
             {menu.map((x, i) => {
               const on = picked.includes(x.id);
               const cost = feeFor(s, me.id, [x.id]).amount;
               return (
                 <Fragment key={x.id}>
-                {shown === "all" && x.kind !== menu[i - 1]?.kind && <h3 className={cn("px-2 pb-1 text-[15px] font-medium text-muted-foreground", i > 0 ? "pt-4" : "pt-2")}>{KINDS.find(([k]) => k === x.kind)![lang === "fil" ? 2 : 1]}</h3>}
+                {x.kind !== menu[i - 1]?.kind && <h3 className={cn("px-3 pb-1 text-[15px] font-medium text-muted-foreground", i > 0 ? "pt-5" : "pt-1")}>{KINDS.find(([k]) => k === x.kind)![lang === "fil" ? 2 : 1]}</h3>}
                 <button
                   type="button"
                   aria-pressed={on}
                   disabled={full && !on && pickedAt === lounge.id}
                   onClick={() => toggle(x.id)}
-                  className="group flex w-full cursor-pointer items-center gap-3.5 rounded-2xl p-2 text-left transition-[background-color,scale,opacity] duration-150 outline-none active:scale-[0.98] disabled:cursor-default disabled:opacity-45 aria-pressed:bg-accent"
+                  className="group flex w-full cursor-pointer items-center gap-4 rounded-[20px] p-3 text-left transition-[background-color,scale,opacity] duration-150 outline-none active:scale-[0.98] disabled:cursor-default disabled:opacity-45 aria-pressed:bg-accent"
                 >
                   <ProductImage name={serviceImage(x)} sizes="68px" className="size-17 shrink-0 rounded-lg" />
                   <span className="min-w-0 grow">
                     <span className="block leading-snug font-medium">{x.name}</span>
-                    <span className="block text-[15px] tabular-nums">{t("From", "Mula")} {peso(x.price)}<span className="text-muted-foreground">, {x.minutes} min</span></span>
-                    <span className="block text-sm text-muted-foreground tabular-nums">{when(soonest[x.id])}</span>
+                    {x.about && <span className="block pt-0.5 text-[15px] leading-snug text-pretty text-muted-foreground">{t(x.about, x.aboutFil!)}</span>}
+                    <span className="block pt-1 text-[15px] tabular-nums">{t("From", "Mula")} {peso(x.price)}<span className="text-muted-foreground">, {x.minutes} min</span></span>
+                    <span className="block pt-0.5 text-sm text-muted-foreground tabular-nums">{when(soonest[x.id])}</span>
                     {(x.kind === "drip" || cost > s.settings.flatFee) && (
-                      <span className="flex flex-wrap gap-1.5 pt-1.5">
+                      <span className="flex flex-wrap gap-1.5 pt-2">
                         {cost > 0 && <Badge variant="secondary" className="tabular-nums">{peso(cost)} fee</Badge>}
-                        {x.kind === "drip" && <Badge variant="soft">{t("Clinical review", "Pagsusuring klinikal")}</Badge>}
+                        {x.kind === "drip" && <Badge variant="soft">{"Health check"}</Badge>}
                       </span>
                     )}
                   </span>
@@ -308,22 +314,16 @@ function Booking({ onBooked }: { onBooked: () => void }) {
                 </Fragment>
               );
             })}
-            {more > 0 && (
-              <button type="button" onClick={() => { setOnly(lounge.id); window.scrollTo(0, 0); }} className="flex min-h-13 w-full cursor-pointer items-center justify-between rounded-2xl px-2 text-left font-medium outline-none">
-                {t(`All ${menu.length + more} services`, `Lahat ng ${menu.length + more} serbisyo`)}<ChevronRight aria-hidden strokeWidth={1.6} className="size-5 text-muted-foreground" />
-              </button>
-            )}
             </div>
           </Panel>
         ))}
       </div>
       {!groups.length && (
         <Panel className="flex flex-col items-center gap-4 py-8 text-center text-muted-foreground">
-          <p role="status">{words.length ? t("No services match.", "Walang tumugmang serbisyo.") : t("Nothing to book online right now.", "Wala munang mabu-book online ngayon.")}</p>
-          {words.length > 0 && <Button variant="secondary" className="h-11" onClick={() => { setQuery(""); setKind("all"); }}>{t("Clear search", "Burahin ang hinanap")}</Button>}
+          <p role="status">{searching ? t("No services match.", "Walang tumugmang serbisyo.") : t("Nothing to book online right now.", "Wala munang mabu-book online ngayon.")}</p>
+          {searching && <Button variant="secondary" className="h-11" onClick={() => setQuery("")}>{t("Clear search", "Burahin ang hinanap")}</Button>}
         </Panel>
       )}
-      {only && <Button variant="ghost" className="mx-auto mt-3 flex h-11" onClick={() => setOnly("")}>{t("All lounges", "Lahat ng lounge")}</Button>}
       {tray.length > 0 && (
         <Dock open={picked.length > 0}>
           <section aria-label={t("Your visit", "Ang visit mo")} className="rounded-3xl bg-card p-3 shadow-(--shadow-float) transition-[translate,opacity] duration-300 ease-drawer motion-reduce:translate-y-0! starting:translate-y-6 starting:opacity-0 in-inert:translate-y-6 in-inert:opacity-0 in-inert:duration-200">

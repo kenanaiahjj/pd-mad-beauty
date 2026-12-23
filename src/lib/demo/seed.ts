@@ -1,9 +1,15 @@
 // Sample people, prices and visits. Everything here is made up.
 import { balance, pairKey } from "./rules.ts";
 import { addDays, DAY, dayOf, HOUR, toMs, weekday } from "./time.ts";
-import type { Account, Booking, HealthQuestion, LogEntry, Customer, Kind, Service, Staff, State, ProductImageName } from "./types.ts";
+import type { Account, Booking, HealthQuestion, LogEntry, Customer, Kind, Service, ServiceKind, Staff, State, ProductImageName } from "./types.ts";
 
-const KINDS: Kind[] = ["lashes", "nails", "brows", "drip"];
+export const seedKinds = (): ServiceKind[] => [
+  { id: "lashes", name: "Lashes", fil: "Pilikmata", tip: "Come with clean lashes and no mascara.", tipFil: "Dumating nang malinis ang pilikmata at walang mascara." },
+  { id: "nails", name: "Nails", fil: "Kuko", tip: "Bring a photo of a nail design you love.", tipFil: "Magdala ng larawan ng nail design na gusto mo." },
+  { id: "brows", name: "Brows", fil: "Kilay", tip: "Skip brow makeup that day.", tipFil: "Huwag munang maglagay ng makeup sa kilay." },
+  { id: "drip", name: "Drips", fil: "Drip", tip: "", tipFil: "" },
+];
+const KINDS: Kind[] = seedKinds().map((k) => k.id);
 
 /** Our draft wording. No doctor has approved it, so the app shows it as a draft. */
 const QUESTIONS: HealthQuestion[] = [
@@ -21,6 +27,24 @@ export function policyDefaults(today: string) {
     pointsBasis: "net", launchDay: addDays(today, -75), baselinePercent: -1, asbirPercent: -1,
     settlementDays: -1, welcomeSponsor: "mija", settlementRate: 0.5,
   } as const;
+}
+
+/** Each lounge starts with one service on its banner. Also used for sample data saved before banners existed. */
+const FEATURED: Record<string, [id: string, about: string, aboutFil: string]> = {
+  mija: ["mija-extensions", "Added length, shaped the way you like it.", "Mas mahabang kuko, sa hugis na gusto mo."],
+  asia: ["asia-wispy", "Light and feathery, with a few longer lashes.", "Magaan at malambot, may ilang mas mahabang pilik."],
+  nest: ["nest-gel", "One colour or two, and dry before you leave.", "Isa o dalawang kulay, tuyo na bago ka umalis."],
+};
+export function addBanners(s: State) {
+  for (const l of s.lounges) {
+    if (l.featured !== undefined || !FEATURED[l.id]) continue;
+    const [id, about, aboutFil] = FEATURED[l.id];
+    const service = s.services.find((x) => x.id === id);
+    if (!service) continue;
+    l.featured = id;
+    if (!service.about) Object.assign(service, { about, aboutFil });
+  }
+  return s;
 }
 
 export function seed(now: number): State {
@@ -46,10 +70,12 @@ export function seed(now: number): State {
     customerId: "bea",
     staffId: "joy",
     lounges: [
-      { id: "mija", name: "Mija Studio", short: "Mija", color: "#c9386f", logo: "", image: "polish", ...place(1) },
-      { id: "asia", name: "Asia's Lashes", short: "Asia's", color: "#7a4fa3", logo: "", image: "lashes", ...place(2) },
-      { id: "nest", name: "Lovely Nest", short: "Nest", color: "#2f7d6b", logo: "", image: "vial", ...place(3) },
+      { id: "mija", name: "Mija Studio", short: "Mija", color: "#c9386f", logo: "", mark: "mija", image: "polish", ...place(1) },
+      { id: "asia", name: "Asia's Lashes", short: "Asia's", color: "#7a4fa3", logo: "", mark: "asia", image: "lashes", ...place(2) },
+      { id: "nest", name: "Lovely Nest", short: "Nest", color: "#2f7d6b", logo: "", mark: "nest", image: "vial", ...place(3) },
     ],
+    kinds: seedKinds(),
+    wording: {},
     services: [
       service("mija-classic", "Classic lash set", "lashes", 90, 1200),
       service("mija-hybrid", "Hybrid lash set", "lashes", 105, 1500, "wispy"),
@@ -260,5 +286,5 @@ export function seed(now: number): State {
     { id: "M-5", cost: s.settings.smsCost, segments: 1, customerId: "mia", bookingId: "", type: "reminder", vars: { ...vars, service: "Classic lash set", when: "4:30 PM" }, channel: "SMS", status: "delivered", fallback: true, waiting: false, read: true, at: now - 22 * HOUR + 300_000 },
     { id: "M-6", customerId: "kim", bookingId: "", type: "code", vars: {}, channel: "Email", status: "bounced", fallback: false, waiting: false, read: true, at: now - DAY },
   ];
-  return s;
+  return addBanners(s);
 }

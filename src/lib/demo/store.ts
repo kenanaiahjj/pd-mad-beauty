@@ -4,11 +4,12 @@
 // Replaced by server queries and actions when the database exists.
 import { useSyncExternalStore } from "react";
 import { RuleError, sweep } from "./rules";
-import { policyDefaults, seed } from "./seed";
+import { addBanners, policyDefaults, seed, seedKinds } from "./seed";
 import { dayOf } from "./time";
-import type { State } from "./types";
+import type { Lounge, State } from "./types";
 
 const KEY = "mad-beauty-demo-7";
+const seedMarks: Record<string, Lounge["mark"]> = { mija: "mija", asia: "asia", nest: "nest" };
 type Snapshot = { state: State; now: number };
 let current: Snapshot | null = null;
 const listeners = new Set<() => void>();
@@ -30,6 +31,11 @@ function read(): State | null {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
     if (!saved) return null;
     saved.settings = { ...policyDefaults(saved.day), ...saved.settings };
+    // Sample data saved before the lounges had marks
+    for (const l of saved.lounges) l.mark ??= seedMarks[l.id] ?? "";
+    saved.kinds ??= seedKinds();
+    saved.wording ??= {};
+    addBanners(saved);
     saved.day = dayOf(Date.now());
     return saved;
   } catch {

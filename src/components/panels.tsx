@@ -20,7 +20,7 @@ export type Panel =
   | { kind: "register"; /** Set when another panel is waiting for the new customer. */ onDone?: (id: string) => void }
   | { kind: "points"; customerId?: string; bookingId?: string; how?: Found }
   | { kind: "voucher"; code?: string }
-  | { kind: "visit"; id: string }
+  | { kind: "visit"; id: string; /** Opened by the staff member it is with. */ own?: boolean }
   | { kind: "customer"; id: string; how?: Found };
 
 type Layer = { key: number; open: boolean; panel: Panel };
@@ -70,7 +70,7 @@ function Stack({ layers: [layer, ...rest], onClose, onGone }: { layers: Layer[];
   const form = !["visit", "customer"].includes(layer.panel.kind);
   return (
     <Sheet key={layer.key} open={layer.open} onOpenChange={(open) => !open && leave(() => onClose(layer.key), layer.key)} onOpenChangeComplete={(open) => !open && onGone(layer.key)} disablePointerDismissal={form}>
-      <SheetContent data-panel className="@container w-full gap-5 overflow-y-auto overscroll-contain bg-background pr-[env(safe-area-inset-right)] data-[side=right]:w-full sm:data-[side=right]:max-w-lg">
+      <SheetContent data-panel data-covered={rest.some((l) => l.open) || undefined} className="@container w-full gap-5 overflow-y-auto overscroll-contain bg-background pr-[env(safe-area-inset-right)] data-[side=right]:w-full sm:data-[side=right]:max-w-lg">
         <UnsavedLayer value={layer.key}><Body panel={layer.panel} /></UnsavedLayer>
         <Stack layers={rest} onClose={onClose} onGone={onGone} />
       </SheetContent>
@@ -103,9 +103,11 @@ function Body({ panel }: { panel: Panel }) {
     case "voucher":
       return <Frame title="Use a voucher" note="Code, then receipt"><VoucherCounter code={panel.code} /></Frame>;
     case "customer":
+      // Still closing after they were removed
+      if (!s.customers.some((c) => c.id === panel.id)) return null;
       return <Frame title="Customer card" note="Points, visits and notes"><CustomerCard id={panel.id} how={panel.how} /></Frame>;
     case "visit":
-      return <BookingDetails id={panel.id} />;
+      return <BookingDetails id={panel.id} own={panel.own} />;
   }
 }
 

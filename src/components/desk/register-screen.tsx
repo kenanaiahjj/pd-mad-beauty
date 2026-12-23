@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/fluid/checkbox";
 import { FieldGroup } from "@/components/ui/field";
 import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
-import { cleanMobile, findByEmail, register, RuleError, sendCode, startRegistration } from "@/lib/demo/rules";
+import { cleanMobile, findByEmail, fixNewEmail, register, RuleError, sendCode, startRegistration } from "@/lib/demo/rules";
 
 /** Shown in a panel. With `onDone`, another panel is waiting for the new customer. */
 export function Register({ onDone }: { onDone?: (id: string) => void }) {
@@ -68,13 +68,7 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
             setVerifying(true);
           }}>Enter code</Button>
           <TextField label="Wrong email?" value={email} onChange={setEmail} />
-          <Button variant="outline" onClick={() => act((s, now) => {
-            const target = s.customers.find(c => c.id === saved)!;
-            const existing = findByEmail(s, email);
-            if (existing && existing.id !== saved) throw new RuleError("This email already has an account.");
-            target.email = email.trim().toLowerCase();
-            sendCode(s, now, email, "receptionist");
-          }, "Verification code sent in preview")}>Fix and resend</Button>
+          <Button variant="outline" onClick={() => act((s, now) => fixNewEmail(s, now, saved, email), "Verification code sent in preview")}>Fix and resend</Button>
           <VerifyEmail open={verifying} onOpenChange={setVerifying} atCounter />
         </>}
         <div className="flex flex-wrap gap-2 border-t pt-5">

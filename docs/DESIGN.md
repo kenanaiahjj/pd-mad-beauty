@@ -76,7 +76,8 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Navigation | Four thin dark line icons with labels, fading into the page. The current one is solid rose |
 | Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
 | Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
-| Book | Every service on one page, grouped by lounge, with a search and a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
+| Book | One lounge's menu at a time. The lounges sit side by side in one row that stays at the top, so none comes first. Then a slim dark banner (100px) with one service the manager picked, lit from the left by a small tilted card with its picture (`spill`, `spill-card`), then services under a heading per type. Search looks through every lounge. Only one row of tabs on this page. A "Your visit" tray appears once something is chosen |
+| Lounge marks | `src/components/lounge-mark.tsx`. Each lounge's own logo reduced to one colour and balanced to look the same size. Wine on Home; `seal` puts it on a dark glass tile in booking, a visit and the booked card. The name always sits beside it. An uploaded logo replaces the mark and keeps its colours. The Asia's Lashes butterfly is traced from an 88×100px file, so replace it with the original before launch |
 | Member card (`aura`) | Near-black wine, soft beams from the top right, rose light pooling at the bottom, a lit rim, fine grain and a little dust. The light is `AuraLight` (`aura-light.tsx`) and sits behind the content, so it never tints a QR. Keep the middle of each fade a strong pink: pale pink over near-black turns grey. White text stays on the dark side; `--pool` and `--pool-y` move the light when something sits at the bottom. Figures use `aura-figure`, buttons on it `aura-glass`. On Home it stays short (about 230px), so the next visit and the lounges show without scrolling: points beside a small QR, and one glass button: use points, or how many are left to the next voucher, filling up. Wallet has a large QR with the earning rate under it, and the logo. Also used for the booked card, Welcome, the voucher ticket and the points strip at reception. It is the only QR on a page |
 | Voucher ticket | `voucher-ticket.tsx`: the same light on a ticket with notches and a tear line, and frosted glass on its corner. Petals pressed into the paper show only where the light crosses. The glass edge splits light into peach and lilac, the only place those colours appear. Shown right after making a voucher (`/voucher?code=`) and small above the QR in the code sheet. The QR itself is always flat and still |
 | Gem | `gem.tsx`: a small block of rose glass with a number inside a ring of sparks: points just earned (Welcome, a finished visit) and visit milestones |
@@ -85,7 +86,7 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 
 ### Motion
 
-Buttons shrink slightly when pressed (150ms). Sheets slide up in 450ms and leave in 250ms, the same way they came. There is no confetti. People who ask their phone for less motion get fades instead. Curves are the `--curve-*` tokens. Three things keep moving, all slowly: the welcome background, the light in the member card (7 to 14s each way), and a voucher ticket (its light, 14s each way; a new one also floats by 1 or 2px). The sparks in a gem turn once in 36s. They use only transform and opacity, and stay still when less motion is asked for. Staff pages use `<AuraLight still />`.
+Buttons shrink slightly when pressed (150ms). Sheets slide up in 450ms and leave in 250ms, the same way they came. There is no confetti. People who ask their phone for less motion get fades instead. Curves are the `--curve-*` tokens. Three things keep moving, all slowly: the welcome background, the light in the member card (7 to 14s each way), and a voucher ticket (its light, 14s each way; a new one also floats by 1 or 2px). The specks of dust on the card twinkle one at a time, every 5 to 10s. The sparks in a gem turn once in 36s. They use only transform and opacity, and stay still when less motion is asked for. Staff pages use `<AuraLight still />`.
 
 Customer app rules, after Emil Kowalski's guidelines:
 
@@ -180,6 +181,10 @@ Measured on 2026-12-23: Fees 885px, Messages 869px, Reconciliation 819px, Staff 
 - **Dates:** the date field shows the day on screen and jumps to any other. Page titles match the menu.
 - **Money words:** Before refunds, Fees paid (after refunds), Deduct from bills. The same words on every page.
 - **My day:** the week starts from today and arrows move a week at a time. The calendar button opens any date, past or future, and Today goes back. A dot marks a day with visits.
+- **Removing:** the button is last in the edit window, in the quiet red. Something with visits stays in past records. If it can't be removed, say why or leave the button out. Offer Undo, and ask first when there is none.
+- **Pictures:** `PictureField` offers ours first, then "Your photo". Photos are cropped to a square.
+- **Messages after saving:** bottom left on a computer, top centre on tablets and phones, so they never cover a button.
+- **Windows on a tablet:** the one underneath fades out while another is open.
 - **Search:** toolbar search fields have the magnifier. Long lists of people or payments get one.
 
 ## Lists that grow

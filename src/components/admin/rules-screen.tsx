@@ -11,10 +11,10 @@ import { SelectField } from "@/components/select-field";
 import { Choices } from "@/components/fluid/choices";
 import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
-import { pairKey, RuleError } from "@/lib/demo/rules";
+import { pairKey, RuleError, saveRules } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
-import type { Kind, Settings } from "@/lib/demo/types";
-import { KIND } from "./services-screen";
+import type { Settings } from "@/lib/demo/types";
+import { kindName } from "@/lib/demo/catalog";
 
 const GROUPS: { title: string; note: string; fields: [keyof Settings, string, string][] }[] = [
   { title: "Reservation fees", note: "Flat for new customers and past no-shows. A percentage for drips, long and high-value services.", fields: [["flatFee", "Flat fee", "₱"], ["percentFee", "Percentage", "%"], ["longMinutes", "Long service, from", "min"], ["highValue", "High-value service, from", "₱"]] },
@@ -60,7 +60,7 @@ export function RulesScreen() {
   }
   const changed = (Object.keys(form) as (keyof Settings)[]).filter((k) => value(k) !== s.settings[k]);
   const [pairs, setPairs] = useState(s.pairs);
-  const kinds = Object.keys(KIND) as Kind[];
+  const kinds = s.kinds.map((k) => k.id);
   const pairKeys = kinds.flatMap((a, i) => kinds.slice(i).map((b) => pairKey(a, b)));
   const dirty = changed.length > 0 || pairKeys.some((k) => !!pairs[k] !== !!s.pairs[k]);
   useUnsaved(dirty);
@@ -78,8 +78,7 @@ export function RulesScreen() {
   function save() {
     act((st) => {
       if (changed.some(invalid)) throw new RuleError("Check the highlighted numbers.");
-      for (const k of changed) Object.assign(st.settings, { [k]: value(k) });
-      st.pairs = { ...pairs };
+      saveRules(st, Object.fromEntries(changed.map((k) => [k, value(k)])), pairs);
     }, "Saved. New bookings use these rules.");
   }
   function discard() {
@@ -131,7 +130,7 @@ export function RulesScreen() {
           <CardContent className="grid gap-x-10 gap-y-1">
             {kinds.flatMap((a, i) => kinds.slice(i).map((b) => {
               const key = pairKey(a, b);
-              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={a === b ? `Two ${KIND[a].toLowerCase().replace(/s$/, "").replace("lashe", "lash")} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!pairs[key]} onToggle={() => setPairs({ ...pairs, [key]: !pairs[key] })} />;
+              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={a === b ? `Two from ${kindName(s, a)}` : `${kindName(s, a)} and ${kindName(s, b).toLowerCase()}`} checked={!!pairs[key]} onToggle={() => setPairs({ ...pairs, [key]: !pairs[key] })} />;
             }))}
           </CardContent>
         </Card>

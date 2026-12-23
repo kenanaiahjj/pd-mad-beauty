@@ -19,12 +19,12 @@ import { isClinical } from "./shell";
 export function ClinicalScreen() {
   const { state: s } = useDemo();
   const me = getStaff(s, s.staffId);
-  if (!isClinical(me.role)) return <main><h1 className="display px-2 pt-2 pb-5">Clinical staff only</h1><Nothing>Only a nurse or doctor can open health answers.</Nothing></main>;
+  if (!isClinical(me.role)) return <main><h1 className="display px-2 pt-2 pb-5">Nurses and doctors only</h1><Nothing>Only a nurse or doctor can open health answers.</Nothing></main>;
   const waiting = s.bookings.filter((b) => b.status === "pending_review").sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
   const done = s.bookings.filter((b) => b.review).sort((a, b) => b.review!.at - a.review!.at).slice(0, 5);
   return (
     <main>
-      <h1 className="display px-2 pt-2 pb-5">Clinical review</h1>
+      <h1 className="display px-2 pt-2 pb-5">Health checks</h1>
       {!waiting.length && <Nothing>Nothing to review</Nothing>}
       <ul className="flex flex-col gap-3">{waiting.map((b) => <Review key={b.id} b={b} />)}</ul>
       {done.length > 0 && <>

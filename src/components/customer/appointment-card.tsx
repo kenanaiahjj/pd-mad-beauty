@@ -2,6 +2,8 @@
 
 import { Check, Clock3, QrCode } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { LoungeMark } from "@/components/lounge-mark";
+import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/product-image";
 import { memberCode, Qr } from "@/components/qr";
 import { bookingImage, bookingName, getLounge, startOf } from "@/lib/demo/rules";
@@ -42,6 +44,7 @@ export function AppointmentCard({ b, moment = false, playing = false }: { b: Boo
 
   const face = "aura absolute! inset-0 flex flex-col rounded-[34px] p-2.5 text-left text-white backface-hidden";
   return (
+    <>
     <div className={cn("relative mx-auto w-[min(17.5rem,38dvh)] perspective-[1100px]", playing && "pointer-events-none z-30")}>
       <div data-card className={cn("transform-3d", !moment && "deal")}>
           <button
@@ -61,20 +64,18 @@ export function AppointmentCard({ b, moment = false, playing = false }: { b: Boo
                 <span className={face}>
                   <AuraLight />
                   <ProductImage name={bookingImage(s, b)} sizes="270px" preload className="min-h-0 w-full flex-1 rounded-[24px]" />
-                  <span className="flex items-end justify-between gap-2 px-2.5 pt-4 pb-2">
-                    <span className="min-w-0">
-                      <span className="block truncate text-[15px]">{getLounge(s, b.loungeId).name}</span>
-                      <span className="block pt-0.5 font-heading text-[32px] leading-none font-medium tracking-[-0.03em] whitespace-nowrap tabular-nums">{clock(startOf(b))}</span>
-                      <span className="block pt-1.5 text-[15px]">{shortDay(b.day, lang)}, {fullDate(b.day, lang)}</span>
-                    </span>
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-accent-foreground"><QrCode strokeWidth={1.8} className="size-5" /></span>
+                  <LoungeMark seal lounge={getLounge(s, b.loungeId)} className="absolute! top-5 left-5 size-14" />
+                  <span className="block px-3 pt-4.5 pb-3">
+                    <span className="block truncate text-[15px]">{getLounge(s, b.loungeId).name}</span>
+                    <span className="block pt-0.5 font-heading text-[32px] leading-none font-medium tracking-[-0.03em] whitespace-nowrap tabular-nums">{clock(startOf(b))}</span>
+                    <span className="block pt-1.5 text-[15px]">{shortDay(b.day, lang)}, {fullDate(b.day, lang)}</span>
                   </span>
                   <span ref={glint} data-glint className="pointer-events-none absolute -inset-y-1/4 -left-1/3 w-1/3 bg-linear-to-r from-transparent via-white/40 to-transparent opacity-0 transition-opacity duration-300" />
                 </span>
                 <span className={cn(face, "rotate-y-180 items-center justify-center gap-5 text-center")}>
                   <AuraLight />
                   <span className="rounded-[26px] bg-white p-4.5"><Qr value={memberCode(me.id)} label="" className="size-36" /></span>
-                  <span className="rounded-full bg-white px-4.5 py-2.5 text-[15px] font-medium text-foreground">{t("Show this when you arrive", "Ipakita pagdating mo")}</span>
+                  <span className="text-[17px] font-medium">{t("Show this when you arrive", "Ipakita pagdating mo")}</span>
                 </span>
               </span>
             </span>
@@ -84,5 +85,11 @@ export function AppointmentCard({ b, moment = false, playing = false }: { b: Boo
         {waiting ? <Clock3 strokeWidth={2} className="size-6" /> : <Check strokeWidth={2.4} className="size-6.5" />}
       </span>
     </div>
+    {/* The card turns on a tap too, but nothing on it says so */}
+    <Button variant="outline" className="rise mx-auto mt-5 flex h-11" style={{ "--i": 11 } as React.CSSProperties} onClick={() => setTurned(!turned)}>
+      {!turned && <QrCode data-icon="inline-start" />}
+      {turned ? t("Back to the card", "Bumalik sa card") : t("My check-in code", "Ang check-in code ko")}
+    </Button>
+    </>
   );
 }

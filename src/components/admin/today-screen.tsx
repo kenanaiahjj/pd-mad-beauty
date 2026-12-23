@@ -58,7 +58,7 @@ export function TodayScreen() {
               );
             })}
             {problems > 0 && <Task title={`${problems} ${problems === 1 ? "redemption doesn’t" : "redemptions don’t"} match the POS`} note="Compare the receipts in Reconciliation"><Link href="/admin/reconciliation" aria-label="Check reconciliation" className={buttonVariants({ variant: "outline" })}>Check</Link></Task>}
-            {reviews > 0 && <Task title={`${reviews} ${reviews === 1 ? "drip" : "drips"} waiting for clinical review`} note="With the nurse or doctor. Nothing for you to do yet." />}
+            {reviews > 0 && <Task title={`${reviews} ${reviews === 1 ? "drip" : "drips"} waiting for a health check`} note="With the nurse or doctor. Nothing for you to do yet." />}
             {!tasks && <p className="text-muted-foreground">Nothing right now.</p>}
           </CardContent>
         </Card>

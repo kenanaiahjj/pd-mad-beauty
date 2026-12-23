@@ -23,9 +23,11 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
+import { saveNotes } from "@/lib/demo/catalog";
+import { EditCustomer } from "./edit-customer";
 import { balance, bookingName, codeWaiting, getCustomer, getLounge, memberNumber, noShows, peso, readyToPay, searchCustomers, sendCode, startOf, toDeduct, visitCount, worth } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
-import { clock, dateLabel, stamp, toMs } from "@/lib/demo/time";
+import { clock, dateLabel, fullDate, stamp, toMs } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
 
 export function CustomersScreen() {
@@ -99,7 +101,7 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
   const [notes, setNotes] = useState(c.notes);
   const [allergy, setAllergy] = useState(c.allergy);
   const [verifying, setVerifying] = useState(false);
-  const { show } = usePanels();
+  const { show, close } = usePanels();
   const changed = notes !== c.notes || allergy !== c.allergy;
   useUnsaved(changed);
   const all = s.bookings.filter((b) => b.customerId === id).sort((a, b) => b.day.localeCompare(a.day) || startOf(b) - startOf(a));
@@ -158,8 +160,9 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
           </CardContent>
         </Card>}
         <Card>
-          <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+          <CardHeader className="flex items-center justify-between"><CardTitle>Details</CardTitle><EditCustomer id={id} onRemoved={close} /></CardHeader>
           <CardContent className="flex flex-col gap-3">
+            {c.birthday && <Line label="Birthday">{fullDate(c.birthday)}</Line>}
             <Line label="Visits">{visitCount(s, id)}</Line>
             <Line label="No-shows">{noShows(s, id)}</Line>
             {c.credit > 0 && <Line label="Store credit">{peso(c.credit)}</Line>}
@@ -178,7 +181,7 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
               <Field><FieldLabel htmlFor="notes">Notes</FieldLabel><Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
               {changed && <Button className="self-start" onClick={() => {
                 const clean = { notes: notes.trim(), allergy: allergy.trim() };
-                if (!act((st) => void Object.assign(getCustomer(st, id), clean), "Saved").ok) return;
+                if (!act((st) => saveNotes(st, id, clean), "Saved").ok) return;
                 setNotes(clean.notes);
                 setAllergy(clean.allergy);
               }}>Save</Button>}

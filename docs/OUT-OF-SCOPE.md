@@ -12,11 +12,11 @@ Checked against the code on 22 December 2026. The before-launch gaps are listed 
 | **Staff who only do some services** | Skills are by type (lashes, nails, brows, drip). A new stylist who does classic sets is also offered for volume sets. | Soon after |
 | **Moving everyone when staff call in sick** | Affected visits are flagged, then moved one at a time | Soon after |
 | **Same customer registered twice** | Two emails make two people, and their points can't be merged | Soon after |
-| **Real photos and descriptions for services** | Managers choose from our set of pictures. No upload and no description. | Soon after |
-| **Order of services** | New services go at the end. Managers can hide a service, not reorder or delete it. | Later |
-| **Editing message wording** | Reminders and other messages are written in the code, in English and Filipino | Later |
-| **Editing the tips on the booked screen** | "Come with clean lashes" and the others are our placeholder wording, fixed in the code | Later |
-| **New service types and lounges** | Four types and three lounges are fixed. A massage or a fourth lounge needs a developer. | Later |
+| **Erasing a customer who has visits** | Only someone with no history can be removed. A privacy request needs a policy first. | Before launch |
+
+### Fixed on 23 December 2026
+
+Managers can now add, edit and remove services, service types, tips, pictures, lounges and closures, and reword messages. They can also put services and types in order, write a short description, choose the booking banner, and move staff to another lounge. Front end only, on sample data. What a backend replaces: [BACKEND-PREP.md](BACKEND-PREP.md).
 
 ### Fixed on 22 December 2026
 

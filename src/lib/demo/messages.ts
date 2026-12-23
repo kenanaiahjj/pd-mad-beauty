@@ -1,8 +1,7 @@
-import type { Message, MessageType } from "./types.ts";
+import type { Message, MessageType, MessageWords } from "./types.ts";
 
-type Text = { title: string; body: string };
 // The {words} are filled in when the message is shown. Filipino needs a native check before launch.
-const TEXT: Record<MessageType, { en: Text; fil: Text }> = {
+export const TEXT: Record<MessageType, MessageWords> = {
   welcome: {
     en: { title: "Welcome to MAD Beauty", body: "{points} welcome points are in your wallet." },
     fil: { title: "Welcome sa MAD Beauty", body: "Nasa wallet mo na ang {points} welcome points." },
@@ -24,8 +23,8 @@ const TEXT: Record<MessageType, { en: Text; fil: Text }> = {
     fil: { title: "Naka-book na ang visit mo", body: "{service} sa {lounge}, {when}." },
   },
   review: {
-    en: { title: "Waiting for clinical review", body: "The nurse or doctor will check your {service} on {when} before it is confirmed." },
-    fil: { title: "Hinihintay ang clinical review", body: "Titingnan muna ng nurse o doktor ang {service} mo sa {when} bago ito ma-confirm." },
+    en: { title: "Waiting for your health check", body: "The nurse or doctor will check your {service} on {when} before it is confirmed." },
+    fil: { title: "Hinihintay ang health check mo", body: "Titingnan muna ng nurse o doktor ang {service} mo sa {when} bago ito ma-confirm." },
   },
   receipt: {
     en: { title: "Reservation fee received", body: "{amount} paid for {service}. It comes off your bill at {lounge}." },
@@ -61,8 +60,8 @@ const TEXT: Record<MessageType, { en: Text; fil: Text }> = {
   },
 };
 
-export function messageText(m: Pick<Message, "type" | "vars">, lang: "en" | "fil"): Text {
+export function messageText(m: Pick<Message, "type" | "vars">, lang: "en" | "fil", wording: Partial<Record<MessageType, MessageWords>> = {}) {
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (_, key: string) => m.vars[key] ?? "");
-  const { title, body } = TEXT[m.type][lang];
+  const { title, body } = (wording[m.type] ?? TEXT[m.type])[lang];
   return { title: fill(title), body: fill(body) };
 }

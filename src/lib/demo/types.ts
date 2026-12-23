@@ -1,14 +1,29 @@
 // The app's data model. The screens run on sample data in this shape until the database exists.
 
-export type Kind = "lashes" | "nails" | "brows" | "drip";
+/** A service type's id. The lounges can add their own; "drip" is the one the health check hangs on. */
+export type Kind = string;
+/** A type of service, in the order customers see them. */
+export type ServiceKind = {
+  id: Kind;
+  name: string;
+  fil: string;
+  /** What to do before the visit. Empty shows nothing. */
+  tip: string;
+  tipFil: string;
+};
 export type ProductImageName =
   | "polish" | "lashes" | "vial" | "brow" | "duo" | "orb"
   | "wispy" | "wand" | "tweezers" | "tips" | "trio" | "pedi" | "dropper" | "pot" | "citrus" | "ampoules";
+
+/** One of our pictures by name, or the address of an uploaded one. */
+export type Picture = ProductImageName | `data:${string}` | `https://${string}`;
 
 export type Hours = { opens: number; closes: number };
 export type Shift = { starts: number; ends: number; breakStarts: number; breakEnds: number };
 /** Days a lounge is shut, first and last day included. Customers see the reason. */
 export type Closure = { id: string; from: string; to: string; reason: string };
+
+export type LoungeMarkName = "mija" | "asia" | "nest";
 
 /** One record per lounge: a rename, rebrand or move only changes this. */
 export type Lounge = Hours & {
@@ -16,9 +31,11 @@ export type Lounge = Hours & {
   name: string;
   short: string;
   color: string;
-  /** Image address, or empty to show the name. */
+  /** An uploaded logo, or empty to show the mark. */
   logo: string;
-  image: ProductImageName;
+  /** Our one-colour version of the lounge's logo, or empty for none. */
+  mark: LoungeMarkName | "";
+  image: Picture;
   address: string;
   phone: string;
   /** Weekdays always closed, 0 is Sunday. */
@@ -26,6 +43,8 @@ export type Lounge = Hours & {
   /** Weekdays with hours that differ from the usual ones. */
   otherHours: Record<number, Hours>;
   closures: Closure[];
+  /** The service on this lounge's booking banner, or empty for none. */
+  featured?: string;
 };
 
 export type Service = {
@@ -39,7 +58,12 @@ export type Service = {
   feeRule: "auto" | "always" | "never";
   active: boolean;
   /** Its own picture. Without one, the picture for its kind shows. */
-  image?: ProductImageName;
+  image?: Picture;
+  /** A short line customers read under the name, in both languages or neither. */
+  about?: string;
+  aboutFil?: string;
+  /** When it was taken off the menu for good. Visits that used it keep it. */
+  removed?: number;
 };
 
 export type Staff = Shift & {
@@ -223,6 +247,9 @@ export type MessageType =
   | "change_email"
   | "email_changed";
 
+/** A message in both languages. Words in {braces} are filled in when it is sent. */
+export type MessageWords = Record<"en" | "fil", { title: string; body: string }>;
+
 export type Channel = "Email" | "Push" | "Messenger" | "SMS";
 
 export type Message = {
@@ -316,6 +343,7 @@ export type State = {
   customerId: string;
   staffId: string;
   lounges: Lounge[];
+  kinds: ServiceKind[];
   services: Service[];
   staff: Staff[];
   /** Which kinds of service can run at the same time, keyed "lashes+nails". */
@@ -328,6 +356,8 @@ export type State = {
   posDiscounts: PosDiscount[];
   resolved: Record<string, string>;
   messages: Message[];
+  /** Messages the lounges have reworded. The rest use ours. */
+  wording: Partial<Record<MessageType, MessageWords>>;
   settings: Settings;
   healthForm: HealthForm;
   accounts: Account[];

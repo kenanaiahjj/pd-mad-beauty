@@ -7,7 +7,7 @@ import type { Account, Role, State } from "./types.ts";
 export const INVITE_DAYS = 7;
 
 export const ROLES: Record<Role, { label: string; summary: string }> = {
-  admin: { label: "Group admin", summary: "Runs all three lounges and decides who has access." },
+  admin: { label: "Group admin", summary: "Runs every lounge and decides who has access." },
   manager: { label: "Lounge manager", summary: "Services, schedules, fee rules, refunds, approvals and reports." },
   reception: { label: "Receptionist", summary: "Bookings, check-in, points and vouchers at the counter." },
   staff: { label: "Staff", summary: "Their own schedule and customers." },
@@ -78,6 +78,12 @@ export function resendInvite(s: State, now: number, id: string) {
   const a = getAccount(s, id);
   if (a.status !== "invited") fail("This person has already joined.");
   a.invited = now;
+}
+
+/** Takes back an invite nobody has used. */
+export function cancelInvite(s: State, id: string) {
+  if (getAccount(s, id).seen) fail("This person has already joined. Turn off their access instead.");
+  s.accounts = s.accounts.filter((a) => a.id !== id);
 }
 
 /** Turning access off keeps the person's name in the activity log. */

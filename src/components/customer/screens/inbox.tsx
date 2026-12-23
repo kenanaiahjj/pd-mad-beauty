@@ -23,7 +23,7 @@ export function InboxScreen() {
       {!messages.length && <Panel>{t("Nothing here yet.", "Wala pang laman.")}</Panel>}
       {messages.length > 0 && <ul className="mx-4 divide-y rounded-3xl bg-card px-5 py-1">
         {(all ? messages : messages.slice(0, RECENT)).map((m) => {
-          const text = messageText(m, lang);
+          const text = messageText(m, lang, s.wording);
           const href = m.bookingId ? `/visit?id=${m.bookingId}` : "/wallet";
           return (
             <li key={m.id}>

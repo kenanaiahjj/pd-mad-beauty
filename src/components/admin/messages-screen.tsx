@@ -13,6 +13,7 @@ import { Switch } from "@/components/fluid/switch";
 import { act } from "@/lib/demo/act";
 import { simulateOpen } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
+import { Wording } from "./wording";
 import { stamp } from "@/lib/demo/time";
 
 const STATUS = { sent: ["Sent", "secondary"], delivered: ["Delivered", "ok"], opened: ["Opened", "ok"], bounced: ["Bounced", "bad"], failed: ["Not delivered", "bad"] } as const;
@@ -40,7 +41,7 @@ export function MessagesScreen() {
             page={50}
             rows={rows.map((m) => {
               const c = s.customers.find(x => x.id === m.customerId);
-              const title = messageText(m, c?.language ?? "en").title;
+              const title = messageText(m, c?.language ?? "en", s.wording).title;
               const status = m.inboxOnly ? "Inbox only" : STATUS[m.status][0];
               const at = m.openedAt ?? m.failedAt ?? m.deliveredAt;
               return { key: m.id, cells: [
@@ -58,6 +59,7 @@ export function MessagesScreen() {
           />
         </CardContent>
       </Card>
+      <Wording />
       <Card className="gap-3">
         <CardHeader><CardTitle>Try a failed message</CardTitle><CardDescription>Reminders go by push, then Messenger, then SMS after 5 minutes. Preview only, nothing is sent.</CardDescription></CardHeader>
         <CardContent className="@container"><div className="grid gap-x-12 @xl:grid-cols-2">

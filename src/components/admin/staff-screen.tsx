@@ -15,11 +15,11 @@ import { Switch } from "@/components/fluid/switch";
 import { NeedsMoving } from "@/components/needs-moving";
 import { act } from "@/lib/demo/act";
 import { getLounge, hasLeft, needsMoving, saveStaff } from "@/lib/demo/rules";
+import { getKind, isOffered, kindName, removeStaff, staffInUse } from "@/lib/demo/catalog";
 import { matches } from "@/lib/search";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, fromInput, toInput, WEEKDAYS } from "@/lib/demo/time";
 import type { Kind, Staff } from "@/lib/demo/types";
-import { KIND } from "./services-screen";
 import { OtherDays } from "./other-days";
 
 /** With more people than this, the page gets a search, and each lounge shows PAGE at a time. */
@@ -35,13 +35,18 @@ export function StaffScreen() {
   const open = (x: Staff | null) => { setOff(""); setEdit(x); };
   const time = (key: "starts" | "ends" | "breakStarts" | "breakEnds", label: string) => edit && <TextField label={label} type="time" step="300" required value={toInput(edit[key])} onChange={(v) => v && setEdit({ ...edit, [key]: fromInput(v) })} />;
   // What the schedule would look like if this were saved
-  const affected = edit?.id ? needsMoving({ ...s, staff: s.staff.map((x) => (x.id === edit.id ? edit : x)) }, now).filter((b) => b.lines.some((l) => l.staffId === edit.id)).length : 0;
+  const next = edit?.id ? { ...s, staff: s.staff.map((x) => (x.id === edit.id ? edit : x)) } : s;
+  const affected = edit?.id ? needsMoving(next, now).filter((b) => b.lines.some((l) => l.staffId === edit.id)).length : 0;
+  const was = s.staff.find((x) => x.id === edit?.id);
+  const moving = !!was && was.loungeId !== edit?.loungeId;
+  /** Services left with nobody to do them. */
+  const orphans = moving ? s.services.filter((x) => isOffered(s, x) && !isOffered(next, x)) : [];
   const hasAccess = edit?.lastDay && s.accounts.some((a) => a.staffId === edit.id && a.status !== "off");
   const daysOff = (x: Staff) => [...x.daysOff.map((d) => WEEKDAYS[d]), ...x.datesOff.filter((d) => d >= s.day).map((d) => dateLabel(d))].join(", ") || "None";
   const shift = (x: Staff) => <>{clock(x.starts)} to {clock(x.ends)}{Object.entries(x.otherShifts).map(([d, o]) => <span key={d} className="block text-sm text-muted-foreground">{WEEKDAYS[Number(d)]} {clock(o.starts)} to {clock(o.ends)}</span>)}</>;
   const groups = s.lounges
     .filter((l) => !lounge || l.id === lounge)
-    .map((l) => ({ l, people: s.staff.filter((x) => x.loungeId === l.id && matches(`${x.name} ${x.role} ${x.kinds.map((k) => KIND[k]).join(" ")}`, query)).sort((a, b) => Number(hasLeft(a, s.day)) - Number(hasLeft(b, s.day))) }))
+    .map((l) => ({ l, people: s.staff.filter((x) => x.loungeId === l.id && matches(`${x.name} ${x.role} ${x.kinds.map((k) => kindName(s, k)).join(" ")}`, query)).sort((a, b) => Number(hasLeft(a, s.day)) - Number(hasLeft(b, s.day))) }))
     // A search only shows the lounges it found someone in
     .filter((g) => !query.trim() || g.people.length);
   return (
@@ -57,13 +62,13 @@ export function StaffScreen() {
       <div className="grid gap-3">
         {groups.map(({ l, people }) => (
           <Card key={l.id} className="gap-3">
-            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add staff at ${l.name}`} onClick={() => open({ id: "", loungeId: l.id, name: "", role: "Technician", kinds: ["nails"], starts: l.opens, ends: l.closes, breakStarts: 720, breakEnds: 780, daysOff: l.closedDays.length ? l.closedDays : [0], datesOff: [], otherShifts: {} })}>Add</Button></CardHeader>
+            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add staff at ${l.name}`} onClick={() => open({ id: "", loungeId: l.id, name: "", role: "Technician", kinds: [], starts: l.opens, ends: l.closes, breakStarts: 720, breakEnds: 780, daysOff: l.closedDays.length ? l.closedDays : [0], datesOff: [], otherShifts: {} })}>Add</Button></CardHeader>
             <CardContent>
               <DataTable
                 page={PAGE}
                 empty="No staff yet."
                 head={[{ label: "Name", width: "w-[18%]" }, { label: "Role", width: "w-[11%]" }, { label: "Does", width: "w-[14%]" }, { label: "Shift", width: "w-[20%]" }, { label: "Break", width: "w-[19%]" }, { label: "Days off", width: "w-[10%]" }, { label: "" }]}
-                rows={people.map((x) => ({ key: x.id, open: () => open(x), cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => open(x)}>Edit</Button>] }))}
+                rows={people.map((x) => ({ key: x.id, open: () => open(x), cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => kindName(s, k)).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => open(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>
@@ -73,13 +78,13 @@ export function StaffScreen() {
       <Dialog disablePointerDismissal open={!!edit} onOpenChange={(v) => !v && open(null)}>
         {edit && (
           <DialogContent className="max-h-[90dvh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{edit.id ? edit.name : "New staff member"}</DialogTitle><DialogDescription>{getLounge(s, edit.loungeId).name}</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>{was ? was.name : "New staff member"}</DialogTitle><DialogDescription>{getLounge(s, (was ?? edit).loungeId).name}</DialogDescription></DialogHeader>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 // A day that was picked but not added still counts
                 const datesOff = off && !edit.datesOff.includes(off) ? [...edit.datesOff, off].sort() : edit.datesOff;
-                const done = act((st) => saveStaff(st, { ...edit, datesOff }), "Saved");
+                const done = act((st) => saveStaff(st, { ...edit, datesOff }), moving ? `${edit.name.trim()} moved to ${getLounge(s, edit.loungeId).name}` : "Saved", moving ? (st) => saveStaff(st, was) : undefined);
                 if (done.ok) open(null);
               }}
             >
@@ -88,7 +93,9 @@ export function StaffScreen() {
                   <TextField label="Name" required value={edit.name} onChange={(name) => setEdit({ ...edit, name })} />
                   <SelectField label="Role" value={edit.role} onChange={(role) => setEdit({ ...edit, role: role as Staff["role"] })} options={["Stylist", "Technician", "Nurse", "Doctor"].map((v) => ({ value: v, label: v }))} />
                 </div>
-                <Field><FieldTitle>Services</FieldTitle><Choices multiple label="Services" value={edit.kinds} onChange={(v) => setEdit({ ...edit, kinds: v as Kind[] })} options={(Object.keys(KIND) as Kind[]).map((k) => ({ value: k, label: KIND[k] }))} /></Field>
+                {was && s.lounges.length > 1 && <SelectField label="Lounge" value={edit.loungeId} onChange={(loungeId) => setEdit({ ...edit, loungeId })} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />}
+                {moving && <p role="status" className="-mt-2 text-sm text-muted-foreground">Moves as soon as you save. Check their shift and what they do.</p>}
+                <Field><FieldTitle>Services</FieldTitle><Choices multiple label="Services" value={edit.kinds} onChange={(v) => setEdit({ ...edit, kinds: v as Kind[] })} options={[...new Set([...s.kinds.map((k) => k.id), ...edit.kinds])].map((k) => ({ value: k, label: getKind(s, k).name }))} /></Field>
                 <div className="flex gap-3">{time("starts", "Shift starts")}{time("ends", "Shift ends")}</div>
                 <div className="flex gap-3">{time("breakStarts", "Break starts")}{time("breakEnds", "Break ends")}</div>
                 <Field><FieldTitle>Weekly days off</FieldTitle><Choices week multiple label="Weekly days off" value={edit.daysOff.map(String)} onChange={(v) => setEdit({ ...edit, daysOff: v.map(Number) })} options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))} /></Field>
@@ -102,8 +109,11 @@ export function StaffScreen() {
                     {hasAccess && <p className="text-sm text-muted-foreground">They can still sign in until a group admin turns off their access</p>}
                   </div>
                 )}
+                {orphans.length > 0 && <p role="status" className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">Nobody else at {getLounge(s, was!.loungeId).name} does {[...new Set(orphans.map((x) => kindName(s, x.kind).toLowerCase()))].join(" or ")}. Customers won’t see {orphans.length === 1 ? "1 service" : `${orphans.length} services`} there.</p>}
                 {affected > 0 && <p role="status" className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">{affected} booked {affected === 1 ? "visit needs" : "visits need"} a new time or person. Listed on this page after you save.</p>}
-                <Button size="cta" type="submit" disabled={!edit.name.trim() || !edit.kinds.length}>Save</Button>
+                <Button size="cta" type="submit" disabled={!edit.name.trim() || !edit.kinds.length}>{edit.name.trim() && !edit.kinds.length ? "Choose what they do" : "Save"}</Button>
+                {/* Only for someone added by mistake. With visits, a last day keeps the history */}
+                {edit.id && !staffInUse(s, edit.id) && <Button type="button" variant="destructive" className="self-center" onClick={() => { const person = s.staff.find((x) => x.id === edit.id)!; if (act((st) => removeStaff(st, person.id), `${person.name} removed`, (st) => void st.staff.push(person)).ok) open(null); }}>Remove from the schedule</Button>}
               </FieldGroup>
             </form>
           </DialogContent>

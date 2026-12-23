@@ -1,6 +1,6 @@
 # MAD Beauty: product design tasks
 
-2026-12-23. The first 62 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 48 done, 14 to do. Tasks 63 to 71 are finished but not on the board yet. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
+2026-12-23. The first 62 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 48 done, 14 to do. Tasks 63 to 74 are finished but not on the board yet. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
 
 ## Foundations
 1. [PD] Review and sign off the new look (neutral, with rose accents)
@@ -88,5 +88,11 @@
 69. ✓ [PD] Redesign the member card with light and motion, and shorten it on Home
 70. ✓ [PD] Design the voucher ticket and add small tickets to the wallet
 71. ✓ [PD] Add visit milestones
+72. ✓ [PD] Restyle the three lounge logos as one set and add them to the app
+73. ✓ [PD] Check every page and flow twice more, and fix spacing, wording and unclear buttons
+74. ✓ [PD] Let managers and reception add, edit and remove everything customers see
+75. ✓ [PD] Add service order, descriptions and moving staff between lounges
+76. ✓ [PD] Redesign the booking page: one lounge at a time, with a banner managers choose
+77. ✓ [PD] Make every staff task reachable from My day, and label the tablet menu
 
 Done means built and polished on sample data; the visual sign-off is task 1.

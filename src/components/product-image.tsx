@@ -15,10 +15,12 @@ import tweezers from "@/assets/products/tweezers.webp";
 import vial from "@/assets/products/vial.webp";
 import wand from "@/assets/products/wand.webp";
 import wispy from "@/assets/products/wispy.webp";
-import type { ProductImageName } from "@/lib/demo/types";
+import type { Picture, ProductImageName } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
 
 const images: Record<ProductImageName, StaticImageData> = { ampoules, brow, citrus, dropper, duo, lashes, orb, pedi, polish, pot, tips, trio, tweezers, vial, wand, wispy };
+
+const isOurs = (name: Picture): name is ProductImageName => name in images;
 
 /** Decorative: the service name always sits next to it. */
 export function ProductImage({
@@ -27,11 +29,13 @@ export function ProductImage({
   className,
   preload,
 }: {
-  name: ProductImageName;
+  name: Picture;
   sizes: string;
   className?: string;
   preload?: boolean;
 }) {
+  // eslint-disable-next-line @next/next/no-img-element -- uploaded by the lounge, already small
+  if (!isOurs(name)) return <img src={name} alt="" className={cn("bg-shell object-cover", className)} />;
   return (
     <Image
       src={images[name]}

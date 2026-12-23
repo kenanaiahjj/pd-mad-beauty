@@ -2,7 +2,7 @@
 // Functions that change something edit the state they are given; the store passes them a copy.
 import { messageText } from "./messages.ts";
 import { addDays, clock, dateLabel, DAY, dayOf, HOUR, minuteOf, toMs, weekday, WEEKDAYS } from "./time.ts";
-import type { Booking, Channel, Closure, Customer, Health, HealthQuestion, Hours, Kind, LedgerEntry, Line, Lounge, MessageType, Method, Payment, ProductImageName, Service, Shift, Staff, State, Voucher } from "./types.ts";
+import type { Booking, Channel, Closure, Customer, Health, HealthQuestion, Hours, Kind, LedgerEntry, Line, Lounge, MessageType, Method, Payment, Picture, Service, Shift, Staff, State, Voucher } from "./types.ts";
 
 export class RuleError extends Error {}
 const fail = (message: string): never => {
@@ -136,11 +136,14 @@ export const leftOpen = (s: State) => s.bookings.filter((b) => b.day < s.day && 
 /** A drip nobody reviewed before its time. It needs a new time, or a refund. */
 export const reviewMissed = (b: Booking, now: number) => b.status === "pending_review" && toMs(b.day, startOf(b)) <= now;
 
-/** Booked visits that a closure, new hours, a day off or a departure has left without anyone to do them. */
+/** The person now works at another lounge than the one this service belongs to. */
+export const movedAway = (s: State, l: { serviceId: string; staffId: string }) => getStaff(s, l.staffId).loungeId !== getService(s, l.serviceId).loungeId;
+
+/** Booked visits that a closure, new hours, a day off, a move or a departure has left without anyone to do them. */
 export const needsMoving = (s: State, now: number) =>
   s.bookings
     .filter((b) => ["pending_review", "confirmed"].includes(b.status) && toMs(b.day, startOf(b)) > now)
-    .filter((b) => !hostOpen(s, b.loungeId, b.day, b.lines) || b.lines.some((l) => !works(s, getStaff(s, l.staffId), b.day, l.start, l.minutes)))
+    .filter((b) => !hostOpen(s, b.loungeId, b.day, b.lines) || b.lines.some((l) => movedAway(s, l) || !works(s, getStaff(s, l.staffId), b.day, l.start, l.minutes)))
     .sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
 
 function checkHours({ opens, closes }: Hours, on = "") {
@@ -157,10 +160,11 @@ function cleanDays<T>(days: Record<number, T>, off: number[], check: (value: T, 
   return Object.fromEntries(kept) as Record<number, T>;
 }
 
-export type LoungeDetails = Omit<Lounge, "id" | "image" | "closures">;
-export const loungeDetails = ({ name, short, color, logo, address, phone, opens, closes, closedDays, otherHours }: Lounge): LoungeDetails =>
-  ({ name, short, color, logo, address, phone, opens, closes, closedDays, otherHours });
+export type LoungeDetails = Omit<Lounge, "id" | "closures">;
+export const loungeDetails = ({ name, short, color, logo, mark, image, address, phone, opens, closes, closedDays, otherHours }: Lounge): LoungeDetails =>
+  ({ name, short, color, logo, mark, image, address, phone, opens, closes, closedDays, otherHours });
 
+/** Opens a new lounge, or changes one when `id` is given. */
 export function saveLounge(s: State, id: string, input: LoungeDetails) {
   const name = input.name.trim();
   const short = input.short.trim();
@@ -169,7 +173,10 @@ export function saveLounge(s: State, id: string, input: LoungeDetails) {
   if (phone && phone.replace(/\D/g, "").length < 7) fail("Enter a full phone number.");
   if (input.closedDays.length > 6) fail("The lounge must open on at least one day.");
   checkHours(input);
-  Object.assign(getLounge(s, id), { ...input, name, short, phone, address: input.address.trim(), otherHours: cleanDays(input.otherHours, input.closedDays, checkHours) });
+  if (s.lounges.some((l) => l.id !== id && l.name.toLowerCase() === name.toLowerCase())) fail("Another lounge already has that name.");
+  const clean = { ...input, name, short, phone, address: input.address.trim(), otherHours: cleanDays(input.otherHours, input.closedDays, checkHours) };
+  if (id) return void Object.assign(getLounge(s, id), clean);
+  s.lounges.push({ ...clean, id: newId(s, "lounge"), closures: [] });
 }
 
 /** Closes one or more lounges. Visits already booked stay, and show up as needing a new time. */
@@ -187,12 +194,20 @@ export function addClosure(s: State, loungeIds: string[], input: Omit<Closure, "
   }
 }
 
+/** Changes one lounge's closure. */
+export function saveClosure(s: State, loungeId: string, id: string, input: Omit<Closure, "id">) {
+  const lounge = getLounge(s, loungeId);
+  const old = find(lounge.closures, (c) => c.id === id, "Closure");
+  addClosure(s, [loungeId], input);
+  lounge.closures = lounge.closures.filter((c) => c !== old);
+}
+
 export function removeClosure(s: State, loungeId: string, id: string) {
   const lounge = getLounge(s, loungeId);
   lounge.closures = lounge.closures.filter((c) => c.id !== id);
 }
 
-/** Adds someone to the schedule, or changes them when they have an id. */
+/** Adds someone to the schedule, or changes them when they have an id. With another lounge they move there now, and visits they had at the old one need someone else. */
 export function saveStaff(s: State, input: Staff) {
   const name = input.name.trim();
   if (!name) fail("Enter a name.");
@@ -201,7 +216,13 @@ export function saveStaff(s: State, input: Staff) {
   checkShift(input);
   const clean = { ...input, name, otherShifts: cleanDays(input.otherShifts, input.daysOff, checkShift) };
   if (!input.lastDay) delete clean.lastDay;
+  getLounge(s, input.loungeId);
   const i = s.staff.findIndex((x) => x.id === input.id);
+  if (i >= 0 && s.staff[i].loungeId !== input.loungeId) {
+    if (s.bookings.some((b) => b.status === "checked_in" && b.lines.some((l) => l.staffId === input.id && !l.done))) fail(`${name} is with a customer. Finish that visit first.`);
+    // What they can see follows them
+    for (const a of s.accounts) if (a.staffId === input.id) a.loungeIds = [input.loungeId];
+  }
   if (i >= 0) s.staff[i] = clean;
   else s.staff.push({ ...clean, id: newId(s, "staff") });
 }
@@ -535,7 +556,7 @@ export function reviewDrip(s: State, now: number, bookingId: string, staffId: st
     b.confirmedAt = now;
     notifyBooking(s, now, b, "confirmed");
   } else {
-    cancelBooking(s, now, bookingId, "lounge", "Clinical review", "staff");
+    cancelBooking(s, now, bookingId, "lounge", "Health check", "staff");
   }
 }
 
@@ -707,6 +728,60 @@ export function moveVisit(s: State, now: number, bookingId: string, lineId: stri
   b.lines = lines;
   if (!newTime) return;
   notifyBooking(s, now, b, "rescheduled");
+}
+
+// A visit's services
+
+/** Why this service can't go in a visit, or "" if it can. An empty `lineId` adds it at the end; otherwise it takes that line's place. */
+export function serviceProblem(s: State, now: number, bookingId: string, lineId: string, serviceId: string, staffId: string) {
+  const b = getBooking(s, bookingId);
+  if (!["pending_review", "confirmed", "checked_in"].includes(b.status) || b.day < s.day) return "This visit's services can't be changed.";
+  const service = getService(s, serviceId);
+  const old = b.lines.find((l) => l.id === lineId);
+  if (!service.active) return "That service is not offered right now.";
+  if (service.kind === "drip" || (old && isDrip(s, [old.serviceId]))) return "A drip needs its own booking, for the health check.";
+  if (old?.done) return "That service is already finished.";
+  if (b.lines.some((l) => l.id !== lineId && l.serviceId === serviceId)) return "That service is already in this visit.";
+  if (!staffFor(s, serviceId).some((x) => x.id === staffId)) return "That staff member doesn't do this service.";
+  const line = lineWith(s, now, b, lineId, serviceId, staffId);
+  const lines = [...b.lines.filter((l) => l.id !== lineId), line];
+  if (!hostOpen(s, b.loungeId, b.day, [line])) return `${getLounge(s, b.loungeId).name} closes before this would end.`;
+  const over = b.lines.find((l) => l.id !== lineId && l.start < line.start + line.minutes && line.start < l.start + l.minutes);
+  if (over && !canRunTogether(s, [over, line])) return `This runs into ${getService(s, over.serviceId).name}.`;
+  if (doubled(lines) || !isFree(s, now, staffId, b.day, line.start, line.minutes, service.buffer, b.id)) return `${getStaff(s, staffId).name} isn't free at ${clock(line.start)}.`;
+  return "";
+}
+
+function lineWith(s: State, now: number, b: Booking, lineId: string, serviceId: string, staffId: string): Line {
+  const { minutes, price } = getService(s, serviceId);
+  const old = b.lines.find((l) => l.id === lineId);
+  const end = Math.max(...b.lines.map((l) => l.start + l.minutes + getService(s, l.serviceId).buffer));
+  // Someone already here can't start an extra service in the past
+  const soon = b.status === "checked_in" ? Math.ceil(minuteOf(now) / 5) * 5 : 0;
+  return { id: lineId, serviceId, staffId, minutes, price: old?.serviceId === serviceId ? old.price : price, done: false, start: old?.start ?? Math.max(end, soon) };
+}
+
+/** Swaps a service for another at the same time, or adds one at the end. The reservation fee stays as it was. */
+export function setVisitService(s: State, now: number, bookingId: string, lineId: string, serviceId: string, staffId: string) {
+  const problem = serviceProblem(s, now, bookingId, lineId, serviceId, staffId);
+  if (problem) fail(problem);
+  const b = getBooking(s, bookingId);
+  const line = lineWith(s, now, b, lineId, serviceId, staffId);
+  if (lineId) b.lines = b.lines.map((l) => (l.id === lineId ? line : l));
+  else b.lines.push({ ...line, id: newId(s, "L") });
+}
+
+/** Takes one service out. The others keep their times. */
+export function removeVisitService(s: State, now: number, bookingId: string, lineId: string) {
+  const b = getBooking(s, bookingId);
+  const line = find(b.lines, (l) => l.id === lineId, "Service");
+  if (!["pending_review", "confirmed", "checked_in"].includes(b.status) || b.day < s.day) fail("This visit's services can't be changed.");
+  if (b.lines.length < 2) fail("A visit needs at least one service. Cancel the visit instead.");
+  if (line.done) fail("That service is already finished.");
+  if (isDrip(s, [line.serviceId])) fail("A drip can't be taken out. Cancel the visit instead.");
+  const first = startOf(b);
+  b.lines = b.lines.filter((l) => l.id !== lineId);
+  if (startOf(b) !== first && b.status !== "checked_in") notifyBooking(s, now, b, "rescheduled");
 }
 
 /** Archives the last event of this name for a booking, so an undone tap doesn't count in reports. */
@@ -1050,6 +1125,42 @@ export function settlement(s: State, month: string) {
   });
 }
 
+/** Copies one discount line from the day's POS report. */
+export function addPosDiscount(s: State, input: { loungeId: string; receipt: string; value: number; day: string }) {
+  const receipt = input.receipt.trim().toUpperCase();
+  if (!receipt) fail("Enter the receipt number.");
+  if (!(input.value > 0)) fail("Enter the discount.");
+  if (s.posDiscounts.some((p) => p.loungeId === input.loungeId && p.receipt === receipt && p.day === input.day)) fail("That receipt is already listed.");
+  s.posDiscounts.push({ ...input, id: `D-${s.nextId++}`, receipt });
+}
+
+/** For a line typed in wrong. */
+export function removePosDiscount(s: State, id: string) {
+  if (!s.posDiscounts.some((p) => p.id === id)) fail("That discount was already removed.");
+  s.posDiscounts = s.posDiscounts.filter((p) => p.id !== id);
+}
+
+/** Notes why a row doesn't match. An empty note opens it again. */
+export function resolveMismatch(s: State, key: string, note: string) {
+  if (note.trim()) s.resolved[key] = note.trim();
+  else delete s.resolved[key];
+}
+
+export function saveRules(s: State, settings: Partial<State["settings"]>, pairs: State["pairs"]) {
+  Object.assign(s.settings, settings);
+  s.pairs = { ...pairs };
+}
+
+/** Corrects the email of someone just registered, and sends the code there. */
+export function fixNewEmail(s: State, now: number, customerId: string, input: string) {
+  const customer = getCustomer(s, customerId);
+  if (customer.verified) fail("This email is already verified.");
+  const existing = findByEmail(s, input);
+  if (existing && existing.id !== customerId) fail("This email already has an account.");
+  customer.email = input.trim().toLowerCase();
+  sendCode(s, now, input, "receptionist");
+}
+
 /** Compares app redemptions with the POS discount lines for one day. */
 export function reconcile(s: State, day: string) {
   const pos = s.posDiscounts.filter((p) => p.day === day);
@@ -1092,11 +1203,12 @@ export function cleanMobile(input = "") {
 /** The number a customer can read out when their QR won't scan. */
 export const memberNumber = (c: Customer) => `MAD-${String(c.member).padStart(8, "0").replace(/(\d{4})$/, "-$1")}`;
 
-export function saveProfile(s: State, now: number, id: string, input: { name: string; birthday: string; mobile: string }) {
+/** The customer changes their own details, or reception does it for them. */
+export function saveProfile(s: State, now: number, id: string, input: { name: string; birthday: string; mobile: string; language?: Customer["language"]; marketing?: boolean }, source: "pwa" | "receptionist" = "pwa") {
   const c = getCustomer(s, id);
   const mobile = cleanMobile(input.mobile);
-  if (!c.mobile && mobile) track(s, now, "Mobile Number Added", "pwa", { customer_id: id, via: "profile" });
-  Object.assign(c, { name: input.name.trim() || c.name, birthday: input.birthday, mobile });
+  if (!c.mobile && mobile) track(s, now, "Mobile Number Added", source, { customer_id: id, via: "profile" });
+  Object.assign(c, { ...input, name: input.name.trim() || c.name, birthday: input.birthday, mobile });
 }
 
 export const findByEmail = (s: State, email: string) => s.customers.find((c) => c.email === email.trim().toLowerCase());
@@ -1232,7 +1344,7 @@ function send(s: State, now: number, customerId: string, bookingId: string, type
     ...extra };
   if (channel === "Email") m.email ??= c?.email;
   if (channel === "SMS") {
-    const text = messageText(m, c?.language ?? "en");
+    const text = messageText(m, c?.language ?? "en", s.wording);
     m.segments = Math.ceil((text.title.length + text.body.length + 1) / 160);
     m.cost = money(m.segments * s.settings.smsCost);
   }
@@ -1385,7 +1497,7 @@ export function openMessage(s: State, now: number, id: string) {
   m.read = true;
 }
 
-export const serviceImage = (service: Service): ProductImageName => service.image ?? ({ lashes: "lashes", nails: "polish", brows: "brow", drip: "vial" } as const)[service.kind];
+export const serviceImage = (service: Omit<Service, "id">): Picture => service.image ?? ({ lashes: "lashes", nails: "polish", brows: "brow", drip: "vial" } as Record<string, Picture>)[service.kind] ?? "orb";
 export const bookingImage = (s: State, b: Booking) => {
   const kinds = b.lines.map((l) => getService(s, l.serviceId).kind);
   return kinds.includes("lashes") && kinds.includes("nails") ? "duo" : serviceImage(getService(s, b.lines[0].serviceId));

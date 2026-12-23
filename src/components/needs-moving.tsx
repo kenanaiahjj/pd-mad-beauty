@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { usePanels } from "@/components/panels";
-import { awayWhy, bookingName, getCustomer, getLounge, getStaff, leftOpen, needsMoving, reviewMissed, startOf } from "@/lib/demo/rules";
+import { awayWhy, bookingName, getCustomer, getLounge, getStaff, leftOpen, movedAway, needsMoving, reviewMissed, startOf } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
@@ -19,10 +19,11 @@ export function NeedsMoving({ loungeId = "" }: { loungeId?: string }) {
       note={(b) => {
         const why = b.lines.flatMap((l) => {
           const x = getStaff(s, l.staffId);
+          if (movedAway(s, l)) return [`${x.name} now works at ${getLounge(s, x.loungeId).name}`];
           const away = awayWhy(s, x, b.day);
           return away === "Closed" ? [`${getLounge(s, x.loungeId).name} is closed`] : away === "Day off" ? [`${x.name} is off`] : away ? [`${x.name} won’t be working here`] : [];
         });
-        return [...new Set(why)].join(", ") || (reviewMissed(b, now) ? "Its time passed before the clinical review" : "Outside the new hours");
+        return [...new Set(why)].join(", ") || (reviewMissed(b, now) ? "Its time passed before the health check" : "Outside the new hours");
       }}
     />
   );

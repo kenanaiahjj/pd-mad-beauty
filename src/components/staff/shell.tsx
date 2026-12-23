@@ -29,7 +29,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     { href: "/me/clients", label: "Clients" },
     { href: "/me/alerts", label: "Alerts" },
     { href: "/me/profile", label: "Profile" },
-    ...(isClinical(me.role) ? [{ href: "/me/clinical", label: `Review${waiting ? ` (${waiting})` : ""}` }] : []),
+    ...(isClinical(me.role) ? [{ href: "/me/clinical", label: `Checks${waiting ? ` (${waiting})` : ""}` }] : []),
   ];
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[560px] px-4 pt-[max(env(safe-area-inset-top),20px)] pb-28 sm:pb-16">
@@ -41,7 +41,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <Glide axis="xy" radius="rounded-full" marked={tabs.findIndex((t) => t.href === path)} markClassName="bg-card shadow-(--shadow-float)" className="flex grow flex-wrap">
         {tabs.map((t) => <Link key={t.href} data-glide href={t.href} aria-current={path === t.href ? "page" : undefined} className={cn("flex h-11 items-center rounded-full px-2.5 text-[15px] sm:px-4", "transition-[color] duration-100", path !== t.href && "text-muted-foreground")}>{t.label}</Link>)}
         </Glide>
-        <Button size="icon" aria-label="New booking" title="New booking" className="max-sm:fixed max-sm:right-4 max-sm:bottom-[max(env(safe-area-inset-bottom),24px)] max-sm:z-20 max-sm:size-14 max-sm:shadow-(--shadow-float)" onClick={() => show({ kind: "booking", own: true })}><Plus /></Button>
+        <Button aria-label="New booking" className={cn("h-11 max-sm:fixed max-sm:right-4 max-sm:bottom-[max(env(safe-area-inset-bottom),24px)] max-sm:z-20 max-sm:h-14 max-sm:px-6 max-sm:text-base max-sm:shadow-(--shadow-float)", path === "/me/clinical" && "max-sm:hidden")} onClick={() => show({ kind: "booking", own: true })}><Plus data-icon="inline-start" />Book</Button>
       </nav>
       {children}
     </div>

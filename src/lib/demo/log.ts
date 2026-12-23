@@ -1,8 +1,10 @@
 // The activity log. It compares the data before and after each staff action, so no screen can forget to log one.
 import { ROLES } from "./accounts.ts";
+import { kindName } from "./catalog.ts";
 import { bookingName, getCustomer, getLounge, getService, getStaff, peso, startOf } from "./rules.ts";
 import { clock, dateLabel } from "./time.ts";
-import type { Booking, Closure, LogArea, Settings, State } from "./types.ts";
+import { TEXT } from "./messages.ts";
+import type { Booking, Closure, LogArea, MessageType, Settings, State } from "./types.ts";
 
 export const AREAS: LogArea[] = ["Bookings", "Customers", "Points", "Money", "Settings", "Access"];
 const KEEP = 1000;
@@ -32,8 +34,11 @@ export function changes(before: State, after: State): Change[] {
     if (!old) add("Customers", "", `Registered ${c.name}`);
     else if (old.notes !== c.notes || old.allergy !== c.allergy) add("Customers", "", `Changed the notes or allergy for ${c.name}`);
     else if (old.email !== c.email) add("Customers", "", `Changed the email of ${c.name}`);
+    else if (!same([old.name, old.mobile, old.birthday, old.language, old.marketing], [c.name, c.mobile, c.birthday, c.language, c.marketing])) add("Customers", "", old.name === c.name ? `Changed the details of ${c.name}` : `Renamed ${old.name} to ${c.name}`);
     else if (!old.verified && c.verified) add("Customers", "", `Verified the email of ${c.name}`);
   }
+
+  for (const c of before.customers) if (!after.customers.some((x) => x.id === c.id)) add("Customers", "", `Removed the registration of ${c.name}`);
 
   for (const b of after.bookings) {
     const old = before.bookings.find((x) => x.id === b.id);
@@ -52,10 +57,17 @@ export function changes(before: State, after: State): Change[] {
     if (old.day !== b.day || startOf(old) !== startOf(b)) say(`Moved ${name} from ${when(old)} to ${when(b)}`);
     for (const l of b.lines) {
       const was = old.lines.find((x) => x.id === l.id);
+      if (!was) say(`Added ${getService(after, l.serviceId).name} to ${name}'s visit`);
+      if (was && was.serviceId !== l.serviceId) say(`Changed ${name}'s ${getService(after, was.serviceId).name} to ${getService(after, l.serviceId).name}`);
       if (was && was.staffId !== l.staffId) say(`Gave ${name}'s ${getService(after, l.serviceId).name} to ${getStaff(after, l.staffId).name}, from ${getStaff(after, was.staffId).name}`);
       if (was?.done && !l.done) say(`Reopened ${name}'s ${getService(after, l.serviceId).name}`);
       if (was && !was.done && l.done && b.status === "checked_in") say(`Finished ${name}'s ${getService(after, l.serviceId).name}`);
     }
+  }
+
+  for (const b of before.bookings) {
+    const now = after.bookings.find((x) => x.id === b.id);
+    for (const l of b.lines) if (now && !now.lines.some((x) => x.id === l.id)) add("Bookings", b.loungeId, `Took ${getService(after, l.serviceId).name} out of ${who(b.customerId)}'s visit`);
   }
 
   for (const p of after.payments) {
@@ -80,33 +92,57 @@ export function changes(before: State, after: State): Change[] {
       else if (old.status === "active") add("Points", v.loungeId, `Checked a ${what}`);
     }
   }
+  for (const p of after.posDiscounts) if (!before.posDiscounts.some((x) => x.id === p.id)) add("Money", p.loungeId, `Added the POS discount on receipt ${p.receipt}`);
+  for (const p of before.posDiscounts) if (!after.posDiscounts.some((x) => x.id === p.id)) add("Money", p.loungeId, `Removed the POS discount on receipt ${p.receipt}`);
+  for (const key of Object.keys(before.resolved)) if (!after.resolved[key]) add("Money", "", "Reopened a receipt that doesn't match");
   for (const [key, note] of Object.entries(after.resolved)) if (before.resolved[key] !== note) add("Money", "", `Resolved a receipt that didn't match: ${note}`);
 
   for (const k of Object.keys(after.settings) as (keyof Settings)[]) {
     if (before.settings[k] !== after.settings[k]) add("Settings", "", `Changed ${SETTING[k]} from ${before.settings[k]} to ${after.settings[k]}`);
   }
-  for (const [pair, on] of Object.entries(after.pairs)) if (before.pairs[pair] !== on) add("Settings", "", `${on ? "Allowed" : "Stopped"} ${pair.replace("+", " and ")} at the same time`);
+  for (const [pair, on] of Object.entries(after.pairs)) if (before.pairs[pair] !== on) add("Settings", "", `${on ? "Allowed" : "Stopped"} ${pair.split("+").map((k) => kindName(after, k).toLowerCase()).join(" and ")} at the same time`);
   for (const x of after.services) {
     const old = before.services.find((y) => y.id === x.id);
     if (!old) { add("Settings", x.loungeId, `Added the service ${x.name}`); continue; }
     if (old.price !== x.price) add("Settings", x.loungeId, `Changed the price of ${x.name} from ${peso(old.price)} to ${peso(x.price)}`);
+    if (!old.removed !== !x.removed) { add("Settings", x.loungeId, `${x.removed ? "Removed" : "Brought back"} the service ${x.name}`); continue; }
     if (old.active !== x.active) add("Settings", x.loungeId, `${x.active ? "Offered" : "Hid"} ${x.name}`);
     if (!same({ ...old, price: 0, active: true }, { ...x, price: 0, active: true })) add("Settings", x.loungeId, `Changed the service ${x.name}`);
   }
+  // Only what was there before and after, since adding or removing isn't reordering
+  const order = <T extends { id: string }>(list: T[], other: T[]) => list.filter((x) => other.some((y) => y.id === x.id)).map((x) => x.id);
+  for (const l of after.lounges) {
+    const at = (state: State) => state.services.filter((x) => x.loungeId === l.id && !x.removed);
+    if (!same(order(at(before), at(after)), order(at(after), at(before)))) add("Settings", l.id, `Changed the order of services at ${l.name}`);
+  }
+  if (!same(order(before.kinds, after.kinds), order(after.kinds, before.kinds))) add("Settings", "", "Changed the order of service types");
   for (const x of after.staff) {
     const old = before.staff.find((y) => y.id === x.id);
     if (!old) add("Settings", x.loungeId, `Added ${x.name} to the schedule`);
     else {
       if (old.lastDay !== x.lastDay) add("Settings", x.loungeId, x.lastDay ? `Set ${x.name}'s last day to ${dateLabel(x.lastDay)}` : `Put ${x.name} back on the schedule`);
-      if (!same({ ...old, lastDay: "" }, { ...x, lastDay: "" })) add("Settings", x.loungeId, `Changed the schedule of ${x.name}`);
+      if (old.loungeId !== x.loungeId) add("Settings", x.loungeId, `Moved ${x.name} from ${getLounge(before, old.loungeId).name} to ${getLounge(after, x.loungeId).name}`);
+      if (!same({ ...old, lastDay: "", loungeId: "" }, { ...x, lastDay: "", loungeId: "" })) add("Settings", x.loungeId, `Changed the schedule of ${x.name}`);
     }
   }
+  for (const x of before.staff) if (!after.staff.some((y) => y.id === x.id)) add("Settings", x.loungeId, `Removed ${x.name} from the schedule`);
+  for (const k of after.kinds) {
+    const old = before.kinds.find((x) => x.id === k.id);
+    if (!old) add("Settings", "", `Added the service type ${k.name}`);
+    else if (!same(old, k)) add("Settings", "", `Changed the service type ${k.name}`);
+  }
+  for (const k of before.kinds) if (!after.kinds.some((x) => x.id === k.id)) add("Settings", "", `Removed the service type ${k.name}`);
+  for (const type of new Set([...Object.keys(before.wording), ...Object.keys(after.wording)]) as Set<MessageType>)
+    if (!same(before.wording[type], after.wording[type])) add("Settings", "", `Changed the wording of “${(after.wording[type] ?? TEXT[type]).en.title}”`);
+  for (const l of before.lounges) if (!after.lounges.some((x) => x.id === l.id)) add("Settings", "", `Removed the lounge ${l.name}`);
   for (const l of after.lounges) {
-    const old = before.lounges.find((x) => x.id === l.id)!;
+    const old = before.lounges.find((x) => x.id === l.id);
+    if (!old) { add("Settings", l.id, `Added the lounge ${l.name}`); continue; }
     const days = (c: Closure) => `${dateLabel(c.from)}${c.to === c.from ? "" : ` to ${dateLabel(c.to)}`}: ${c.reason}`;
     for (const c of l.closures) if (!old.closures.some((x) => x.id === c.id)) add("Settings", l.id, `Closed ${l.name} on ${days(c)}`);
     for (const c of old.closures) if (!l.closures.some((x) => x.id === c.id)) add("Settings", l.id, `Removed the closure of ${l.name} on ${days(c)}`);
-    if (!same({ ...old, closures: [] }, { ...l, closures: [] })) add("Settings", l.id, `Changed the details of ${l.name}`);
+    if ((old.featured ?? "") !== (l.featured ?? "")) add("Settings", l.id, l.featured ? `Put ${getService(after, l.featured).name} on the banner at ${l.name}` : `Took down the banner at ${l.name}`);
+    if (!same({ ...old, closures: [], featured: "" }, { ...l, closures: [], featured: "" })) add("Settings", l.id, `Changed the details of ${l.name}`);
   }
   const form = after.healthForm;
   if (!same(before.healthForm, form)) add("Settings", after.staff.find((x) => x.name === form.approvedBy)?.loungeId ?? "", `${form.version === before.healthForm.version ? "Approved" : "Changed and approved"} the health questions, version ${form.version}`);
@@ -122,6 +158,7 @@ export function changes(before: State, after: State): Change[] {
     if (a.role !== "admin" && !same(old.loungeIds, a.loungeIds)) say(`Changed the lounges ${a.name} can see to ${a.loungeIds.map((id) => getLounge(after, id).name).join(", ")}`);
     if (old.name !== a.name || old.email !== a.email || old.staffId !== a.staffId) say(`Changed the account details of ${a.name}`);
   }
+  for (const a of before.accounts) if (!after.accounts.some((x) => x.id === a.id)) add("Access", "", `Cancelled the invite for ${a.name}`);
   return out;
 }
 

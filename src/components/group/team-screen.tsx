@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldTitle } from "@/components/ui/field";
-import { type AccountInput, fitsRole, INVITE_DAYS, inviteOver, loungesOf, needsStaff, resendInvite, ROLE_IDS, ROLES, saveAccount, setAccess, withoutAccount } from "@/lib/demo/accounts";
+import { type AccountInput, cancelInvite, fitsRole, INVITE_DAYS, inviteOver, loungesOf, needsStaff, resendInvite, ROLE_IDS, ROLES, saveAccount, setAccess, withoutAccount } from "@/lib/demo/accounts";
 import { act } from "@/lib/demo/act";
 import { getLounge, hasLeft } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
@@ -125,6 +125,8 @@ function Editor({ form, onChange, onClose }: { form: Form; onChange: (form: Form
               {account.status === "invited" && <Button type="button" variant="outline" onClick={() => { if (act((st, now) => resendInvite(st, now, account.id), `New invite for ${account.name}`).ok) onClose(); }}>Send a new invite</Button>}
               {account.status === "off" ? (
                 <Button type="button" variant="outline" onClick={() => { if (act((st, now) => setAccess(st, now, account.id, true, st.using.group), `Access is on for ${account.name}`).ok) onClose(); }}>Turn on access</Button>
+              ) : !account.seen ? (
+                <Button type="button" variant="destructive" onClick={() => { if (act((st) => cancelInvite(st, account.id), `Invite for ${account.name} cancelled`, (st) => void st.accounts.push(account)).ok) onClose(); }}>Cancel the invite</Button>
               ) : account.id !== s.using.group && <Button type="button" variant="destructive" onClick={() => setTurningOff(true)}>Turn off access</Button>}
             </div>
           )}

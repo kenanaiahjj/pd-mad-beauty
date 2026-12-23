@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BookingStatusBadge, FEE, FIL_FEE } from "@/components/booking-status";
 import { TimePicker } from "@/components/time-picker";
+import { LoungeMark } from "@/components/lounge-mark";
 import { ProductImage } from "@/components/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -78,7 +79,7 @@ export function VisitScreen() {
         {milestone && <MilestoneReached id={b.id} visits={milestone.visits} earned={earned} />}
         <Panel>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-5">
-            <h2 className="title">{getLounge(s, b.loungeId).name}</h2>
+            <div className="flex min-w-0 items-center gap-3.5"><LoungeMark seal lounge={getLounge(s, b.loungeId)} /><h2 className="title">{getLounge(s, b.loungeId).name}</h2></div>
             {b.status === "confirmed" ? <span className="text-sm text-muted-foreground tabular-nums">{b.id}</span> : <BookingStatusBadge lang={lang} status={b.status} />}
           </div>
           <div className="flex flex-col gap-3">
