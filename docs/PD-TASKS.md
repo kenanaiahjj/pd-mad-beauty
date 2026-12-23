@@ -1,9 +1,9 @@
 # MAD Beauty: product design tasks
 
-2026-12-22. All 50 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 38 done, 1 in progress, 11 to do. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
+2026-12-23. The first 62 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 48 done, 14 to do. Tasks 63 to 71 are finished but not on the board yet. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
 
 ## Foundations
-1. [PD] Review and sign off the visual style (light pink)
+1. [PD] Review and sign off the new look (neutral, with rose accents)
 2. [PD] Map the main flows: register, book, pay the fee, earn points, redeem
 3. ✓ [PD] Design the shared components for the customer app and dashboards
 4. [PD] Design lounge branding: name, logo and colour per lounge
@@ -61,9 +61,32 @@
 44. ✓ [PD] Redesign the booking confirmed screen to be memorable
 45. ✓ [PD] Open staff add screens in a side panel
 46. ✓ [PD] List the gaps and likely requests outside the brief
-47. [PD] Fix the before-launch gaps: saved prices, staff who leave, lounge contacts, customer email, opening hours (in progress)
+47. ✓ [PD] Fix the before-launch gaps: saved prices, staff who leave, lounge contacts, customer email, opening hours
 48. [PD] Fix the smaller audit items (P2 and P3)
-49. [PD] Confirm open questions with MAD Beauty: walk-in drip fee, roles, service names and prices
+49. [PD] Confirm open questions with MAD Beauty: walk-in drip fee, roles, service menu (hair, facial) and prices, reception reports, two-lounge visits
 50. [PD] Test the app on a real iPhone, Android phone and tablet
+51. ✓ [PD] Make the customer app quieter and more premium, after Lovi
+52. ✓ [PD] Improve spacing and hierarchy and cut wording across the customer app
+53. ✓ [PD] Redesign the manager's Today page and Group overview to be quicker to read
+54. ✓ [PD] Tighten the reception calendar: slim arrivals, simpler filters, help button
+55. ✓ [PD] Redesign the remaining reception, staff, manager and group admin pages
+56. ✓ [PD] Recheck the app against the brief and fix the gaps: vouchers, points, drips, two-lounge visits, manager PIN
+57. ✓ [PD] Polish components and styling against Lovi, in several passes
+58. ✓ [PD] Put the prototype on GitHub in a private repo
+59. [PD] Get the shorter consent wording and Filipino text approved
+60. [PD] Get real lounge details from MAD Beauty: addresses, phone numbers, hours, holidays
+61. [PD] Get Lovely Nest's doctor to approve the health questions, and decide if drips wait for it
+62. ✓ [PD] Test the app in Safari on the iPhone simulator and fix what it shows
+
+## To add to the board
+63. ✓ [PD] Polish focus, hover, pressed and error states across the app
+64. ✓ [PD] Make staff, reception, manager and group pages easier to read and fit tablets
+65. ✓ [PD] Fill in missing states and fix the UX problems found in the audit
+66. ✓ [PD] Rework reception and staff handover, and open panels as windows on tablets
+67. ✓ [PD] Simplify the wallet: one QR code at a time, with vouchers and points history in tabs
+68. ✓ [PD] Prepare for growth: large teams and menus, service search, any date in My day
+69. ✓ [PD] Redesign the member card with light and motion, and shorten it on Home
+70. ✓ [PD] Design the voucher ticket and add small tickets to the wallet
+71. ✓ [PD] Add visit milestones
 
 Done means built and polished on sample data; the visual sign-off is task 1.
