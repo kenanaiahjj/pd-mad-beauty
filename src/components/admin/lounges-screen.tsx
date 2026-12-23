@@ -50,7 +50,7 @@ function LoungeForm({ lounge }: { lounge: Lounge }) {
               <FieldTitle>Logo</FieldTitle>
               {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded data address */}
               {form.logo && <img src={form.logo} alt={`${form.name} logo`} className="h-12 w-auto! self-start object-contain" />}
-              <label className={buttonVariants({ variant: "secondary", className: "h-11 w-auto! cursor-pointer self-start has-focus-visible:ring-3 has-focus-visible:ring-ring/50 relative" })}>
+              <label className={buttonVariants({ variant: "secondary", className: "h-11 w-auto! cursor-pointer self-start has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring relative" })}>
               {form.logo ? "Replace logo" : "Choose logo"}
               <input
                 type="file"

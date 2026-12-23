@@ -15,6 +15,7 @@ import { SheetHandle } from "@/components/ui/sheet-handle";
 import { act } from "@/lib/demo/act";
 import { checkCode, CODE, findByEmail, register, sendCode, startRegistration } from "@/lib/demo/rules";
 import { run, useDemo } from "@/lib/demo/store";
+import { useProblem } from "@/components/use-problem";
 import { cn } from "@/lib/utils";
 import { enter, type Turn, turnFrom } from "../motion";
 import { useLang } from "../use-me";
@@ -22,7 +23,7 @@ import { useLang } from "../use-me";
 /** Only addresses inside this app. */
 const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) && !/^\/(start|profile)/.test(next) ? next : "/");
 
-const bigInput = "h-15 w-full min-w-0 rounded-full border border-border bg-muted px-6 text-[17px] outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+const bigInput = "h-15 w-full min-w-0 rounded-full border border-transparent bg-muted px-6 text-[17px] outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-ring/12 aria-invalid:border-bad-line aria-invalid:ring-bad-line/12";
 
 export function StartScreen() {
   const { state, now } = useDemo();
@@ -36,6 +37,7 @@ export function StartScreen() {
   const [error, setError] = useState("");
   const [started, setStarted] = useState(0);
   const [form, setForm] = useState({ name: "", birthday: "", mobile: "", consent: false, marketing: false });
+  const [problem, onInvalid] = useProblem(email, lang);
   const field = useRef<HTMLInputElement>(null);
   const sheet = useRef<HTMLFormElement>(null);
   const open = step !== "hello";
@@ -109,12 +111,12 @@ export function StartScreen() {
             <span className="block">{t("booked.", "booked na.")}</span>
           </h1>
         </div>
-        <div className="flex w-full flex-col gap-2">
-          <button type="button" onClick={() => go("email")} className="h-15 w-full cursor-pointer rounded-full bg-white text-[17px] font-medium text-foreground transition-[scale] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-white active:scale-[0.97]">{t("Continue with email", "Magpatuloy gamit ang email")}</button>
+        <div className="flex w-full flex-col gap-2 [--ring-line:#fff]">
+          <button type="button" onClick={() => go("email")} className="h-15 w-full cursor-pointer rounded-full bg-white text-[17px] font-medium text-foreground transition-[scale] duration-150 outline-none active:scale-[0.97]">{t("Continue with email", "Magpatuloy gamit ang email")}</button>
         </div>
-        <div role="group" aria-label="Language" className="flex gap-1 pt-3">
+        <div role="group" aria-label="Language" className="flex gap-1 pt-3 [--ring-line:#fff]">
           {([["en", "English"], ["fil", "Filipino"]] as const).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={lang === value} onClick={() => run((s) => void (s.lang = value))} className="h-11 cursor-pointer rounded-full px-4 text-[15px] text-foreground transition-[scale] duration-150 active:scale-[0.97] outline-none focus-visible:ring-3 focus-visible:ring-white aria-pressed:font-medium aria-pressed:underline aria-pressed:underline-offset-6">{label}</button>
+            <button key={value} type="button" aria-pressed={lang === value} onClick={() => run((s) => void (s.lang = value))} className="h-11 cursor-pointer rounded-full px-4 text-[15px] text-foreground transition-[scale] duration-150 active:scale-[0.97] outline-none aria-pressed:font-medium aria-pressed:underline aria-pressed:underline-offset-6">{label}</button>
           ))}
         </div>
       </div>
@@ -160,7 +162,7 @@ export function StartScreen() {
               <input ref={field} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }} autoComplete="one-time-code" inputMode="numeric" aria-label={t("6-digit code", "6-digit code")} aria-invalid={!!error} aria-describedby={error ? "code-error" : undefined} placeholder={t("6-digit code", "6-digit code")} className={cn(bigInput, "mt-8 tabular-nums", error && "shake")} />
               {error && <p id="code-error" role="alert" className="reveal px-6 pt-2 pb-1 text-[15px] text-destructive">{error}</p>}
               <Button size="cta" type="submit" className="mt-3" disabled={code.length < 6}>{t("Continue", "Magpatuloy")}</Button>
-              <button type="button" disabled={wait > 0} onClick={send} className="mx-auto mt-3 flex h-11 items-center cursor-pointer rounded-full px-4 text-[15px] font-medium text-accent-foreground tabular-nums transition-[scale] duration-150 enabled:active:scale-[0.97] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:font-normal disabled:text-muted-foreground">
+              <button type="button" disabled={wait > 0} onClick={send} className="mx-auto mt-3 flex h-11 items-center cursor-pointer rounded-full px-4 text-[15px] font-medium text-accent-foreground tabular-nums transition-[scale] duration-150 enabled:active:scale-[0.97] outline-none disabled:cursor-default disabled:font-normal disabled:text-muted-foreground">
                 {wait > 0 ? t(`Send again in ${wait}s`, `Ipadala ulit sa ${wait}s`) : t("Send a new code", "Magpadala ng bagong code")}
               </button>
               {state.otp && <p className="pt-3 text-center text-sm text-muted-foreground">Preview code: <strong className="font-medium text-foreground tabular-nums">{state.otp.code}</strong></p>}
@@ -174,7 +176,8 @@ export function StartScreen() {
             <form ref={sheet} onSubmit={(e) => { e.preventDefault(); send(); }}>
               <h2 className="display pr-12">{t("Your email", "Email mo")}</h2>
               <p className="pt-2 text-muted-foreground">{t("We’ll send a 6‑digit code.", "Magpapadala kami ng 6‑digit code.")}</p>
-              <input ref={field} onFocus={() => !started && setStarted(Date.now())} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" placeholder={t("name@email.com", "name@email.com")} className={cn(bigInput, "mt-8")} />
+              <input ref={field} onFocus={() => !started && setStarted(Date.now())} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onInvalid={onInvalid} aria-label="Email" aria-invalid={!!problem} aria-describedby={problem ? "email-error" : undefined} placeholder={t("name@email.com", "name@email.com")} className={cn(bigInput, "mt-8", problem && "shake")} />
+              {problem && <p id="email-error" role="alert" className="reveal px-6 pt-2 pb-1 text-[15px] text-destructive">{problem}</p>}
               <Button size="cta" type="submit" className="mt-3" disabled={!email.trim()}>{t("Continue", "Magpatuloy")}</Button>
             </form>
           )}

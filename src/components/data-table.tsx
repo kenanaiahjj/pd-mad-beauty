@@ -19,7 +19,7 @@ export function DataTable({ head, rows, empty = "Nothing here yet.", stack = hea
   const as = STACK[stack];
   return (
     // Runs 12px past the card's text on both sides, so the row highlight has room
-    <div className="@container -mx-3 overflow-x-auto">
+    <div className="@container -mx-3 overflow-x-auto [--ring-offset:-2px]">
       <Table role="table" className={cn("tabular-nums", as.block)}>
         <TableHeader role="rowgroup" className={as.head}>
           <TableRow role="row">{head.map((h, i) => <TableHead key={i} role="columnheader" className={cn("align-bottom font-normal text-muted-foreground", h.right && "text-right", h.width)}>{h.label || <span className="sr-only">Actions</span>}</TableHead>)}</TableRow>

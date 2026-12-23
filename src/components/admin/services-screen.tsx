@@ -72,7 +72,7 @@ export function ServicesScreen() {
                   <legend className="pb-2 text-sm font-medium">Picture</legend>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(PICTURES[edit.kind]).map(([name, label]) => (
-                      <label key={name} className="cursor-pointer rounded-lg p-1 transition-shadow duration-150 has-checked:shadow-[inset_0_0_0_2px_var(--primary)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+                      <label key={name} className="cursor-pointer rounded-lg p-1 transition-shadow duration-150 has-checked:shadow-[inset_0_0_0_2px_var(--primary)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
                         <input type="radio" name="picture" className="sr-only" aria-label={label} checked={serviceImage(edit) === name} onChange={() => setEdit({ ...edit, image: name as ProductImageName })} />
                         <ProductImage name={name as ProductImageName} sizes="56px" className="size-14 rounded-lg" />
                       </label>

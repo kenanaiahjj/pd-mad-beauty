@@ -85,7 +85,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3 hover:bg-transparent [&_svg]:size-7! [&_svg]:rounded-full [&_svg]:bg-fill-strong [&_svg]:p-1.5 [&_svg]:text-muted-foreground"
+                className="absolute top-3 right-3 hover:bg-transparent [--ring-offset:-5px] [&_svg]:size-7! [&_svg]:rounded-full [&_svg]:bg-fill-strong [&_svg]:p-1.5 [&_svg]:text-muted-foreground"
                 size="icon"
               />
             }

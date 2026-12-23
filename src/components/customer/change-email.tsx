@@ -19,7 +19,7 @@ export function ChangeEmail({ customerId, email, atCounter = false, row }: { cus
   const [next, setNext] = useState("");
   return (
     <>
-      <Button type="button" variant={row ? "ghost" : "outline"} className={row ? "-mx-px h-14 w-[calc(100%+2px)] justify-between gap-4 rounded-none px-0 text-base font-normal hover:bg-transparent active:scale-100" : "self-start"} aria-label={row ? `${t("Change email", "Palitan ang email")}, ${email}` : undefined} onClick={() => { setNext(""); setStep("email"); }}>{row ?? t("Change email", "Palitan ang email")}</Button>
+      <Button type="button" variant={row ? "ghost" : "outline"} className={row ? "-mx-3 h-14 w-[calc(100%+24px)] justify-between gap-4 rounded-xl px-[11px] [--ring-offset:-2px] text-base font-normal hover:bg-transparent active:scale-100" : "self-start"} aria-label={row ? `${t("Change email", "Palitan ang email")}, ${email}` : undefined} onClick={() => { setNext(""); setStep("email"); }}>{row ?? t("Change email", "Palitan ang email")}</Button>
       <Dialog open={step === "email"} onOpenChange={(open) => !open && setStep("")}>
         <DialogContent>
           <DialogHeader>
@@ -39,7 +39,7 @@ export function ChangeEmail({ customerId, email, atCounter = false, row }: { cus
           >
             <FieldGroup>
               <p className="wrap-anywhere text-muted-foreground">{t("Now", "Ngayon")} · {email}</p>
-              <TextField label={t("New email", "Bagong email")} type="email" required autoComplete={atCounter ? "off" : "email"} value={next} onChange={setNext} />
+              <TextField label={t("New email", "Bagong email")} type="email" lang={atCounter ? "en" : lang.lang} required autoComplete={atCounter ? "off" : "email"} value={next} onChange={setNext} />
               <Button size="cta" type="submit" disabled={!next.trim()}>{t("Send code", "Ipadala ang code")}</Button>
             </FieldGroup>
           </form>

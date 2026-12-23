@@ -36,6 +36,30 @@ export function WalletScreen() {
     <main className="min-h-dvh pt-[max(env(safe-area-inset-top),44px)] pb-32">
       <h1 className="display px-5 pb-5">Wallet</h1>
       <div className="px-4 pb-2"><MemberCard /></div>
+      {/* They run out in a day, so they come before everything else */}
+      {vouchers.length > 0 && (
+        <div className="flex flex-col gap-2 pb-2">
+          {vouchers.map((v) => (
+            <Panel key={v.code}>
+              <div className="flex items-start justify-between gap-4">
+                <h2>
+                  <span className="block font-heading text-[40px] leading-none font-medium tracking-[-0.03em]">{peso(v.value)}</span>
+                  <span className="block pt-2 text-sm text-muted-foreground">{v.scenario === "a" ? t("Discount", "Bawas") : "Voucher"}</span>
+                </h2>
+                <p className="text-right text-sm text-muted-foreground tabular-nums">
+                  {v.status === "active" ? <>{t("One use, until", "Isang gamit, hanggang")}<span className="block text-base text-foreground">{stamp(v.expires, lang)}</span></> : t("At the counter", "Nasa counter")}
+                </p>
+              </div>
+              {v.status === "active" && (
+                <div className="mt-5 flex flex-col items-center gap-4 border-t pt-6">
+                  <Qr value={v.code} label={t("Voucher QR code", "Voucher QR code")} className="size-40" />
+                  <p className="text-lg font-medium tracking-[0.02em]">{v.code}</p>
+                </div>
+              )}
+            </Panel>
+          ))}
+        </div>
+      )}
       <Panel className="flex flex-col items-center text-center">
         <Qr value={memberCode(me.id)} label={t("Your member QR code", "Ang member QR code mo")} className="size-44" />
         <p className="pt-5 font-medium tabular-nums">{memberNumber(me)}</p>
@@ -51,22 +75,6 @@ export function WalletScreen() {
         ) : (
           <div className="px-4 py-2"><Link href="/voucher" className={buttonVariants({ size: "cta" })}>{t("Make a voucher", "Gumawa ng voucher")}</Link></div>
         )}
-        {vouchers.map((v) => (
-          <Panel key={v.code} className="p-2">
-            <div className="aura flex items-end justify-between gap-3 rounded-xl p-5 pt-14 text-white">
-              <span className="aura-light" aria-hidden="true" />
-              <h2 className="font-heading text-4xl leading-none font-medium tracking-[-0.03em]">{peso(v.value)} <span className="block pt-2 font-sans text-[15px] font-normal tracking-[-0.02em]">{v.scenario === "a" ? t("discount", "bawas") : "voucher"}</span></h2>
-              <span className="rounded-full bg-white px-3.5 py-2 text-sm font-medium text-foreground">{v.status === "active" ? t("Ready to use", "Puwede nang gamitin") : t("At the counter", "Nasa counter")}</span>
-            </div>
-            {v.status === "active" && (
-              <div className="flex flex-col items-center gap-3 px-3 pt-6 pb-4 text-center">
-                <Qr value={v.code} label={t("Voucher QR code", "Voucher QR code")} className="size-40" />
-                <p className="font-heading text-2xl font-medium tracking-[0.04em]">{v.code}</p>
-                <p className="text-sm text-muted-foreground">{t("One use, until", "Isang gamit, hanggang")} {stamp(v.expires, lang)}</p>
-              </div>
-            )}
-          </Panel>
-        ))}
         {me.credit > 0 && <Panel className="flex justify-between"><span>{t("Store credit", "Store credit")}</span><span className="tabular-nums">{peso(me.credit)}</span></Panel>}
       </div>
       <Panel className="mt-2 pb-3">

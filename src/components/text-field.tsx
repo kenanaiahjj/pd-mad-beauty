@@ -1,7 +1,10 @@
+"use client";
+
 import { useId } from "react";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { DateInput } from "@/components/date-input";
 import { Input } from "@/components/ui/input";
+import { useProblem } from "@/components/use-problem";
 
 type Props = Omit<React.ComponentProps<typeof Input>, "onChange" | "value"> & {
   label: string;
@@ -14,13 +17,16 @@ type Props = Omit<React.ComponentProps<typeof Input>, "onChange" | "value"> & {
   onChange: (value: string) => void;
 };
 
-export function TextField({ label, hint, error, compact, lang, onChange, value, type, className, ...props }: Props) {
+export function TextField({ label, hint, error: given, compact, lang, onChange, value, type, className, ...props }: Props) {
   const id = useId();
+  const [problem, onInvalid] = useProblem(value, lang);
+  const error = given || problem;
   const field = {
     id,
     className: compact ? "h-11 rounded-full bg-card px-4 text-[15px]" : undefined,
     "aria-invalid": !!error || undefined,
     "aria-describedby": hint || error ? `${id}-note` : undefined,
+    onInvalid,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
   };
   return (

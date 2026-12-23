@@ -16,7 +16,7 @@ function InputOTP({
     <OTPInput
       data-slot="input-otp"
       containerClassName={cn(
-        "cn-input-otp flex items-center has-disabled:opacity-50",
+        "cn-input-otp group/otp flex items-center has-disabled:opacity-50",
         containerClassName
       )}
       spellCheck={false}
@@ -31,7 +31,7 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="input-otp-group"
       className={cn(
-        "flex items-center rounded-lg has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40",
+        "flex min-w-0 items-center gap-1.5",
         className
       )}
       {...props}
@@ -54,7 +54,7 @@ function InputOTPSlot({
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "relative flex h-14 w-11 items-center justify-center border-y border-r border-border bg-muted text-xl tabular-nums transition-[border-color,box-shadow] duration-150 outline-none first:rounded-l-2xl first:border-l last:rounded-r-2xl aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-3 data-[active=true]:ring-ring/50 data-[active=true]:aria-invalid:border-destructive data-[active=true]:aria-invalid:ring-destructive/20 dark:bg-input/30 dark:data-[active=true]:aria-invalid:ring-destructive/40",
+        "relative flex h-14 w-11 items-center justify-center min-w-0 rounded-2xl border border-transparent bg-muted text-xl tabular-nums transition-[background-color,border-color,box-shadow] duration-150 outline-none group-has-aria-invalid/otp:border-bad-line data-[active=true]:bg-card data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-4 data-[active=true]:ring-ring/12 group-has-aria-invalid/otp:data-[active=true]:border-bad-line group-has-aria-invalid/otp:data-[active=true]:ring-bad-line/12 dark:bg-input/30 dark:data-[active=true]:aria-invalid:ring-destructive/40",
         className
       )}
       {...props}

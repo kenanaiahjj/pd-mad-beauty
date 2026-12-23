@@ -29,7 +29,7 @@ export function BookAgain() {
       <h2 className="title px-5 pb-3.5">{t("Book again", "Mag-book ulit")}</h2>
       <div className="flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {past.map((b) => (
-          <Link key={b.id} href={rebookHref(b)} className="flex w-54 shrink-0 snap-start flex-col rounded-3xl bg-card p-2 pb-4 transition-[scale] duration-150 active:scale-[0.97]">
+          <Link key={b.id} href={rebookHref(b)} className="[--ring-offset:-2px] flex w-54 shrink-0 snap-start flex-col rounded-3xl bg-card p-2 pb-4 transition-[scale] duration-150 active:scale-[0.97]">
             <ProductImage name={bookingImage(s, b)} sizes="200px" className="min-h-42 w-full grow rounded-xl" />
             <span className="flex flex-col px-2 pt-3">
               <span className="leading-snug font-medium">{bookingName(s, b)}</span>

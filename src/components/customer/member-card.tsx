@@ -24,7 +24,7 @@ export function MemberCard({ home = false }: { home?: boolean }) {
       <div className="relative flex flex-1 flex-col justify-between gap-4 p-5">
         <div className="flex items-start justify-between gap-4">
           {home ? (
-            <Link href="/wallet" aria-label={`${t("Open your wallet", "Buksan ang wallet")}${me.verified ? `, ${t("verified", "beripikado")}` : ""}`} className={`${owner} -mt-1.5 rounded-full outline-none transition-[scale] duration-150 focus-visible:ring-3 focus-visible:ring-white/70 active:scale-[0.97]`}>
+            <Link href="/wallet" aria-label={`${t("Open your wallet", "Buksan ang wallet")}${me.verified ? `, ${t("verified", "beripikado")}` : ""}`} className={`${owner} -mt-1.5 rounded-full outline-none transition-[scale] duration-150 active:scale-[0.97]`}>
               <span className="truncate">{me.name}</span>
               {verified}
               <ChevronRight className="size-4 shrink-0" />
@@ -51,7 +51,7 @@ export function MemberCard({ home = false }: { home?: boolean }) {
             aria-pressed={hidden}
             aria-label={t("Hide balance", "Itago ang balanse")}
             onClick={() => setHidden(!hidden)}
-            className="-mr-2 -mb-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-150 active:scale-[0.94] outline-none *:col-start-1 *:row-start-1 *:transition-[opacity,scale] *:duration-150 focus-visible:ring-3 focus-visible:ring-white/70"
+            className="-mr-2 -mb-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-150 active:scale-[0.94] outline-none *:col-start-1 *:row-start-1 *:transition-[opacity,scale] *:duration-150 "
           >
             <Eye strokeWidth={1.6} className={cn(hidden && "scale-75 opacity-0")} />
             <EyeOff strokeWidth={1.6} className={cn(!hidden && "scale-75 opacity-0")} />

@@ -35,6 +35,8 @@
   --warn-ink: #654604;
   --bad-bg: #f9e9e6;
   --bad-ink: #98271d;
+  /* Edge of a field with an error: redder than the rose of a focused one */
+  --bad-line: #d13a22;
 
   /* Shape */
   --radius-card: 28px;

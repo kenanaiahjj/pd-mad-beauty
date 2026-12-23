@@ -216,7 +216,7 @@ export function Calendar() {
                       onContextMenu={(e) => { if (held) e.preventDefault(); }}
                       aria-label={`${getCustomer(s, b.customerId).name}, ${getService(s, l.serviceId).name}${b.loungeId === x.loungeId ? "" : ` at ${getLounge(s, b.loungeId).name}`}, ${clock(l.start)}, ${STATUS[b.status].label}, ${annotation(b)}`}
                       className={cn(
-                        "absolute inset-x-1 z-10 flex cursor-pointer flex-col items-stretch overflow-hidden rounded-xl border px-2.5 py-2 text-left text-xs leading-tight select-none [-webkit-touch-callout:none]",
+                        "absolute inset-x-1 z-10 flex cursor-pointer flex-col items-stretch overflow-hidden rounded-xl border focus-visible:z-20 px-2.5 py-2 text-left text-xs leading-tight select-none [-webkit-touch-callout:none]",
                         look(b),
                         l.minutes < 60 && "justify-center py-0 leading-[14px]",
                         l.minutes < 40 && "text-[11px] leading-[12px]",

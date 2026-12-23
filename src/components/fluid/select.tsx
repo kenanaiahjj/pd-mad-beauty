@@ -236,16 +236,16 @@ const triggerVariants = cva(
     // trigger's height and padding.
     "transition-[color,background-color,border-radius,box-shadow,opacity] duration-80",
     "disabled:opacity-50 disabled:pointer-events-none",
-    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#d42a66)]",
+    "",
   ],
   {
     variants: {
       variant: {
         bordered:
           // Held while its list is open: the pointer has left for the list.
-          "border border-border bg-transparent text-foreground hover:bg-hover data-[popup-open]:bg-active",
+          "border border-transparent bg-transparent text-foreground hover:bg-fill-strong data-[popup-open]:bg-fill-strong",
         borderless:
-          "border border-transparent bg-transparent text-foreground hover:bg-hover data-[popup-open]:bg-active",
+          "border border-transparent bg-transparent text-foreground hover:bg-fill-strong data-[popup-open]:bg-fill-strong",
       },
     },
     defaultVariants: {
@@ -590,7 +590,7 @@ const SelectContent = forwardRef<HTMLDivElement, SelectContentProps>(
                   <AnimatePresence>
                     {focusRect && (
                       <motion.div
-                        className={`absolute ${shape.focusRing} pointer-events-none z-20 border border-[color:var(--focus-ring,#d42a66)]`}
+                        className={`absolute ${shape.focusRing} pointer-events-none z-20 border-2 border-[color:var(--focus-ring,#d42a66)]`}
                         initial={false}
                         animate={{
                           left: focusRect.left - 2,

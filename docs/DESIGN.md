@@ -50,6 +50,13 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Element | Rule |
 |---|---|
 | Main button | `Button size="cta"`, 60px pill. One per screen or section. In a list of cards, only the current one gets it |
+| Quiet buttons and unchosen options | No outline. White on the grey page, grey inside a white section. `--quiet` in `globals.css` picks the right one |
+| Filters and days | Plain grey text. Only the current one gets a white capsule |
+| Fields | Grey fill, no outline until focused or wrong |
+| Keyboard focus | Buttons, links, rows and switches: one 2px rose line, 2px outside the shape. White on the dark card and the sign-in picture. Inside the edge (`--ring-offset`) where a list or table would cut it off. Set once in `globals.css`; components add nothing |
+| Focused field | Rose edge and a faint rose halo |
+| Field with an error | `--bad-line` edge, with the reason under the field. Never the browser's own pop-up: use `useProblem` (`TextField` already does) |
+| Hover and disabled | Quiet controls go one grey darker on hover. Disabled is `--fill-strong` for the main button and fields, faded for the rest |
 | Chosen option | Rose outline with a faint tint, in every view. Never a solid rose pill, which is for buttons |
 | Service | Always shown with its picture: booking, staff choice, visit |
 | View or filter switch | A white pill sliding in a grey track: `Choices view` (Day and Week, All and To follow up). Rose outline is only for a choice that gets saved |
@@ -70,7 +77,7 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
 | Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
 | Book | Every service on one page, grouped by lounge, with a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
-| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, QR on Home, logo in Wallet. Also used for vouchers and the booked card |
+| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, QR on Home, logo in Wallet. Also used while making a voucher and for the booked card. A ready voucher in Wallet is a white section straight under the member card, so there is still one dark card |
 
 ### Motion
 

@@ -15,7 +15,7 @@ import { useMe } from "../use-me";
 
 const KIND: Record<Kind, [string, string]> = { lashes: ["lashes", "pilikmata"], nails: ["nails", "kuko"], brows: ["brows", "kilay"], drip: ["drips", "drip"] };
 const step = (i: number) => ({ "--i": i }) as React.CSSProperties;
-const round = "relative grid size-11 shrink-0 place-items-center rounded-full bg-card transition-[scale] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] [&_svg]:size-5.5";
+const round = "relative grid size-11 shrink-0 place-items-center rounded-full bg-card transition-[scale] duration-150 outline-none active:scale-[0.97] [&_svg]:size-5.5";
 
 /** Home is opened many times a day, so it only makes an entrance the first time. The class has to go afterwards: Next.js hides visited pages, and showing one again would replay it. */
 let greeted = false;

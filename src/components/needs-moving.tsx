@@ -24,7 +24,7 @@ export function NeedsMoving({ loungeId = "" }: { loungeId?: string }) {
           });
           return (
             <li key={b.id}>
-              <button type="button" onClick={() => show({ kind: "visit", id: b.id })} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left outline-none hover:bg-card/60 focus-visible:ring-3 focus-visible:ring-ring/50">
+              <button type="button" onClick={() => show({ kind: "visit", id: b.id })} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left outline-none hover:bg-card/60 ">
                 <span className="min-w-0 grow">
                   <span className="block font-medium">{getCustomer(s, b.customerId).name}, {dateLabel(b.day)}, {clock(startOf(b))}</span>
                   <span className="block text-sm">{bookingName(s, b)}. {[...new Set(why)].join(", ") || (reviewMissed(b, now) ? "Its time passed before the clinical review" : "Outside the new hours")}.</span>

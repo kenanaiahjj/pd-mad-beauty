@@ -192,7 +192,7 @@ export function BookScreen() {
               <h2 className="title flex items-center gap-4 pb-3"><ProductImage name={serviceImage(getService(s, id))} sizes="56px" className="size-14 shrink-0 rounded-lg" />{getService(s, id).name}</h2>
               <ToggleGroup aria-label={getService(s, id).name} variant="slot" value={[staff[id] ?? "any"]} onValueChange={(v) => v[0] && setStaff({ ...staff, [id]: v[0] })} spacing={1} className="-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-1 rounded-none">
                 {[{ id: "any", name: t("Anyone", "Kahit sino") }, ...staffFor(s, id)].map((x) => (
-                  <ToggleGroupItem key={x.id} value={x.id} className="h-auto justify-between gap-4 rounded-xl border-transparent px-3 py-2.5 text-left text-base whitespace-normal aria-pressed:border-transparent aria-pressed:text-foreground">
+                  <ToggleGroupItem key={x.id} value={x.id} className="h-auto justify-between gap-4 rounded-xl bg-transparent px-3 py-2.5 text-left text-base whitespace-normal aria-pressed:border-transparent aria-pressed:text-foreground">
                     <span className="min-w-0">
                       <span className="block font-medium">{x.name}</span>
                       <span className="block text-sm font-normal text-muted-foreground tabular-nums">{when(x.id === "any" ? soonest[id] : firstOpen(s, now, [{ serviceId: id, staffId: x.id }]))}</span>
@@ -278,7 +278,7 @@ export function BookScreen() {
                   aria-pressed={on}
                   disabled={full && !on && pickedAt === lounge.id}
                   onClick={() => toggle(x.id)}
-                  className="group flex w-full cursor-pointer items-center gap-3.5 rounded-2xl p-2 text-left transition-[background-color,scale,opacity] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98] disabled:cursor-default disabled:opacity-45 aria-pressed:bg-accent"
+                  className="group flex w-full cursor-pointer items-center gap-3.5 rounded-2xl p-2 text-left transition-[background-color,scale,opacity] duration-150 outline-none active:scale-[0.98] disabled:cursor-default disabled:opacity-45 aria-pressed:bg-accent"
                 >
                   <ProductImage name={serviceImage(x)} sizes="68px" className="size-17 shrink-0 rounded-lg" />
                   <span className="min-w-0 grow">

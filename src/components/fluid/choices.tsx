@@ -24,9 +24,9 @@ export function Choices(props: Props) {
             value={o.value}
             data-glide
             className={cn(
-              "h-11 min-w-11 cursor-pointer rounded-full border border-border px-4 text-[15px] whitespace-nowrap outline-none transition-[color,background-color,border-color,scale] duration-100 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-transparent aria-pressed:font-medium aria-pressed:text-accent-foreground",
+              "h-11 min-w-11 cursor-pointer rounded-full border border-transparent bg-(--quiet) px-4 text-[15px] whitespace-nowrap outline-none transition-[color,background-color,border-color,scale] duration-100 active:scale-[0.97] aria-pressed:bg-transparent aria-pressed:font-medium aria-pressed:text-accent-foreground",
               week && "px-0",
-              view && "h-9 border-transparent text-muted-foreground aria-pressed:text-foreground",
+              view && "h-9 bg-transparent text-muted-foreground aria-pressed:text-foreground",
               props.multiple && "aria-pressed:border-primary aria-pressed:bg-accent",
             )}
           >

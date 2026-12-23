@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useProblem } from "@/components/use-problem";
 import { act } from "@/lib/demo/act";
 import { getCustomer, saveProfile } from "@/lib/demo/rules";
 import { run } from "@/lib/demo/store";
@@ -20,11 +21,11 @@ import { Panel, Screen } from "../screen";
 import { useMe } from "../use-me";
 
 /** One detail as a line: its name on the left, the value typed on the right. */
-function FieldRow({ label, detail, children, ...props }: { label: string; detail?: string } & React.ComponentProps<"input">) {
+function FieldRow({ label, detail, error, children, ...props }: { label: string; detail?: string; error?: string } & React.ComponentProps<"input">) {
   return (
-    <label className="relative -mx-3 flex min-h-14 cursor-text items-center gap-4 rounded-xl px-3 transition-shadow duration-150 focus-within:ring-2 focus-within:ring-ring/50 focus-within:ring-inset not-first:before:absolute not-first:before:inset-x-3 not-first:before:top-0 not-first:before:h-px not-first:before:bg-border">
-      <span className="min-w-fit has-[span]:min-w-0">{label}{detail && <span className="block text-sm text-muted-foreground">{detail}</span>}</span>
-      {children ?? <input className="h-14 min-w-32 grow bg-transparent text-right text-base outline-none placeholder:text-muted-foreground" {...props} />}
+    <label className={cn("relative -mx-3 flex min-h-14 cursor-text items-center gap-4 rounded-xl px-3 transition-shadow duration-150 focus-within:bg-muted focus-within:ring-1 focus-within:ring-ring focus-within:ring-inset not-first:before:absolute not-first:before:inset-x-3 not-first:before:top-0 not-first:before:h-px not-first:before:bg-border", error && "ring-1 ring-bad-line ring-inset focus-within:ring-bad-line")}>
+      <span className="min-w-fit has-[span]:min-w-0">{label}{error ? <span role="alert" className="block text-sm text-destructive">{error}</span> : detail && <span className="block text-sm text-muted-foreground">{detail}</span>}</span>
+      {children ?? <input className="h-14 min-w-32 grow bg-transparent text-right text-base outline-none placeholder:text-muted-foreground" aria-invalid={!!error || undefined} {...props} />}
     </label>
   );
 }
@@ -36,6 +37,8 @@ export function ProfileScreen() {
   const { me, s, t } = useMe();
   const router = useRouter();
   const [form, setForm] = useState({ name: me.name, birthday: me.birthday, mobile: me.mobile });
+  const [nameProblem, onNameInvalid] = useProblem(form.name, me.language);
+  const [birthdayProblem, onBirthdayInvalid] = useProblem(form.birthday, me.language);
   const set = (change: Partial<Customer>) => run((s) => void Object.assign(getCustomer(s, me.id), change));
   const changed = form.name !== me.name || form.birthday !== me.birthday || form.mobile !== me.mobile;
   const toggles = [
@@ -54,9 +57,9 @@ export function ProfileScreen() {
               if (saved.ok) setForm(saved.value);
             }}
           >
-            <FieldRow label={t("Name", "Pangalan")} required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <FieldRow label={t("Birthday", "Kaarawan")}>
-              <DateInput frame="ml-auto min-w-40" className="h-14 bg-transparent text-right outline-none" lang={me.language} autoComplete="bday" max={s.day} value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} />
+            <FieldRow label={t("Name", "Pangalan")} error={nameProblem} onInvalid={onNameInvalid} required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <FieldRow label={t("Birthday", "Kaarawan")} error={birthdayProblem}>
+              <DateInput frame="ml-auto min-w-40" className="h-14 bg-transparent text-right outline-none" lang={me.language} autoComplete="bday" aria-invalid={!!birthdayProblem || undefined} onInvalid={onBirthdayInvalid} max={s.day} value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} />
             </FieldRow>
             <FieldRow label="Mobile" detail={t("Backup reminders", "Backup na paalala")} type="tel" autoComplete="tel" placeholder={t("Optional", "Opsyonal")} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} />
           </form>

@@ -293,7 +293,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
             "transition-colors duration-80",
             // Only on :focus-visible, so a click leaves no ring. The 2px
             // offset is filled with the background to part it from the track.
-            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#d42a66)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            ""
           )}
           style={{
             width: m.trackWidth,

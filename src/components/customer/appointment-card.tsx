@@ -49,7 +49,7 @@ export function AppointmentCard({ b }: { b: Booking }) {
             onPointerLeave={rest}
             onPointerUp={(e) => e.pointerType !== "mouse" && rest()}
             onPointerCancel={rest}
-            className="block aspect-3/4 w-full cursor-pointer touch-pan-y rounded-[34px] outline-none transform-3d select-none focus-visible:ring-3 focus-visible:ring-ring"
+            className="block aspect-3/4 w-full cursor-pointer touch-pan-y rounded-[34px] outline-none transform-3d select-none "
           >
             <span ref={tilt} className="block size-full transition-transform duration-300 ease-[var(--curve-out)] transform-3d">
               <span className={cn("relative block size-full transition-transform duration-600 ease-[var(--curve-out)] transform-3d", turned && "rotate-y-180")}>
