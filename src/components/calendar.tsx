@@ -12,6 +12,7 @@ import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import { act } from "@/lib/demo/act";
 import { awayWhy, dropProblem, getBooking, getCustomer, getLounge, getService, getStaff, hasLeft, hoursOn, isFree, linesAfter, moveVisit, shiftOn, staffFor } from "@/lib/demo/rules";
+import { deskLounge, setDeskLounge } from "@/lib/desk-lounge";
 import { useDemo } from "@/lib/demo/store";
 import { addDays, clock, dateLabel, minuteOf, toMs } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
@@ -26,17 +27,6 @@ function linked(bookings: Booking[]) {
 }
 
 type Plan = Target & { bookingId: string; lineId: string; day: string };
-
-const LOUNGE_KEY = "mad-beauty-calendar-lounge";
-/** The lounge this device last looked at, so a front desk doesn't pick it every time. */
-function lastLounge(ids: string[]) {
-  try {
-    const id = localStorage.getItem(LOUNGE_KEY) ?? "";
-    return ids.includes(id) ? id : "";
-  } catch {
-    return "";
-  }
-}
 
 const canMove = (b: Booking) => b.status === "confirmed" || b.status === "pending_review";
 
@@ -57,7 +47,7 @@ function look(b: Booking) {
 export function Calendar() {
   const { state: s, now } = useDemo();
   const [day, setDay] = useState(s.day);
-  const [lounge, setLounge] = useState(() => lastLounge(s.lounges.map((l) => l.id)));
+  const [lounge, setLounge] = useState(() => deskLounge(s.lounges.map((l) => l.id)));
   const [person, setPerson] = useState("");
   const { show, busy } = usePanels();
   const [hover, setHover] = useState<Target | null>(null);
@@ -122,7 +112,7 @@ export function Calendar() {
     if (key === "t") setDay(s.day);
     else if (key === "j") setDay(addDays(day, 1));
     else if (key === "k") setDay(addDays(day, -1));
-    else if (key === "n") { e.preventDefault(); show({ kind: "booking", slot: { staffId: staff[0]?.id ?? "", day, start: -1 } }); }
+    else if (key === "n") { e.preventDefault(); show({ kind: "booking", slot: { staffId: staff[0]?.id ?? "", day: day < s.day ? s.day : day, start: -1 } }); }
   });
   useEffect(() => {
     const key = (e: KeyboardEvent) => onKey(e);
@@ -133,7 +123,7 @@ export function Calendar() {
   function chooseLounge(id: string) {
     setLounge(id);
     setPerson("");
-    try { localStorage.setItem(LOUNGE_KEY, id); } catch { /* Private windows can refuse storage */ }
+    setDeskLounge(id);
   }
 
   return (
@@ -156,8 +146,9 @@ export function Calendar() {
         <span className="pointer-coarse:hidden"> Keys: T today, J next day, K previous day, N new booking.</span>
       </p>
       <NeedsMoving loungeId={lounge} />
-      {!shown.length && <p role="status" className="px-1 pb-3 font-medium">No bookings on this day.</p>}
-      <div ref={scroller} className={cn("isolate max-h-[calc(100dvh-7rem)] overflow-auto overscroll-x-contain rounded-3xl bg-card pr-3 pb-4 sm:pr-4", drag && "cursor-grabbing select-none")} tabIndex={0} role="region" aria-label="Day calendar">
+      {staff.length > 0 && !drawn.some((b) => b.lines.some((l) => staff.some((x) => x.id === l.staffId))) && <p role="status" className="px-1 pb-3 font-medium">No bookings on this day{shown.length > 0 && (person ? ` for ${getStaff(s, person).name}` : ` at ${getLounge(s, lounge).name}`)}.</p>}
+      {!staff.length && <p role="status" className="rounded-3xl bg-card px-5 py-8 text-center text-muted-foreground">No staff at {lounge ? getLounge(s, lounge).name : "any lounge"} yet. A manager adds them in Staff schedules.</p>}
+      <div ref={scroller} className={cn("isolate max-h-[calc(100dvh-7rem)] overflow-auto overscroll-x-contain rounded-3xl bg-card pr-3 pb-4 sm:pr-4", !staff.length && "hidden", drag && "cursor-grabbing select-none")} tabIndex={0} role="region" aria-label="Day calendar">
         <div className="grid" style={{ gridTemplateColumns: `84px repeat(${staff.length}, minmax(140px, 1fr))` }}>
           <span className="sticky top-0 left-0 z-40 bg-card" />
           {staff.map((x) => {

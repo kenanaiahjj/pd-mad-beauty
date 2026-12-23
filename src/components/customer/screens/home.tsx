@@ -28,7 +28,7 @@ export function HomeScreen() {
   }
   const { s, now, me, lang, t } = useMe();
   const hour = Math.floor(minuteOf(now) / 60);
-  const next = s.bookings.filter((b) => b.customerId === me.id && isUpcoming(b)).sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b))[0];
+  const next = s.bookings.filter((b) => b.customerId === me.id && isUpcoming(b) && b.day >= s.day).sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b))[0];
   const unread = s.messages.filter((m) => m.customerId === me.id && !m.read).length;
   return (
     <main className="dawn min-h-dvh pb-32">

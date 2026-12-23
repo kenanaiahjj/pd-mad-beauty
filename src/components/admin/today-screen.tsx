@@ -7,6 +7,7 @@ import { Tabs, TabsItem, TabsPanel } from "@/components/fluid/tabs";
 import { PageTitle } from "@/components/app-shell";
 import { usePanels } from "@/components/panels";
 import { BookingStatusBadge } from "@/components/booking-status";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable } from "@/components/data-table";
 import { amount, Figure, Figures, Progress, Task } from "@/components/overview";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,7 @@ const SHOWN = 3;
 export function TodayScreen() {
   const { state: s } = useDemo();
   const { show } = usePanels();
+  const [declining, setDeclining] = useState("");
   const approvals = s.vouchers.filter((v) => v.status === "awaiting_approval");
   const problems = reconcile(s, s.day).filter((r) => r.problem && r.problem !== "Waiting for approval" && !r.resolved).length;
   const reviews = s.bookings.filter((b) => b.status === "pending_review").length;
@@ -49,8 +51,9 @@ export function TodayScreen() {
               const name = getCustomer(s, v.customerId).name;
               return (
                 <Task key={v.code} title={`${peso(v.value)} ${v.scenario === "a" ? "manual discount" : "voucher"} for ${name}`} note={`${getLounge(s, v.loungeId).name}, needs your approval`}>
-                  <Button variant="ghost" aria-label={`Decline for ${name}`} onClick={() => act((st, now) => decideVoucher(st, now, v.code, false), "Declined. The points went back.")}>Decline</Button>
+                  <Button variant="ghost" aria-label={`Decline for ${name}`} onClick={() => setDeclining(v.code)}>Decline</Button>
                   <Button aria-label={`Approve for ${name}`} onClick={() => act((st, now) => decideVoucher(st, now, v.code, true), "Approved")}>Approve</Button>
+                  <ConfirmDialog open={declining === v.code} onOpenChange={(open) => setDeclining(open ? v.code : "")} title={`Decline ${peso(v.value)} for ${name}?`} note={`${v.points.toLocaleString("en-PH")} points go back to them.`} action="Decline" onConfirm={() => act((st, now) => decideVoucher(st, now, v.code, false), "Declined. The points went back.")} />
                 </Task>
               );
             })}

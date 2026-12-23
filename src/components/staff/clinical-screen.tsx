@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { AllergyBadge } from "@/components/allergy-badge";
 import { Nothing } from "@/components/app-shell";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Line } from "@/components/customer/screen";
 import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { act } from "@/lib/demo/act";
-import { bookingName, getCustomer, getStaff, reviewDrip, reviewMissed, startOf } from "@/lib/demo/rules";
+import { bookingName, getCustomer, getStaff, paidLeft, peso, reviewDrip, reviewMissed, startOf } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, stamp } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
@@ -40,13 +42,15 @@ function Review({ b }: { b: Booking }) {
   const { state: s, now } = useDemo();
   const late = reviewMissed(b, now);
   const [note, setNote] = useState("");
+  const [asking, setAsking] = useState(false);
+  const paid = paidLeft(s, b.id);
   const c = getCustomer(s, b.customerId);
-  const decide = (outcome: "cleared" | "declined") => act((st, now) => reviewDrip(st, now, b.id, st.staffId, outcome, note), outcome === "cleared" ? "Cleared. The visit is confirmed." : "Not cleared. The fee is refunded in full.");
+  const decide = (outcome: "cleared" | "declined") => act((st, now) => reviewDrip(st, now, b.id, st.staffId, outcome, note), outcome === "cleared" ? "Cleared. The visit is confirmed." : paid ? "Not cleared. The fee is refunded in full." : "Not cleared. The visit is cancelled.");
   return (
     <li className="flex flex-col gap-5 rounded-3xl bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="title">{c.name}</p><p className="pt-0.5">{bookingName(s, b)}</p><p className="text-muted-foreground">{dateLabel(b.day)}, {clock(startOf(b))}</p></div>
-        {c.allergy && <Badge variant="bad">Allergy: {c.allergy}</Badge>}
+        {c.allergy && <AllergyBadge allergy={c.allergy} />}
       </div>
       {b.health ? (
         <dl className="flex flex-col gap-3 border-t pt-4">
@@ -61,8 +65,9 @@ function Review({ b }: { b: Booking }) {
       <TextField label="Note" hint="Required if you don’t clear it" value={note} onChange={setNote} />
       <div className="flex gap-2 *:h-12 *:flex-1">
         <Button disabled={!b.health || late} onClick={() => decide("cleared")}>Clear</Button>
-        <Button variant="destructive" disabled={!note.trim()} onClick={() => decide("declined")}>Don’t clear</Button>
+        <Button variant="destructive" disabled={!note.trim()} onClick={() => setAsking(true)}>Don’t clear</Button>
       </div>
+      <ConfirmDialog open={asking} onOpenChange={setAsking} title={`Cancel ${c.name}’s visit?`} note={paid ? `The full ${peso(paid)} fee goes back to them.` : "There is no fee to return."} action="Don’t clear and cancel" onConfirm={() => decide("declined")} />
     </li>
   );
 }

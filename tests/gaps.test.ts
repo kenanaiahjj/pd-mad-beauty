@@ -170,3 +170,24 @@ test("only a doctor changes the health questions, and old answers keep theirs", 
   assert.ok(s.healthForm.questions.at(-1)!.id);
   assert.deepEqual(waiting.health!.asked, asked);
 });
+
+test("a visit left open on an earlier day can still be closed either way", () => {
+  const s = seed(now);
+  const b = s.bookings.find((x) => x.day === s.day && x.status === "confirmed")!;
+  b.day = "2020-01-01";
+  assert.deepEqual(r.leftOpen(s).map((x) => x.id), [b.id]);
+  r.checkIn(s, now, b.id);
+  assert.equal(b.status, "checked_in");
+  const event = s.events.findLast((e) => e.name === "Checked In")!;
+  assert.equal(event.props.recorded_later, true);
+  assert.equal("minutes_late" in event.props, false);
+});
+
+test("a customer can't cancel once the visit's time has come, but the lounge can", () => {
+  const s = seed(now);
+  const b = s.bookings.find((x) => x.day === s.day && x.status === "confirmed")!;
+  b.day = "2020-01-01";
+  assert.throws(() => r.cancelBooking(s, now, b.id, "customer"), /time has come/);
+  r.cancelBooking(s, now, b.id, "customer", "Called us", "receptionist");
+  assert.equal(b.status, "cancelled");
+});

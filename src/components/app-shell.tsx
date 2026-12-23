@@ -12,6 +12,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, Si
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PanelProvider, usePanels, type Panel } from "@/components/panels";
 import { QuickFind } from "@/components/quick-find";
+import { toast } from "sonner";
 import { resetDemo } from "@/lib/demo/store";
 import { cn } from "@/lib/utils";
 
@@ -105,7 +106,7 @@ export function AppShell({ items, children }: { items: NavItem[]; children: Reac
           <nav aria-label="Views" className="flex flex-wrap gap-x-3">
             {VIEWS.map((v) => <Link key={v.href} href={v.href} className="py-3 underline menu:py-1.5 underline-offset-4">{v.label}</Link>)}
           </nav>
-          <Button variant="outline" onClick={resetDemo} className="mt-2">Reset sample data</Button>
+          <Button variant="outline" onClick={() => { const undo = resetDemo(); toast.success("Sample data reset", { action: { label: "Undo", onClick: undo } }); }} className="mt-2">Reset sample data</Button>
         </SidebarFooter>
       </Sidebar>
       <Rail items={items} />

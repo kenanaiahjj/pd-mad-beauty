@@ -67,7 +67,7 @@ export function AsbirPayScreen() {
           </Panel>
         ) : !due || amount <= 0 ? (
           <Panel className="flex flex-col items-center gap-3 text-center">
-            <h2 className="font-medium">{t("There is nothing to pay here", "Walang babayaran dito")}</h2>
+            <h2 className="font-medium">{b.reason === "Fee not paid in time" ? t("Time ran out. You were not charged.", "Naubos ang oras. Wala kang binayaran.") : t("There is nothing to pay here", "Walang babayaran dito")}</h2>
             <Link href={`/pay?id=${id}`} replace className={buttonVariants({ variant: "secondary" })}>{t("Back to MAD Beauty", "Bumalik sa MAD Beauty")}</Link>
           </Panel>
         ) : working ? (

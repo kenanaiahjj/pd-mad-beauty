@@ -12,12 +12,12 @@ import { Panel } from "./screen";
 import { useLang } from "./use-me";
 import { Dock } from "./dock";
 
-export function HealthForm({ onSend, button }: { onSend: (health: Health) => void; button: string }) {
+export function HealthForm({ onSend, button, given }: { onSend: (health: Health) => void; button: string; /** Answers from earlier in this booking. */ given?: Health | null }) {
   const { t } = useLang();
   const { questions, version } = useDemo().state.healthForm;
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
-  const [medicines, setMedicines] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, boolean>>(given?.answers ?? {});
+  const [medicines, setMedicines] = useState(given?.medicines ?? "");
+  const [consent, setConsent] = useState(given?.consent ?? false);
   const ready = consent && questions.every(({ id }) => id in answers);
   return (
     <>

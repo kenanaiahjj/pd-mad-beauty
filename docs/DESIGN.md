@@ -170,3 +170,15 @@ Measured on 2026-12-23: Fees 885px, Messages 869px, Reconciliation 819px, Staff 
 - **Dates:** the date field shows the day on screen and jumps to any other. Page titles match the menu.
 - **Money words:** Before refunds, Fees paid (after refunds), Deduct from bills. The same words on every page.
 - **Search:** toolbar search fields have the magnifier. Long lists of people or payments get one.
+
+## States to cover
+
+- **Empty:** say "yet" when there is nothing at all, and "match" or "found" only when a search or filter hides everything. A list cut short says so: "Latest 100 of 240".
+- **Unsaved changes:** a form that stays open while people work calls `useUnsaved(changed)`. Leaving by a link, Find or closing its panel then asks first. The browser's Back button inside the app does not ask yet. Edit windows ignore a tap outside.
+- **Past visits:** reception sees visits left open from earlier days above the calendar. "They came" or "No-show" closes them. Customers see them under past visits, and can't cancel online once the time has come.
+- **Allergies:** use `AllergyBadge`. It wraps and is never cut short.
+- **Dead ends:** when a step fails or runs out of time, the screen says why and has a button to start again.
+- **Money before a choice:** cancelling shows what happens to the fee, in pesos, before the button.
+- **Lounge:** forms start on the lounge the calendar is set to (`deskLounge`). With none set, points and vouchers ask. Never guess where a sale happened.
+- **Can't be undone:** `ConfirmDialog` asks once, and its note says where the money or points go.
+- **Pop-up messages:** bottom left on staff pages, clear of panel titles and the round New booking button. Top on the customer app, clear of its main button.

@@ -14,7 +14,8 @@ export type Found = "qr" | "email_search";
 export function CustomerSearch({ onPick, children }: { onPick: (id: string, how: Found) => void; children?: React.ReactNode }) {
   const { state } = useDemo();
   const [query, setQuery] = useState("");
-  const found = searchCustomers(state, query).slice(0, 8);
+  const matches = searchCustomers(state, query);
+  const found = matches.slice(0, 8);
   function change(value: string, scanned = false) {
     setQuery(value);
     const [only] = searchCustomers(state, value);
@@ -44,6 +45,7 @@ export function CustomerSearch({ onPick, children }: { onPick: (id: string, how:
           ))}
         </ul></Glide>
       )}
+      {matches.length > found.length && <p role="status" className="px-3 text-sm text-muted-foreground">First {found.length} of {matches.length}. Type more to narrow it.</p>}
       {query.trim() && !found.length && <p role="status" className="text-muted-foreground">No customer found.</p>}
       {children}
     </div>

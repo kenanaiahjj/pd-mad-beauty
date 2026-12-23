@@ -6,7 +6,7 @@ import { GroupShell } from "@/components/group/shell";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<Loading />}>
-      <DemoGate>
+      <DemoGate staff>
         <GroupShell>{children}</GroupShell>
       </DemoGate>
     </Suspense>

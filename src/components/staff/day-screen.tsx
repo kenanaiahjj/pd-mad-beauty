@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Choices } from "@/components/fluid/choices";
+import { AllergyBadge } from "@/components/allergy-badge";
 import { Nothing } from "@/components/app-shell";
 import { Line } from "@/components/customer/screen";
 import { BookingStatusBadge } from "@/components/booking-status";
@@ -65,7 +66,7 @@ export function DayScreen() {
                 {(c.allergy || toDeduct(s, b) > 0 || b.loungeId !== me.loungeId) && (
                   <div className="flex flex-wrap gap-2">
                     {b.loungeId !== me.loungeId && <Badge variant="warn">At {getLounge(s, b.loungeId).name}</Badge>}
-                    {c.allergy && <Badge variant="bad">Allergy: {c.allergy}</Badge>}
+                    {c.allergy && <AllergyBadge allergy={c.allergy} />}
                     {toDeduct(s, b) > 0 && <Badge variant="soft">Fee paid, {peso(toDeduct(s, b))}</Badge>}
                   </div>
                 )}

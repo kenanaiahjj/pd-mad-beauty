@@ -40,6 +40,7 @@ export function VisitScreen() {
   }
 
   const free = isFreeToChange(s, now, b);
+  const started = toMs(b.day, startOf(b)) <= now;
   const canChange = ["pending_fee", "pending_review", "confirmed"].includes(b.status);
   const needsForm = isDrip(s, b.lines.map((l) => l.serviceId)) && !b.health && canChange;
   const payments = s.payments.filter((p) => p.bookingId === b.id && p.status === "paid");
@@ -108,11 +109,11 @@ export function VisitScreen() {
         {canChange && (
           <Panel className="flex flex-col gap-4">
             <p className="text-[15px] text-muted-foreground">
-              {free ? `${t("Free changes until", "Libreng pagbabago hanggang")} ${stamp(toMs(b.day, startOf(b)) - s.settings.freeCancelHours * HOUR, lang)}` : t("Too late to move online. Call the lounge.", "Hindi na maililipat online. Tawagan ang lounge.")}
+              {free ? `${t("Free changes until", "Libreng pagbabago hanggang")} ${stamp(toMs(b.day, startOf(b)) - s.settings.freeCancelHours * HOUR, lang)}` : started ? t("This visit’s time has come. Call the lounge to change it.", "Oras na ng visit na ito. Tawagan ang lounge para baguhin ito.") : t("Too late to move online. Call the lounge.", "Hindi na maililipat online. Tawagan ang lounge.")}
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-2 empty:hidden">
               {free && b.status !== "pending_fee" && <Button variant="secondary" className="h-13 flex-1 text-base" onClick={() => go("move")}>{t("Move", "Ilipat")}</Button>}
-              <Button variant="ghost" className="h-13 flex-1 text-base" onClick={() => setCancelling(true)}>{t("Cancel", "I-cancel")}</Button>
+              {!started && <Button variant="ghost" className="h-13 flex-1 text-base" onClick={() => setCancelling(true)}>{t("Cancel", "I-cancel")}</Button>}
             </div>
           </Panel>
         )}

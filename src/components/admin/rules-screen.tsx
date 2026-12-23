@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/fluid/switch";
 import { SelectField } from "@/components/select-field";
 import { Choices } from "@/components/fluid/choices";
+import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
 import { pairKey, RuleError } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
@@ -56,6 +57,7 @@ export function RulesScreen() {
     return form[k] === "" && optional.includes(k) ? -1 : Number(form[k]);
   }
   const changed = (Object.keys(form) as (keyof Settings)[]).filter((k) => value(k) !== s.settings[k]);
+  useUnsaved(changed.length > 0);
   function invalid(k: keyof Settings) {
     if (optional.includes(k) && !form[k]) return false;
     if (typeof s.settings[k] !== "number") return !form[k];

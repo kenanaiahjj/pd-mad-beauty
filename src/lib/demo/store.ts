@@ -99,4 +99,9 @@ export function run<T>(rule: (s: State, now: number) => T): Result<T> {
   }
 }
 
-export const resetDemo = () => publish(seed(Date.now()), true);
+/** Starts the sample data over. Returns a way to bring back what was there. */
+export function resetDemo() {
+  const before = latest();
+  publish(seed(Date.now()), true);
+  return () => publish(before, true);
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays, clock, dateLabel, shortDay } from "@/lib/demo/time";
 import { cn } from "@/lib/utils";
@@ -7,9 +8,18 @@ import { cn } from "@/lib/utils";
 type DaysProps = { from: string; day: string; onDay: (day: string) => void; lang?: "en" | "fil"; className?: string };
 
 export function TimePickerDays({ from, day, onDay, lang = "en", className }: DaysProps) {
-  const days = Array.from({ length: 14 }, (_, i) => addDays(from, i));
+  // Two weeks, or further when it opens on a visit beyond that
+  const [last] = useState(() => (day > addDays(from, 13) ? addDays(day, 7) : addDays(from, 13)));
+  const days: string[] = [];
+  for (let d = from; d <= last; d = addDays(d, 1)) days.push(d);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const chosen = row.current?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (chosen && row.current) row.current.scrollLeft = chosen.offsetLeft - row.current.offsetLeft - row.current.clientWidth / 2 + chosen.offsetWidth / 2;
+  }, []);
   return (
     <ToggleGroup
+      ref={row}
       aria-label={lang === "fil" ? "Araw" : "Day"}
       spacing={1}
       value={[day]}

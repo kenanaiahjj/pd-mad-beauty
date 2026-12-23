@@ -15,8 +15,10 @@ import { useMe } from "../use-me";
 export function VisitsScreen() {
   const { s, me, lang, t } = useMe();
   const mine = s.bookings.filter((b) => b.customerId === me.id);
-  const next = mine.filter(isUpcoming).sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
-  const past = mine.filter((b) => !isUpcoming(b)).sort((a, b) => b.day.localeCompare(a.day));
+  // A visit nobody closed off is over once its day is
+  const coming = (b: Booking) => isUpcoming(b) && b.day >= s.day;
+  const next = mine.filter(coming).sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
+  const past = mine.filter((b) => !coming(b)).sort((a, b) => b.day.localeCompare(a.day));
 
   const row = (b: Booking) => (
     <Link href={`/visit?id=${b.id}`} className="flex min-w-0 grow items-center gap-3 rounded-2xl transition-[scale] duration-150 active:scale-[0.97]">

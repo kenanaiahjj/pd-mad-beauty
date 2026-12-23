@@ -35,7 +35,7 @@ export function MessagesScreen() {
       <Card>
         <CardContent>
           <DataTable stack="full"
-            empty="No messages match."
+            empty={s.messages.length ? "No messages match." : "No messages yet."}
             head={[{ label: "Customer" }, { label: "Message" }, { label: "Channel" }, { label: "Sent" }, { label: "Status" }, { label: "Preview" }]}
             rows={rows.slice(0, 100).map((m) => {
               const c = s.customers.find(x => x.id === m.customerId);
@@ -55,6 +55,7 @@ export function MessagesScreen() {
               ] };
             })}
           />
+          {rows.length > 100 && <p className="pt-4 text-muted-foreground">Latest 100 of {rows.length}</p>}
         </CardContent>
       </Card>
       <Card className="gap-3">

@@ -36,7 +36,7 @@ export function AdminCustomersScreen() {
         <Card>
           <CardContent>
             <DataTable
-              empty="No customer found."
+              empty={s.customers.length ? "No customer found." : "No customers yet."}
               head={[{ label: "Name" }, { label: "Email" }, { label: "Visits", right: true }, { label: "No-shows", right: true }, { label: "Points", right: true }, { label: "Credit", right: true }, { label: "" }]}
               rows={people.map((c) => ({ key: c.id, open: () => show({ kind: "customer", id: c.id }), sort: [c.name, c.email, visitCount(s, c.id), noShows(s, c.id), balance(s, c.id), c.credit], cells: [c.name, <span key="e" className="flex flex-wrap items-center gap-2">{c.email}{!c.verified && <Badge variant="warn">Email not verified</Badge>}</span>, visitCount(s, c.id), count(noShows(s, c.id)), balance(s, c.id).toLocaleString("en-PH"), amount(c.credit), <Button key="l" variant="ghost" aria-label={`Open ${c.name}`} onClick={() => show({ kind: "customer", id: c.id })}>Open</Button>] }))}
             />
@@ -49,7 +49,7 @@ export function AdminCustomersScreen() {
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <DataTable
-              empty="No sale found."
+              empty={receipt.trim() ? "No sale found." : "No sales yet."}
               head={[{ label: "Receipt" }, { label: "Customer" }, { label: "Lounge" }, { label: "Posted" }, { label: "Bill", right: true }, { label: "Points", right: true }, { label: "" }]}
               rows={sales.slice(0, 20).map((e) => ({ key: e.id, cells: [e.receipt, getCustomer(s, e.customerId).name, getLounge(s, e.loungeId).name, stamp(e.at), peso(e.bill), postedPoints(s, e).toLocaleString("en-PH"), <Button key="b" variant="ghost" onClick={() => { setOpen(e.id); setForm({ receipt: e.receipt, bill: String(e.bill), note: "" }); }}>Edit</Button>] }))}
             />
@@ -57,7 +57,7 @@ export function AdminCustomersScreen() {
           </CardContent>
         </Card>
       </div>
-      <Dialog open={!!sale} onOpenChange={(v) => !v && setOpen("")}>
+      <Dialog disablePointerDismissal open={!!sale} onOpenChange={(v) => !v && setOpen("")}>
         {sale && (
           <DialogContent>
             <DialogHeader><DialogTitle>Edit sale</DialogTitle><DialogDescription>{getCustomer(s, sale.customerId).name}, {peso(sale.bill)}</DialogDescription></DialogHeader>

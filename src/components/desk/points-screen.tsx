@@ -10,8 +10,10 @@ import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
+import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
 import { balance, bookingName, creditPoints, getCustomer, getLounge, peso, pointsFor, receiptUsed, requestDiscount, startOf, toDeduct, worth } from "@/lib/demo/rules";
+import { deskLounge } from "@/lib/desk-lounge";
 import { useDemo } from "@/lib/demo/store";
 
 /** Points for a sale. Asks for the customer first when nobody is chosen yet. */
@@ -30,7 +32,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
   const c = getCustomer(s, customerId);
   const visits = s.bookings.filter((b) => b.customerId === customerId && b.status === "checked_in");
   const [bookingId, setBooking] = useState((visits.find((b) => b.id === first) ?? visits[0])?.id ?? "");
-  const [lounge, setLounge] = useState(s.lounges[0].id);
+  const [lounge, setLounge] = useState(() => deskLounge(s.lounges.map((l) => l.id)));
   const [receipt, setReceipt] = useState("");
   const [bill, setBill] = useState("");
   const [other, setOther] = useState("");
@@ -38,17 +40,18 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
   const [discount, setDiscount] = useState("");
   const [manual, setManual] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
+  useUnsaved(added === null && !!(receipt || bill || other));
   const visit = visits.find((b) => b.id === bookingId);
   const loungeId = visit?.loungeId ?? lounge;
   const gross = Number(bill);
   const vouchers = s.vouchers.filter((v) => v.status === "used" && v.receipt && v.receipt === receipt.trim().toUpperCase());
-  const mismatch = vouchers.some((v) => v.customerId !== customerId || v.loungeId !== loungeId);
+  const mismatch = !!loungeId && vouchers.some((v) => v.customerId !== customerId || v.loungeId !== loungeId);
   const savings = vouchers.reduce((sum, v) => sum + v.value, 0);
   const off = Number(other) || 0;
   const net = Math.round((gross - savings - off) * 100) / 100;
   const fee = visit ? toDeduct(s, visit) : 0;
   const total = s.settings.pointsBasis === "net" ? net : gross;
-  const invalid = !!mismatch || off < 0 || net < 0 || !(total > 0);
+  const invalid = !loungeId || !!mismatch || off < 0 || net < 0 || !(total > 0);
   const used = receipt.trim() !== "" && receiptUsed(s, receipt);
   const waiting = s.vouchers.find((v) => v.code === discount);
   const unfinished = s.vouchers.filter((v) => v.customerId === customerId && v.loungeId === loungeId && ["locked", "awaiting_approval"].includes(v.status));
@@ -88,7 +91,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
               ) : (
                 <Line label="Visit"><span className="text-muted-foreground">None checked in</span></Line>
               )}
-              {!visit && <SelectField label="Lounge" value={lounge} onChange={setLounge} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />}
+              {!visit && <SelectField label="Lounge" value={lounge} onChange={setLounge} options={[...(lounge ? [] : [{ value: "", label: "Choose" }]), ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />}
               {unfinished.map((v) => (
                 <p key={v.code} role="status" className="rounded-2xl bg-muted p-4">
                   {peso(v.value)} from {v.code} isn’t marked as used yet. If it’s on this bill, <button type="button" onClick={() => show({ kind: "voucher", code: v.code })} className="cursor-pointer font-medium text-accent-foreground underline">finish it first</button>.
@@ -107,7 +110,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
                   ))}
                 </div>
               )}
-              <Button size="cta" type="submit" disabled={used || !receipt.trim() || invalid}>{!invalid ? `Add ${pointsFor(s, total)} points` : "Add points"}</Button>
+              <Button size="cta" type="submit" disabled={used || !receipt.trim() || invalid}>{!loungeId ? "Choose a lounge" : `${visit ? "Complete and add" : "Add"}${invalid ? "" : ` ${pointsFor(s, total)}`} points`}</Button>
             </FieldGroup>
           </form>
         </CardContent>
@@ -121,8 +124,13 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
                 <p className="text-muted-foreground">Code for the customer’s app</p>
                 <p className="font-heading text-5xl font-medium tracking-[0.08em] tabular-nums">{waiting.confirmCode}</p>
               </>
+            ) : waiting.status === "used" ? (
+              <p>{peso(waiting.value)} taken off receipt {waiting.receipt}.</p>
             ) : waiting.status === "expired" ? (
-              <p>Not confirmed in time, or not approved. The points went back.</p>
+              <>
+                <p>Not confirmed in time, or not approved. The points went back.</p>
+                <Button variant="outline" className="self-start" onClick={() => { setDiscount(""); setPoints(""); }}>Try again</Button>
+              </>
             ) : (
               <>
                 <p>The customer confirmed {peso(waiting.value)}.{waiting.status === "awaiting_approval" && " A manager has to approve it now."}</p>
@@ -134,7 +142,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
               {c.verified ? (
                 <>
                   <TextField label="Points to use" type="number" inputMode="numeric" min="1" value={points} onChange={setPoints} hint={Number(points) > 0 ? `${peso(worth(s, Number(points)))} off the bill` : "A manager approves every one"} />
-                  <Button variant="outline" className="self-start" disabled={!(Number(points) > 0)} onClick={() => { const r = act((st, now) => requestDiscount(st, now, customerId, Number(points), loungeId)); if (r.ok) setDiscount(r.value); }}>Ask the customer</Button>
+                  <Button variant="outline" className="self-start" disabled={!loungeId || !(Number(points) > 0)} onClick={() => { const r = act((st, now) => requestDiscount(st, now, customerId, Number(points), loungeId)); if (r.ok) setDiscount(r.value); }}>Ask the customer</Button>
                 </>
               ) : (
                 <p>They need to verify their email first.</p>

@@ -88,4 +88,13 @@ Not added: Reports in reception's menu. The mockups show it, but the brief's rol
 - MAD Beauty: every fee, points and voucher amount. All are settings in `/admin/rules`.
 - Baseline no-show rate, for the "half of baseline" target.
 
+### Questions for the stakeholders
+
+Open since 2026-12-23. The app keeps today's behaviour until they answer.
+
+1. **Last-minute drips:** customers can book a drip about 20 minutes ahead, though a nurse must review it first. Should there be a minimum notice?
+2. **Visits with no receipt:** a free redo can't be completed, because completing a visit needs a sale. Should that be allowed?
+3. **Booking further ahead:** reception's day list stops at two weeks unless they start from the calendar. Should it go further?
+4. **Discount requests:** neither the customer nor reception can cancel one. It runs out after 10 minutes. Should they be able to?
+
 Phase 2 in the brief, so not built: tiers, Cebuano, rewards catalog (C), points on fees (D).

@@ -4,6 +4,7 @@ import { Glide } from "@/components/fluid/glide";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BadgeCheck } from "lucide-react";
+import { AllergyBadge } from "@/components/allergy-badge";
 import { Nothing, PageTitle } from "@/components/app-shell";
 import { BookingStatusBadge } from "@/components/booking-status";
 import { usePanels } from "@/components/panels";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
 import { balance, bookingName, getCustomer, getLounge, memberNumber, noShows, peso, sendCode, startOf, toDeduct, visitCount, worth } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
@@ -49,6 +51,8 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
   const [allergy, setAllergy] = useState(c.allergy);
   const [verifying, setVerifying] = useState(false);
   const { show } = usePanels();
+  const changed = notes !== c.notes || allergy !== c.allergy;
+  useUnsaved(changed);
   const all = s.bookings.filter((b) => b.customerId === id).sort((a, b) => b.day.localeCompare(a.day) || startOf(b) - startOf(a));
   const today = all.filter((b) => b.day === s.day && b.status !== "cancelled");
   const vouchers = s.vouchers.filter((v) => v.customerId === id && ["active", "locked", "awaiting_approval", "awaiting_customer"].includes(v.status));
@@ -74,7 +78,7 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
                 <h2 className="flex items-center gap-1.5 font-heading text-2xl font-medium tracking-[-0.03em]">{c.name}{c.verified && <BadgeCheck role="img" aria-label="Verified" className="size-5 shrink-0 text-ok-foreground" strokeWidth={1.6} />}</h2>
                 <p className="wrap-anywhere text-muted-foreground">{c.email}{c.mobile && <span className="block">{c.mobile}</span>}<span className="block tabular-nums">{memberNumber(c)}</span></p>
               </div>
-              {c.allergy ? <Badge variant="bad">Allergy: {c.allergy}</Badge> : <Badge variant="secondary">No allergy noted</Badge>}
+              {c.allergy ? <AllergyBadge allergy={c.allergy} /> : <Badge variant="secondary">No allergy noted</Badge>}
               {!c.verified && <Badge variant="warn">Email not verified</Badge>}
             </div>
             <p className="aura rounded-2xl px-5 py-4 text-white">
@@ -123,7 +127,12 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
             <FieldGroup>
               <TextField label="Allergy" value={allergy} onChange={setAllergy} />
               <Field><FieldLabel htmlFor="notes">Notes</FieldLabel><Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-              {(notes !== c.notes || allergy !== c.allergy) && <Button className="self-start" onClick={() => act((st) => void Object.assign(getCustomer(st, id), { notes: notes.trim(), allergy: allergy.trim() }), "Saved")}>Save</Button>}
+              {changed && <Button className="self-start" onClick={() => {
+                const clean = { notes: notes.trim(), allergy: allergy.trim() };
+                if (!act((st) => void Object.assign(getCustomer(st, id), clean), "Saved").ok) return;
+                setNotes(clean.notes);
+                setAllergy(clean.allergy);
+              }}>Save</Button>}
             </FieldGroup>
           </CardContent>
         </Card>

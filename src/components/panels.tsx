@@ -10,6 +10,7 @@ import { Register } from "@/components/desk/register-screen";
 import { VoucherCounter } from "@/components/desk/voucher-screen";
 import { NewBooking, type Slot } from "@/components/new-booking";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { UnsavedLayer, UnsavedProvider, useLeave } from "@/components/unsaved";
 import { getStaff } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel } from "@/lib/demo/time";
@@ -37,6 +38,10 @@ export function usePanels() {
 const same = (a: Panel, b: Panel) => JSON.stringify(a) === JSON.stringify(b);
 
 export function PanelProvider({ children }: { children: React.ReactNode }) {
+  return <UnsavedProvider><Panels>{children}</Panels></UnsavedProvider>;
+}
+
+function Panels({ children }: { children: React.ReactNode }) {
   const [layers, setLayers] = useState<Layer[]>([]);
   const next = useRef(0);
   const live = (all: Layer[]) => all.filter((l) => l.open);
@@ -60,12 +65,13 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
 
 /** Each panel sits inside the one below it, so closing the front one leaves the rest as they were. */
 function Stack({ layers: [layer, ...rest], onClose, onGone }: { layers: Layer[]; onClose: (key: number) => void; onGone: (key: number) => void }) {
+  const leave = useLeave();
   if (!layer) return null;
   const form = !["visit", "customer"].includes(layer.panel.kind);
   return (
-    <Sheet key={layer.key} open={layer.open} onOpenChange={(open) => !open && onClose(layer.key)} onOpenChangeComplete={(open) => !open && onGone(layer.key)} disablePointerDismissal={form}>
+    <Sheet key={layer.key} open={layer.open} onOpenChange={(open) => !open && leave(() => onClose(layer.key), layer.key)} onOpenChangeComplete={(open) => !open && onGone(layer.key)} disablePointerDismissal={form}>
       <SheetContent className="@container w-full gap-5 overflow-y-auto overscroll-contain bg-background pr-[env(safe-area-inset-right)] data-[side=right]:w-full sm:data-[side=right]:max-w-lg">
-        <Body panel={layer.panel} />
+        <UnsavedLayer value={layer.key}><Body panel={layer.panel} /></UnsavedLayer>
         <Stack layers={rest} onClose={onClose} onGone={onGone} />
       </SheetContent>
     </Sheet>
@@ -93,7 +99,7 @@ function Body({ panel }: { panel: Panel }) {
     case "register":
       return <Frame title="Register a customer" note="They can book right away"><Register onDone={panel.onDone && ((id) => { panel.onDone!(id); close(); })} /></Frame>;
     case "points":
-      return <Frame title="Add points" note="From the POS receipt"><Sale customerId={panel.customerId} how={panel.how} bookingId={panel.bookingId} onDone={close} /></Frame>;
+      return <Frame title={panel.bookingId ? "Complete visit" : "Add points"} note="From the POS receipt"><Sale customerId={panel.customerId} how={panel.how} bookingId={panel.bookingId} onDone={close} /></Frame>;
     case "voucher":
       return <Frame title="Use a voucher" note="Code, then receipt"><VoucherCounter code={panel.code} /></Frame>;
     case "customer":

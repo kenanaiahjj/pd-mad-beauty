@@ -49,7 +49,7 @@ export function FeesScreen() {
         <CardContent>
           <DataTable
             stack="full"
-            empty="No payments match."
+            empty={s.payments.length ? "No payments match." : "No payments yet."}
             head={[{ label: "Customer" }, { label: "Visit" }, { label: "Paid" }, { label: "Method" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}
             rows={rows.map((p) => {
               const b = getBooking(s, p.bookingId);
@@ -71,7 +71,7 @@ export function FeesScreen() {
           />
         </CardContent>
       </Card>
-      <Dialog open={!!booking} onOpenChange={(v) => !v && setOpen("")}>
+      <Dialog disablePointerDismissal open={!!booking} onOpenChange={(v) => !v && setOpen("")}>
         {booking && (
           <DialogContent>
             <DialogHeader><DialogTitle>Refund {getCustomer(s, booking.customerId).name}</DialogTitle><DialogDescription>Up to {peso(left)}{booking.feeStatus === "credited" && ", taken from store credit"}</DialogDescription></DialogHeader>

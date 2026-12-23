@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldTitle } from "@/components/ui/field";
 import { Choices } from "@/components/fluid/choices";
 import { NeedsMoving } from "@/components/needs-moving";
+import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
 import { loungeDetails, saveLounge } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
@@ -33,6 +34,7 @@ function LoungeForm({ lounge }: { lounge: Lounge }) {
   const saved = loungeDetails(lounge);
   const [form, setForm] = useState(saved);
   const same = JSON.stringify(form) === JSON.stringify(saved);
+  useUnsaved(!same);
   return (
     <Card>
       <CardHeader>

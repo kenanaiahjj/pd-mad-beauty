@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { run } from "@/lib/demo/store";
@@ -21,6 +22,7 @@ export function PayScreen() {
   const { s, now, me, lang, t } = useMe();
   const router = useRouter();
   const id = useSearchParams().get("id");
+  const [cancelling, setCancelling] = useState(false);
   const [method, setMethod] = useState<Method>("GCash");
   const b = s.bookings.find((x) => x.id === id && x.customerId === me.id);
   const pendingId = b?.status === "pending_fee" ? b.id : null;
@@ -90,9 +92,10 @@ export function PayScreen() {
           )}
         </section>
         <div className="flex justify-center px-4 pt-3">
-          <Button variant="ghost" className="h-11 text-muted-foreground" onClick={() => act((st, at) => cancelBooking(st, at, b.id, "customer")).ok && router.replace("/visits")}>{t("Cancel booking", "I-cancel ang booking")}</Button>
+          <Button variant="ghost" className="h-11 text-muted-foreground" onClick={() => setCancelling(true)}>{t("Cancel booking", "I-cancel ang booking")}</Button>
         </div>
       </div>
+      <ConfirmDialog open={cancelling} onOpenChange={setCancelling} title={t("Cancel this booking?", "I-cancel ang booking na ito?")} note={t("Your time goes to someone else. You haven’t been charged.", "Mapupunta sa iba ang oras mo. Wala ka pang binayaran.")} action={t("Cancel booking", "I-cancel ang booking")} onConfirm={() => { if (act((st, at) => cancelBooking(st, at, b.id, "customer")).ok) router.replace("/visits"); }} />
       <Dock>
         <Button size="cta" onClick={() => {
           if (left) router.replace(`/asbir-pay?${new URLSearchParams({ id: b.id, method })}`);

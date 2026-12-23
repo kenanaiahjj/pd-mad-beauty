@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
 import { act } from "@/lib/demo/act";
 import { approveWithPin, cancelVoucher, getCustomer, getLounge, peso, redeemVoucher, validateVoucher } from "@/lib/demo/rules";
+import { deskLounge } from "@/lib/desk-lounge";
 import { useDemo } from "@/lib/demo/store";
 import { stamp } from "@/lib/demo/time";
 
@@ -40,7 +41,7 @@ export function VoucherScreen() {
 export function VoucherCounter({ code: given = "" }: { code?: string }) {
   const { state: s } = useDemo();
   const [code, setCode] = useState(given);
-  const [loungeId, setLounge] = useState(s.lounges[0].id);
+  const [loungeId, setLounge] = useState(() => deskLounge(s.lounges.map((l) => l.id)));
   const [open, setOpen] = useState(() => (s.vouchers.some((v) => v.code === code && v.status !== "active") ? code : ""));
   const [receipt, setReceipt] = useState("");
   const [pin, setPin] = useState("");
@@ -61,6 +62,8 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
   }
 
   function validate(value: string) {
+    // A scan can come before the lounge is chosen
+    if (!loungeId) return setCode(value);
     const result = act((st, now) => validateVoucher(st, now, value, loungeId), "Valid. The code is now locked.");
     if (result.ok) {
       setOpen(result.value);
@@ -80,8 +83,8 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
                   <TextField label="Voucher code" placeholder="MB-" autoComplete="off" autoCapitalize="characters" value={code} onChange={setCode} />
                   <ScanButton label="Scan" onScan={validate} />
                 </div>
-                <SelectField label="Lounge" value={loungeId} onChange={setLounge} options={s.lounges.map((l) => ({ value: l.id, label: l.name }))} />
-                <Button size="cta" type="submit" disabled={!code.trim()}>Validate</Button>
+                <SelectField label="Lounge" value={loungeId} onChange={setLounge} options={[...(loungeId ? [] : [{ value: "", label: "Choose" }]), ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+                <Button size="cta" type="submit" disabled={!code.trim() || !loungeId}>{loungeId ? "Validate" : "Choose a lounge"}</Button>
               </FieldGroup>
             </form>
           </CardContent>

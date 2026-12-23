@@ -157,7 +157,7 @@ export function BookScreen() {
             size="cta"
             disabled={chosen === null}
             onClick={() => {
-              const result = act((st, at) => createBooking(st, at, { customerId: me.id, picks: available.get(chosen!)!, day, start: chosen!, together, source: "pwa", health }));
+              const result = act((st, at) => createBooking(st, at, { customerId: me.id, picks: available.get(chosen!)!, day, start: chosen!, together, source: "pwa", health: drip ? health : null }));
               if (result.ok) router.push(fee.amount ? `/pay?id=${result.value}` : `/booked?id=${result.value}`);
             }}
           >
@@ -172,6 +172,7 @@ export function BookScreen() {
     return (
       <Screen step={step} turn={turn} back={() => go("staff", "back")} backLabel={t("Back", "Bumalik")} title={t("Health questions", "Mga tanong sa kalusugan")}>
         <HealthForm
+          given={health}
           button={t("Choose a time", "Pumili ng oras")}
           onSend={(h) => {
             setHealth(h);
@@ -304,6 +305,7 @@ export function BookScreen() {
           </Panel>
         ))}
       </div>
+      {!groups.length && <Panel className="py-8 text-center text-muted-foreground">{t("Nothing to book online right now.", "Wala munang mabu-book online ngayon.")}</Panel>}
       {only && <Button variant="ghost" className="mx-auto mt-3 flex h-11" onClick={() => setOnly("")}>{t("All lounges", "Lahat ng lounge")}</Button>}
       {tray.length > 0 && (
         <Dock open={picked.length > 0}>

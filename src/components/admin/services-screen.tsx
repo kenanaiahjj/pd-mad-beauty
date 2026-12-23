@@ -47,7 +47,7 @@ export function ServicesScreen() {
           </Card>
         ))}
       </div>
-      <Dialog open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
+      <Dialog disablePointerDismissal open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
         {edit && (
           <DialogContent>
             <DialogHeader><DialogTitle>{edit.id ? "Edit service" : "New service"}</DialogTitle><DialogDescription>{getLounge(s, edit.loungeId).name}</DialogDescription></DialogHeader>

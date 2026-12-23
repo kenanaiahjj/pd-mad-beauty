@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/fluid/checkbox";
 import { FieldGroup } from "@/components/ui/field";
+import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
 import { cleanMobile, findByEmail, register, RuleError, sendCode, startRegistration } from "@/lib/demo/rules";
 
@@ -34,6 +35,8 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
   const [began, setBegan] = useState(0);
   const [form, setForm] = useState({ name: "", email: "", mobile: "", birthday: "", consent: false, marketing: false });
   const [verifying, setVerifying] = useState(false);
+
+  useUnsaved(!saved && !!(form.name || form.email || form.mobile || form.birthday));
 
   function save(verified: boolean) {
     const result = act(
@@ -105,7 +108,7 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
                 <TextField label="Email" type="email" required autoComplete="off" value={form.email} onChange={(email) => setForm({ ...form, email })} />
                 <TextField label="Name" required autoComplete="off" value={form.name} onChange={(name) => setForm({ ...form, name })} />
                 <div className="flex flex-col gap-5 sm:flex-row">
-                  <TextField label="Birthday (optional)" type="date" value={form.birthday} onChange={(birthday) => setForm({ ...form, birthday })} />
+                  <TextField label="Birthday (optional)" type="date" max={state.day} value={form.birthday} onChange={(birthday) => setForm({ ...form, birthday })} />
                   <TextField label="Mobile number (optional)" type="tel" autoComplete="off" value={form.mobile} onChange={(mobile) => setForm({ ...form, mobile })} />
                 </div>
                 <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: v })} />The customer agrees that MAD Beauty can keep their details</label>
@@ -113,7 +116,7 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
                 <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.marketing} onCheckedChange={(v) => setForm({ ...form, marketing: v })} />Offers by email and Messenger (optional)</label>
                 <div className="flex flex-col gap-2">
                   <Button type="submit" size="cta" disabled={!ready}>Send code</Button>
-                  <Button type="button" variant="ghost" className="h-12" disabled={!ready} onClick={() => save(false)}>Save without a code</Button>
+                  <Button type="button" variant="ghost" className="h-12" disabled={!ready} onClick={(e) => e.currentTarget.form!.reportValidity() && save(false)}>Save without a code</Button>
                   <p className="text-center text-sm text-muted-foreground">Without it, they can’t use points yet.</p>
                 </div>
               </FieldGroup>

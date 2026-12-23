@@ -54,7 +54,7 @@ export function Closures() {
           </div>
         ))}
       </CardContent>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog disablePointerDismissal open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader><DialogTitle>Add closed days</DialogTitle><DialogDescription>Nobody can book on these days</DialogDescription></DialogHeader>
           <form onSubmit={(e) => { e.preventDefault(); if (act((st) => addClosure(st, at, { ...form, to }), "Closed days added").ok) setOpen(false); }}>

@@ -49,7 +49,7 @@ export function StaffScreen() {
           </Card>
         ))}
       </div>
-      <Dialog open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
+      <Dialog disablePointerDismissal open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
         {edit && (
           <DialogContent className="max-h-[90dvh] overflow-y-auto">
             <DialogHeader><DialogTitle>{edit.id ? edit.name : "New staff member"}</DialogTitle><DialogDescription>{getLounge(s, edit.loungeId).name}</DialogDescription></DialogHeader>

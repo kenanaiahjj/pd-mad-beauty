@@ -122,7 +122,7 @@ export function ReconciliationScreen() {
           </CardContent>
         </Card>
       </div>
-      <Dialog open={!!picked} onOpenChange={(v) => !v && setOpen("")}>
+      <Dialog disablePointerDismissal open={!!picked} onOpenChange={(v) => !v && setOpen("")}>
         {picked && (
           <DialogContent>
             <DialogHeader><DialogTitle>{picked.problem}</DialogTitle><DialogDescription>{picked.code || `Receipt ${picked.receipt}`}, {peso(picked.value)}, {getLounge(s, picked.loungeId).name}</DialogDescription></DialogHeader>

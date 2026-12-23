@@ -125,6 +125,7 @@ function Events() {
     <Report title={`${s.events.length} events`} note={`${reversed.length ? `${reversed.length} undone. ` : ""}Kept in this browser until Mixpanel is connected`}>
       {rows.length > 0 && <a className={buttonVariants({ variant: "outline", className: "mb-4" })} download="events.csv" href={csvHref([["Event", "Time", "Properties"], ...rows.map((e) => [e.name, new Date(e.at).toISOString(), JSON.stringify(e.props)])])}>Export</a>}
       <DataTable stack="wide" empty="Nothing tracked yet. Book a visit to see events here." head={[{ label: "Event" }, { label: "Time" }, { label: "Details" }]} rows={rows.slice(0, 100).map((e, i) => ({ key: String(rows.length - i), cells: [e.name, stamp(e.at), <span key="p" className="block max-w-xl text-sm whitespace-normal text-muted-foreground">{Object.entries(e.props).filter(([, v]) => v !== "").map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(" ") : v}`).join(", ")}</span>] }))} />
+      {rows.length > 100 && <p className="pt-4 text-muted-foreground">Latest 100 of {rows.length}. Export has them all.</p>}
     </Report>
   );
 }

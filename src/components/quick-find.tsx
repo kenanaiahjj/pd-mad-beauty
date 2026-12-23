@@ -9,6 +9,7 @@ import { Glide } from "@/components/fluid/glide";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useLeave } from "@/components/unsaved";
 import { searchCustomers } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { cn } from "@/lib/utils";
@@ -48,12 +49,13 @@ function Results({ items, onGo }: { items: NavItem[]; onGo: () => void }) {
   const { state } = useDemo();
   const router = useRouter();
   const { show } = usePanels();
+  const leave = useLeave();
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
   const text = query.trim().toLowerCase();
   const found = [
     ...(text ? searchCustomers(state, query).slice(0, 6).map((c) => ({ key: c.id, go: () => show({ kind: "customer", id: c.id }), label: c.name, note: c.email, icon: UserRound })) : []),
-    ...items.filter((i) => i.label.toLowerCase().includes(text)).map((i) => ({ key: i.label, go: () => (i.href ? router.push(i.href) : show(i.panel!)), label: i.label, note: "", icon: i.icon })),
+    ...items.filter((i) => i.label.toLowerCase().includes(text)).map((i) => ({ key: i.label, go: () => (i.href ? leave(() => router.push(i.href!)) : show(i.panel!)), label: i.label, note: "", icon: i.icon })),
   ];
   const pick = (go: () => void) => { onGo(); go(); };
   return (

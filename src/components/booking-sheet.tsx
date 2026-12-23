@@ -2,6 +2,7 @@
 
 import { Phone } from "lucide-react";
 import { useState } from "react";
+import { AllergyBadge } from "@/components/allergy-badge";
 import { BookingStatusBadge, FEE } from "@/components/booking-status";
 import { usePanels } from "@/components/panels";
 import { Line } from "@/components/customer/screen";
@@ -13,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { act } from "@/lib/demo/act";
-import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, markNoShow, moveSlots, needsMoving, peso, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
+import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, isFreeToChange, markNoShow, moveSlots, needsMoving, paidLeft, peso, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, countdown, dateLabel, toMs } from "@/lib/demo/time";
 
@@ -36,6 +37,8 @@ export function BookingDetails({ id }: { id: string }) {
   const open = ["pending_fee", "pending_review", "confirmed"].includes(b.status);
 
   const stuck = reviewMissed(b, now) || needsMoving(s, now).some((x) => x.id === id);
+  const held = ["paid", "partly_refunded"].includes(b.feeStatus) ? paidLeft(s, id) : 0;
+  const early = isFreeToChange(s, now, b);
   const total = b.lines.reduce((sum, l) => sum + l.price, 0);
 
   return (
@@ -48,7 +51,7 @@ export function BookingDetails({ id }: { id: string }) {
         <div className="flex flex-wrap gap-2">
           <BookingStatusBadge status={b.status} />
           {stuck && <Badge variant="warn">Needs a new time or person</Badge>}
-          {customer.allergy && <Badge variant="bad">Allergy: {customer.allergy}</Badge>}
+          {customer.allergy && <AllergyBadge allergy={customer.allergy} />}
           <Badge variant="secondary">{{ app: "Booked in the app", walk_in: "Walk-in", phone: "Phone", messenger: "Messenger", staff: "Booked by staff" }[b.via]}</Badge>
         </div>
         {customer.mobile && <a href={`tel:${customer.mobile.replace(/\s/g, "")}`} className={buttonVariants({ variant: "outline", className: "self-start" })}><Phone data-icon="inline-start" />{customer.mobile}</a>}
@@ -89,7 +92,7 @@ export function BookingDetails({ id }: { id: string }) {
 
         {mode === "view" && (
           <div className="flex flex-wrap gap-2">
-            {b.status === "confirmed" && b.day === s.day && <Button onClick={() => act((st, at) => checkIn(st, at, id), "Checked in", (st, at) => undoCheckIn(st, id, at))}>Check in</Button>}
+            {b.status === "confirmed" && b.day <= s.day && <Button onClick={() => act((st, at) => checkIn(st, at, id), "Checked in", (st, at) => undoCheckIn(st, id, at))}>{b.day < s.day ? "They came" : "Check in"}</Button>}
             {b.status === "checked_in" && <Button onClick={() => show({ kind: "points", customerId: b.customerId, bookingId: b.id })}>Complete visit</Button>}
             {(b.status === "confirmed" || b.status === "pending_review") && <Button variant="outline" onClick={() => { setSwaps({}); setStart(null); setMode("move"); }}>Change time or staff</Button>}
             {b.status === "confirmed" && toMs(b.day, startOf(b)) <= now && <Button variant="outline" onClick={() => act((st, at) => markNoShow(st, at, id), "Marked as a no-show", deduct && s.settings.noShowOutcome !== "forfeit" ? undefined : (st, at) => undoNoShow(st, id, at))}>No-show</Button>}
@@ -116,8 +119,8 @@ export function BookingDetails({ id }: { id: string }) {
           <>
             <TextField label="Reason" value={reason} onChange={setReason} />
             <div className="flex flex-col gap-3">
-              <Line label="Lounge cancels">Full refund of a paid fee</Line>
-              <Line label="Customer cancels">{s.settings.freeCancelHours}-hour rule</Line>
+              <Line label="Lounge cancels">{held ? `${peso(held)} refunded` : "No fee to return"}</Line>
+              <Line label="Customer cancels" detail={held ? `${early ? "More" : "Less"} than ${s.settings.freeCancelHours} hours before` : undefined}>{held ? `${peso(held)} ${{ credit: "to store credit", refund: "refunded", forfeit: "kept" }[early ? s.settings.earlyOutcome : s.settings.lateOutcome]}` : "No fee to return"}</Line>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="destructive" onClick={() => act((st, at) => cancelBooking(st, at, id, "lounge", reason), "Visit cancelled").ok && setMode("view")}>Lounge cancels</Button>

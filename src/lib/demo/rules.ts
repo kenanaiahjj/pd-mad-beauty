@@ -119,6 +119,9 @@ function hostOpen(s: State, loungeId: string, day: string, lines: { start: numbe
   return !!hours && lines.every((l) => l.start >= hours.opens && l.start + l.minutes <= hours.closes);
 }
 
+/** Visits from earlier days that nobody completed or marked as missed. */
+export const leftOpen = (s: State) => s.bookings.filter((b) => b.day < s.day && ["confirmed", "checked_in"].includes(b.status)).sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
+
 /** A drip nobody reviewed before its time. It needs a new time, or a refund. */
 export const reviewMissed = (b: Booking, now: number) => b.status === "pending_review" && toMs(b.day, startOf(b)) <= now;
 
@@ -544,6 +547,8 @@ function settleFee(s: State, now: number, b: Booking, outcome: State["settings"]
 export function cancelBooking(s: State, now: number, bookingId: string, by: "customer" | "lounge", reason = "", source: Booking["source"] = by === "customer" ? "pwa" : "receptionist") {
   const b = getBooking(s, bookingId);
   if (!["pending_fee", "pending_review", "confirmed"].includes(b.status)) fail("This visit can't be cancelled.");
+  // Otherwise someone who never came could cancel and not count as a no-show
+  if (source === "pwa" && toMs(b.day, startOf(b)) <= now) fail("This visit's time has come. Call the lounge to change it.");
   const early = isFreeToChange(s, now, b);
   b.status = "cancelled";
   b.late = by === "customer" && !early;
@@ -687,10 +692,10 @@ export function checkIn(s: State, now: number, bookingId: string, source: Bookin
   const b = getBooking(s, bookingId);
   if (b.status === "pending_review") fail("The nurse or doctor has to clear this drip first.");
   if (b.status !== "confirmed") fail("Only confirmed visits can be checked in.");
-  if (b.day !== dayOf(now)) fail("This visit isn't today.");
+  if (b.day > dayOf(now)) fail("This visit isn't today.");
   b.status = "checked_in";
   b.checkedInAt = now;
-  track(s, now, "Checked In", source, { ...about(b), minutes_late: Math.max(0, Math.round((now - toMs(b.day, startOf(b))) / 60_000)) });
+  track(s, now, "Checked In", source, { ...about(b), ...(b.day === dayOf(now) ? { minutes_late: Math.max(0, Math.round((now - toMs(b.day, startOf(b))) / 60_000)) } : { recorded_later: true }) });
 }
 
 export function markNoShow(s: State, now: number, bookingId: string) {

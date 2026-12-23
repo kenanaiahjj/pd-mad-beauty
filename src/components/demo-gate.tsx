@@ -15,7 +15,7 @@ function watchOnline(change: () => void) {
 }
 
 /** Sample data lives in the browser, so screens wait until it has loaded. */
-export function DemoGate({ children }: { children: React.ReactNode }) {
+export function DemoGate({ staff, children }: { /** Messages sit in the bottom corner, clear of panel titles and the round New booking button. */ staff?: boolean; children: React.ReactNode }) {
   const ready = useSnapshot() !== null;
   const online = useSyncExternalStore(watchOnline, () => navigator.onLine, () => true);
   useEffect(() => {
@@ -25,7 +25,7 @@ export function DemoGate({ children }: { children: React.ReactNode }) {
     <>
       {!online && <p role="status" className="sticky top-0 z-30 bg-warn px-4 py-2 text-center text-sm text-warn-foreground">You’re offline. Some things may not work until you reconnect.</p>}
       {ready ? children : <Loading />}
-      <Toaster position="top-center" />
+      {staff ? <Toaster position="bottom-left" mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 96px)" }} /> : <Toaster position="top-center" />}
     </>
   );
 }

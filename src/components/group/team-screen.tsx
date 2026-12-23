@@ -67,7 +67,7 @@ export function TeamScreen() {
           </CardContent>
         </Card>
       </div>
-      <Dialog open={!!form} onOpenChange={(open) => !open && setForm(null)}>
+      <Dialog disablePointerDismissal open={!!form} onOpenChange={(open) => !open && setForm(null)}>
         {form && <DialogContent className="max-h-[90dvh] overflow-y-auto"><Editor key={form.id} form={form} onChange={setForm} onClose={() => setForm(null)} /></DialogContent>}
       </Dialog>
     </>

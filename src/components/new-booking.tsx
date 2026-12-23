@@ -2,6 +2,7 @@
 
 import { BadgeCheck, Plus, X } from "lucide-react";
 import { useState } from "react";
+import { AllergyBadge } from "@/components/allergy-badge";
 import { CustomerSearch } from "@/components/customer-search";
 import { usePanels } from "@/components/panels";
 import { Line } from "@/components/customer/screen";
@@ -12,8 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/fluid/switch";
 import { Choices } from "@/components/fluid/choices";
+import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
 import { canRunTogether, closureOn, createBooking, feeFor, getCustomer, getLounge, getService, hostLounge, hoursOn, isDrip, isShared, layout, openSlots, peso, type Pick, staffFor, waivesFee } from "@/lib/demo/rules";
+import { deskLounge } from "@/lib/desk-lounge";
 import { useDemo } from "@/lib/demo/store";
 import { clock } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
@@ -28,17 +31,19 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
   const [customerId, setCustomer] = useState(given);
   const [requestFee, setRequestFee] = useState(false);
   const [via, setVia] = useState<Booking["via"]>(source === "staff" ? "staff" : "walk_in");
-  const [loungeId, setLounge] = useState(fixed ?? s.staff.find((x) => x.id === slot?.staffId)?.loungeId ?? s.lounges[0].id);
+  const [loungeId, setLounge] = useState(fixed ?? s.staff.find((x) => x.id === slot?.staffId)?.loungeId ?? (deskLounge(s.lounges.map((l) => l.id)) || s.lounges[0].id));
   const [lines, setLines] = useState<Pick[]>([{ serviceId: "", staffId: "" }]);
   const [wantTogether, setTogether] = useState(true);
-  const [day, setDay] = useState(slot?.day ?? s.day);
+  const [day, setDay] = useState(slot && slot.day > s.day ? slot.day : s.day);
   const [start, setStart] = useState<number | null>(slot?.start ?? null);
 
+  const nobody = lines.find((l) => l.serviceId && !l.staffId);
   const picks = lines.filter((l) => l.serviceId && l.staffId);
   const possible = canRunTogether(s, picks);
   const together = wantTogether && possible;
   const slots = openSlots(s, now, day, picks, together, true);
   const chosen = start !== null && slots.includes(start) ? start : null;
+  useUnsaved(customerId !== given || lines.some((l) => l.serviceId));
   const customer = s.customers.find((c) => c.id === customerId);
   const ids = picks.map((p) => p.serviceId);
   const fee = customer && ids.length ? feeFor(s, customerId, ids) : null;
@@ -73,7 +78,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
                   <p className="truncate text-muted-foreground">{customer.email}</p>
                 </div>
                 {!customer.verified && <Badge variant="warn">Email not verified</Badge>}
-                {customer.allergy && <Badge variant="bad">Allergy: {customer.allergy}</Badge>}
+                {customer.allergy && <AllergyBadge allergy={customer.allergy} />}
                 <Button variant="ghost" onClick={() => setCustomer("")}>Change</Button>
               </div>
             ) : (
@@ -96,6 +101,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
               <div key={i} className="flex flex-wrap items-end gap-2">
                 <SelectField className="min-w-36 flex-1" label={`Service ${i + 1}`} value={line.serviceId} onChange={(v) => choose(i, v)} options={[{ value: "", label: "Choose" }, ...menu(i)]} />
                 <SelectField className="min-w-36 flex-1" label="Staff" value={line.staffId} onChange={(staffId) => change(i, { ...line, staffId })} options={line.serviceId ? staffFor(s, line.serviceId).map((x) => ({ value: x.id, label: x.name })) : [{ value: "", label: "Service first" }]} />
+                {line === nobody && <p role="status" className="basis-full px-1 text-sm text-bad-foreground">Nobody does this service right now.</p>}
                 {lines.length > 1 && <Button variant="ghost" size="icon" aria-label={`Remove service ${i + 1}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}><X /></Button>}
               </div>
             ))}
@@ -149,7 +155,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
               if (result.ok) onDone(result.value);
             }}
           >
-            {!customer ? "Choose a customer" : !picks.length ? "Choose a service" : chosen === null ? "Choose a time" : `Book ${clock(chosen)}`}
+            {!customer ? "Choose a customer" : picks.length !== lines.length ? "Choose a service" : chosen === null ? "Choose a time" : `Book ${clock(chosen)}`}
           </Button>
         </CardContent>
       </Card>

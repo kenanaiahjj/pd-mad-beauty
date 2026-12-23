@@ -25,6 +25,7 @@ const customerErrors: Record<string, string> = {
   "Choose a payment method for the balance.": "Piliin kung paano babayaran ang balanse.",
   "Store credit covers this fee.": "Sapat ang store credit mo para sa bayad na ito.",
   "This visit can't be cancelled.": "Hindi na puwedeng kanselahin ang visit na ito.",
+  "This visit's time has come. Call the lounge to change it.": "Oras na ng visit na ito. Tawagan ang lounge para baguhin ito.",
   "This visit can't be moved.": "Hindi na puwedeng ilipat ang visit na ito.",
   "Verify your email before using points.": "I-verify muna ang email mo bago gumamit ng points.",
   "You don't have enough points.": "Kulang ang points mo.",
