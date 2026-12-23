@@ -77,7 +77,8 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
 | Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
 | Book | Every service on one page, grouped by lounge, with a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
-| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, QR and the earning rate on Home, logo in Wallet. The row under it is only about using points. Also used while making a voucher and for the booked card. A ready voucher in Wallet is a white section straight under the member card, so there is still one dark card |
+| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, a small QR and the earning rate on Home, a large QR with the logo in Wallet. The row under it is only about using points. Also used while making a voucher and for the booked card. It is the only QR on a page |
+| Wallet | Member card with the QR, Vouchers, points history. A voucher is a row with its end time; "Show code" opens its QR in a sheet, so two codes are never on screen together. History shows the latest five, then "Show all" |
 
 ### Motion
 

@@ -1,24 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { memberCode, Qr } from "@/components/qr";
+import { Qr } from "@/components/qr";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { balance, bookingName, codeWaiting, getLounge, memberNumber, peso, sendCode } from "@/lib/demo/rules";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { balance, bookingName, codeWaiting, getLounge, peso, sendCode } from "@/lib/demo/rules";
 import { act } from "@/lib/demo/act";
 import { fullDate, dayOf, stamp } from "@/lib/demo/time";
-import type { LedgerEntry } from "@/lib/demo/types";
+import type { LedgerEntry, Voucher } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
 import { MemberCard } from "../member-card";
-import { Panel } from "../screen";
+import { Line, Panel } from "../screen";
 import { TabBar } from "../tab-bar";
 import { useMe } from "../use-me";
 import { VerifyEmail } from "../verify-email";
 import { useState } from "react";
 
+/** Past this many, the history waits behind a button. */
+const RECENT = 5;
+
 export function WalletScreen() {
   const { s, me, lang, t } = useMe();
   const [verifying, setVerifying] = useState(false);
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
+  // Kept after closing, so the sheet doesn't empty as it leaves
+  const [shown, setShown] = useState<Voucher>();
   const vouchers = s.vouchers.filter((v) => v.customerId === me.id && ["active", "locked", "awaiting_approval"].includes(v.status));
+  const showing = open && vouchers.some((v) => v.code === shown?.code && v.status === "active");
   const need = Math.ceil(s.settings.voucherStep / s.settings.pointValue);
   const short = need - balance(s, me.id);
   const history = s.ledger.filter((e) => e.customerId === me.id).sort((a, b) => b.at - a.at);
@@ -37,68 +46,70 @@ export function WalletScreen() {
   return (
     <main className="min-h-dvh pt-[max(env(safe-area-inset-top),44px)] pb-32">
       <h1 className="display px-5 pb-5">Wallet</h1>
-      <div className="px-4 pb-2"><MemberCard /></div>
-      {/* They run out in a day, so they come before everything else */}
-      {vouchers.length > 0 && (
-        <div className="flex flex-col gap-2 pb-2">
-          {vouchers.map((v) => (
-            <Panel key={v.code}>
-              <div className="flex items-start justify-between gap-4">
-                <h2>
-                  <span className="block font-heading text-[40px] leading-none font-medium tracking-[-0.03em]">{peso(v.value)}</span>
-                  <span className="block pt-2 text-sm text-muted-foreground">{v.scenario === "a" ? t("Discount", "Bawas") : "Voucher"}</span>
-                </h2>
-                <p className="text-right text-sm text-muted-foreground tabular-nums">
-                  {v.status === "active" ? <>{t("One use, until", "Isang gamit, hanggang")}<span className="block text-base text-foreground">{stamp(v.expires, lang)}</span></> : t("At the counter", "Nasa counter")}
-                </p>
-              </div>
-              {v.status === "active" && (
-                <div className="mt-5 flex flex-col items-center gap-4 border-t pt-6">
-                  <Qr value={v.code} label={t("Voucher QR code", "Voucher QR code")} className="size-40" />
-                  <p className="text-lg font-medium tracking-[0.02em]">{v.code}</p>
-                </div>
-              )}
-            </Panel>
-          ))}
-        </div>
-      )}
-      <Panel className="flex flex-col items-center text-center">
-        <Qr value={memberCode(me.id)} label={t("Your member QR code", "Ang member QR code mo")} className="size-44" />
-        <p className="pt-5 font-medium tabular-nums">{memberNumber(me)}</p>
-        <p className="pt-0.5 text-sm text-balance text-muted-foreground">{t("Show at the counter to earn", "Ipakita sa counter para makaipon")}</p>
-      </Panel>
-      <div className="flex flex-col gap-2 pt-2">
+      <div className="px-4"><MemberCard covered={showing} /></div>
+      <Panel className="mt-2">
+        <h2 className="title">{t("Vouchers", "Mga voucher")}</h2>
+        {vouchers.length > 0 && (
+          <ul className="divide-y pt-1">
+            {vouchers.map((v) => (
+              <li key={v.code} className="flex min-h-18 items-center justify-between gap-4 py-3">
+                <span className="min-w-0">
+                  <span className="block font-medium tabular-nums">{peso(v.value)}{v.scenario === "a" && ` ${t("discount", "bawas")}`}</span>
+                  <span className="block text-sm text-muted-foreground tabular-nums">{v.status === "active" ? `${t("Until", "Hanggang")} ${stamp(v.expires, lang)}` : t("At the counter", "Nasa counter")}</span>
+                </span>
+                {v.status === "active" && <Button variant="secondary" className="h-11 shrink-0" aria-label={`${t("Show code", "Ipakita ang code")}, ${peso(v.value)}`} onClick={() => { setShown(v); setOpen(true); }}>{t("Show code", "Ipakita ang code")}</Button>}
+              </li>
+            ))}
+          </ul>
+        )}
         {!me.verified ? (
-          <Panel className="flex flex-col gap-4">
-            <p>{t("Verify your email to use points", "I-verify ang email para magamit ang points")}</p>
+          <>
+            <p className="pt-1 pb-5 text-muted-foreground">{t("Verify your email to use points", "I-verify ang email para magamit ang points")}</p>
             <Button size="cta" onClick={() => act((st, at) => { if (!codeWaiting(st, at, me.email)) sendCode(st, at, me.email); }).ok && setVerifying(true)}>{t("Send code", "Ipadala ang code")}</Button>
             <VerifyEmail open={verifying} onOpenChange={setVerifying} />
-          </Panel>
+          </>
         ) : short > 0 ? (
-          <Panel><p className="text-center">{t(`${short.toLocaleString("en-PH")} more points for a ${peso(s.settings.voucherStep)} voucher`, `${short.toLocaleString("en-PH")} points pa para sa ${peso(s.settings.voucherStep)} voucher`)}</p></Panel>
+          <p className={cn("text-muted-foreground", vouchers.length ? "border-t pt-4" : "pt-1")}>{t(`${short.toLocaleString("en-PH")} more points for a ${peso(s.settings.voucherStep)} voucher`, `${short.toLocaleString("en-PH")} points pa para sa ${peso(s.settings.voucherStep)} voucher`)}</p>
         ) : (
-          <div className="px-4 py-2"><Link href="/voucher" className={buttonVariants({ size: "cta" })}>{t("Make a voucher", "Gumawa ng voucher")}</Link></div>
+          <Link href="/voucher" className={buttonVariants({ size: "cta", className: vouchers.length ? "mt-3" : "mt-5" })}>{t("Make a voucher", "Gumawa ng voucher")}</Link>
         )}
-        {me.credit > 0 && <Panel className="flex justify-between"><span>{t("Store credit", "Store credit")}</span><span className="tabular-nums">{peso(me.credit)}</span></Panel>}
-      </div>
-      <Panel className="mt-2 pb-3">
-      <h2 className="title">{t("Points history", "Kasaysayan ng points")}</h2>
-      <p className="pt-0.5 pb-2 text-sm text-muted-foreground">{t(`Valid ${s.settings.expiryMonths} months after your last visit`, `Valid nang ${s.settings.expiryMonths} buwan mula sa huling visit`)}</p>
-      {!history.length && <p className="py-3">{t("No points yet.", "Wala pang points.")}</p>}
-      <ul className="divide-y">
-        {history.map((e) => (
-          <li key={e.id} className="flex items-center justify-between gap-4 py-4">
-            <span className="min-w-0">
-              <span className="block font-medium">{name(e)}</span>
-              <span className="block text-sm text-muted-foreground">
-                {fullDate(dayOf(e.at), lang)}{e.loungeId && `, ${getLounge(s, e.loungeId).name}`}{e.receipt && `, ${t("receipt", "resibo")} ${e.receipt}`}
-              </span>
-            </span>
-            <span className={cn("text-[17px] font-medium tabular-nums", e.points < 0 && "text-muted-foreground")}>{e.points < 0 ? "−" : "+"}{Math.abs(e.points)}</span>
-          </li>
-        ))}
-      </ul>
       </Panel>
+      {me.credit > 0 && <Panel className="mt-2"><Line label={t("Store credit", "Store credit")} className="font-medium">{peso(me.credit)}</Line></Panel>}
+      <Panel className="mt-2 pb-3">
+        <h2 className="title">{t("Points history", "Kasaysayan ng points")}</h2>
+        <p className="pt-0.5 pb-2 text-sm text-muted-foreground">{t(`Valid ${s.settings.expiryMonths} months after your last visit`, `Valid nang ${s.settings.expiryMonths} buwan mula sa huling visit`)}</p>
+        {!history.length && <p className="py-3">{t("No points yet.", "Wala pang points.")}</p>}
+        <ul className="divide-y">
+          {(all ? history : history.slice(0, RECENT)).map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-4 py-4">
+              <span className="min-w-0">
+                <span className="block font-medium">{name(e)}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {fullDate(dayOf(e.at), lang)}{e.loungeId && `, ${getLounge(s, e.loungeId).name}`}{e.receipt && `, ${t("receipt", "resibo")} ${e.receipt}`}
+                </span>
+              </span>
+              <span className={cn("text-[17px] font-medium tabular-nums", e.points < 0 && "text-muted-foreground")}>{e.points < 0 ? "−" : "+"}{Math.abs(e.points)}</span>
+            </li>
+          ))}
+        </ul>
+        {!all && history.length > RECENT && <Button variant="ghost" className="-ml-4 h-11" onClick={() => setAll(true)}>{t("Show all", "Ipakita lahat")}</Button>}
+      </Panel>
+      <Dialog open={showing} onOpenChange={setOpen}>
+        <DialogContent>
+          {shown && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{`${peso(shown.value)} ${shown.scenario === "a" ? t("discount", "bawas") : "voucher"}`}</DialogTitle>
+                <DialogDescription>{t("One use, until", "Isang gamit, hanggang")} {stamp(shown.expires, lang)}</DialogDescription>
+              </DialogHeader>
+              <div className="flex flex-col items-center gap-5 pt-2 pb-4">
+                <Qr value={shown.code} label={t("Voucher QR code", "Voucher QR code")} className="size-52" />
+                <p className="text-xl font-medium tracking-[0.02em]">{shown.code}</p>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
       <TabBar />
     </main>
   );
