@@ -25,6 +25,7 @@ export function StaffScreen() {
   const { state: s, now } = useDemo();
   const [edit, setEdit] = useState<Staff | null>(null);
   const [off, setOff] = useState("");
+  const open = (x: Staff | null) => { setOff(""); setEdit(x); };
   const time = (key: "starts" | "ends" | "breakStarts" | "breakEnds", label: string) => edit && <TextField label={label} type="time" step="300" required value={toInput(edit[key])} onChange={(v) => v && setEdit({ ...edit, [key]: fromInput(v) })} />;
   // What the schedule would look like if this were saved
   const affected = edit?.id ? needsMoving({ ...s, staff: s.staff.map((x) => (x.id === edit.id ? edit : x)) }, now).filter((b) => b.lines.some((l) => l.staffId === edit.id)).length : 0;
@@ -38,26 +39,28 @@ export function StaffScreen() {
       <div className="grid gap-3">
         {s.lounges.map((l) => (
           <Card key={l.id} className="gap-3">
-            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add staff at ${l.name}`} onClick={() => setEdit({ id: "", loungeId: l.id, name: "", role: "Technician", kinds: ["nails"], starts: l.opens, ends: l.closes, breakStarts: 720, breakEnds: 780, daysOff: l.closedDays.length ? l.closedDays : [0], datesOff: [], otherShifts: {} })}>Add</Button></CardHeader>
+            <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add staff at ${l.name}`} onClick={() => open({ id: "", loungeId: l.id, name: "", role: "Technician", kinds: ["nails"], starts: l.opens, ends: l.closes, breakStarts: 720, breakEnds: 780, daysOff: l.closedDays.length ? l.closedDays : [0], datesOff: [], otherShifts: {} })}>Add</Button></CardHeader>
             <CardContent>
               <DataTable
                 empty="No staff yet."
                 head={[{ label: "Name", width: "w-[18%]" }, { label: "Role", width: "w-[11%]" }, { label: "Does", width: "w-[14%]" }, { label: "Shift", width: "w-[20%]" }, { label: "Break", width: "w-[19%]" }, { label: "Days off", width: "w-[10%]" }, { label: "" }]}
-                rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, open: () => setEdit(x), cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
+                rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, open: () => open(x), cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => open(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>
         ))}
       </div>
-      <Dialog disablePointerDismissal open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
+      <Dialog disablePointerDismissal open={!!edit} onOpenChange={(v) => !v && open(null)}>
         {edit && (
           <DialogContent className="max-h-[90dvh] overflow-y-auto">
             <DialogHeader><DialogTitle>{edit.id ? edit.name : "New staff member"}</DialogTitle><DialogDescription>{getLounge(s, edit.loungeId).name}</DialogDescription></DialogHeader>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const done = act((st) => saveStaff(st, edit), "Saved");
-                if (done.ok) setEdit(null);
+                // A day that was picked but not added still counts
+                const datesOff = off && !edit.datesOff.includes(off) ? [...edit.datesOff, off].sort() : edit.datesOff;
+                const done = act((st) => saveStaff(st, { ...edit, datesOff }), "Saved");
+                if (done.ok) open(null);
               }}
             >
               <FieldGroup>

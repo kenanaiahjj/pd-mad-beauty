@@ -37,7 +37,8 @@ export function MessagesScreen() {
           <DataTable stack="full"
             empty={s.messages.length ? "No messages match." : "No messages yet."}
             head={[{ label: "Customer" }, { label: "Message" }, { label: "Channel" }, { label: "Sent" }, { label: "Status" }, { label: "Preview" }]}
-            rows={rows.slice(0, 100).map((m) => {
+            page={50}
+            rows={rows.map((m) => {
               const c = s.customers.find(x => x.id === m.customerId);
               const title = messageText(m, c?.language ?? "en").title;
               const status = m.inboxOnly ? "Inbox only" : STATUS[m.status][0];
@@ -46,7 +47,7 @@ export function MessagesScreen() {
                 c?.name ?? m.email ?? "Pending registration", title, m.fallback ? `${m.channel}, fallback` : m.channel, stamp(m.at),
                 <div key="status">{!m.inboxOnly && STATUS[m.status][1] === "bad" ? <Badge variant="bad">{status}</Badge> : status}
                   {at && stamp(at) !== stamp(m.at) && <p className="text-sm text-muted-foreground">{stamp(at)}</p>}
-                  {m.failureReason && <p className="text-sm text-muted-foreground">{m.failureReason.replaceAll("_", " ")}</p>}
+                  {m.failureReason && <p className="text-sm text-muted-foreground first-letter:uppercase">{m.failureReason.replaceAll("_", " ")}</p>}
                 </div>,
                 m.clickedAt ? `Clicked ${stamp(m.clickedAt)}` : ["delivered", "opened"].includes(m.status) &&
                   <Button key="open" variant="ghost" className="-ml-4 @max-4xl:-mr-3 @max-4xl:ml-0 @max-4xl:pr-3" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
@@ -55,7 +56,6 @@ export function MessagesScreen() {
               ] };
             })}
           />
-          {rows.length > 100 && <p className="pt-4 text-muted-foreground">Latest 100 of {rows.length}</p>}
         </CardContent>
       </Card>
       <Card className="gap-3">

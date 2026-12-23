@@ -77,7 +77,7 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Welcome and sign-in | Slow folds of rose and blush, one hue, deeper behind the white logo and line. No tile around the logo. Email, code and details open in a tall sheet |
 | Logo | `src/components/logo.tsx`, one colour, from the picture the user sent on 2026-12-22 (`src/assets/brand/logo-original.png`). Its lettering is close to Lovi's own logo, so review it before launch |
 | Book | Every service on one page, grouped by lounge, with a filter by type. Each line shows the price, length and next open time. A "Your visit" tray appears once something is chosen |
-| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, QR on Home, logo in Wallet. Also used while making a voucher and for the booked card. A ready voucher in Wallet is a white section straight under the member card, so there is still one dark card |
+| Member card (`aura`) | Dark wine to soft rose, one hue, still. White text, an eye button to hide the balance, QR and the earning rate on Home, logo in Wallet. The row under it is only about using points. Also used while making a voucher and for the booked card. A ready voucher in Wallet is a white section straight under the member card, so there is still one dark card |
 
 ### Motion
 
@@ -112,7 +112,7 @@ Headings are one colour. We tried a second pink tone on part of a heading and re
 
 ## Dashboards (receptionist, manager)
 
-- Adding or opening something slides in from the right over the current page (`src/components/panels.tsx`): new booking, register, add points, use a voucher, visit and customer card. It fills the screen on phones. Panels can stack, and closing one returns to the one below with its form intact. Forms don't close on an outside tap. Short edit forms (service, staff, team) stay as pop-ups.
+- Adding or opening something shows over the current page (`src/components/panels.tsx`): from the right on a desktop with a mouse, as a window in the middle on a tablet (`[data-panel]` in `globals.css`): new booking, register, add points, use a voucher, visit and customer card. It fills the screen on phones. Panels can stack, and closing one returns to the one below with its form intact. Forms don't close on an outside tap. Short edit forms (service, staff, team) stay as pop-ups.
 
 - Overview pages, the manager's Today and the group Overview (shared parts in `src/components/overview.tsx`): the key figures sit beside the title with no boxes, work that needs an answer comes next, tables come last. Keep tables to the few columns someone acts on and leave the rest to Reports. Show zero money as a grey dash, and progress as a wine-coloured bar with the count in words.
 - Every other staff page follows four rules:
@@ -173,8 +173,10 @@ Measured on 2026-12-23: Fees 885px, Messages 869px, Reconciliation 819px, Staff 
 
 ## States to cover
 
-- **Empty:** say "yet" when there is nothing at all, and "match" or "found" only when a search or filter hides everything. A list cut short says so: "Latest 100 of 240".
-- **Unsaved changes:** a form that stays open while people work calls `useUnsaved(changed)`. Leaving by a link, Find or closing its panel then asks first. The browser's Back button inside the app does not ask yet. Edit windows ignore a tap outside.
+- **Empty:** say "yet" when there is nothing at all, and "match" or "found" only when a search or filter hides everything. A long table takes `page`: it says "20 of 63" and has a Show more button.
+- **Unsaved changes:** a form that stays open while people work calls `useUnsaved(changed)`. Leaving by a link, Find or closing its panel then asks first. The browser's Back button inside the app doesn't ask, because the page keeps what was typed for when they return. Edit windows ignore a tap outside.
+- **Handing over:** staff tap Finish on their part. When everyone has, the visit says "Ready to pay" for staff and reception, and moves to the top of "In the lounge" above the calendar. Until then it says who it waits for. After payment, reception can book the next visit.
+- **A page that is kept:** Next.js keeps recent pages alive. A flow that ends, like booking, has to start again the next time (`BookScreen`).
 - **Past visits:** reception sees visits left open from earlier days above the calendar. "They came" or "No-show" closes them. Customers see them under past visits, and can't cancel online once the time has come.
 - **Allergies:** use `AllergyBadge`. It wraps and is never cut short.
 - **Dead ends:** when a step fails or runs out of time, the screen says why and has a button to start again.

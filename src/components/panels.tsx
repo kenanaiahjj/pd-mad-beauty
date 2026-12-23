@@ -28,7 +28,7 @@ type Panels = { show: (panel: Panel) => void; /** Swap the front panel for anoth
 
 const Context = createContext<Panels | null>(null);
 
-/** Opens staff tasks beside the current page, so nobody loses their place. */
+/** Opens staff tasks over the current page, so nobody loses their place: beside it on a desktop, in the middle on a tablet, full screen on a phone. */
 export function usePanels() {
   const panels = useContext(Context);
   if (!panels) throw new Error("usePanels needs a PanelProvider above it.");
@@ -70,7 +70,7 @@ function Stack({ layers: [layer, ...rest], onClose, onGone }: { layers: Layer[];
   const form = !["visit", "customer"].includes(layer.panel.kind);
   return (
     <Sheet key={layer.key} open={layer.open} onOpenChange={(open) => !open && leave(() => onClose(layer.key), layer.key)} onOpenChangeComplete={(open) => !open && onGone(layer.key)} disablePointerDismissal={form}>
-      <SheetContent className="@container w-full gap-5 overflow-y-auto overscroll-contain bg-background pr-[env(safe-area-inset-right)] data-[side=right]:w-full sm:data-[side=right]:max-w-lg">
+      <SheetContent data-panel className="@container w-full gap-5 overflow-y-auto overscroll-contain bg-background pr-[env(safe-area-inset-right)] data-[side=right]:w-full sm:data-[side=right]:max-w-lg">
         <UnsavedLayer value={layer.key}><Body panel={layer.panel} /></UnsavedLayer>
         <Stack layers={rest} onClose={onClose} onGone={onGone} />
       </SheetContent>

@@ -1,14 +1,16 @@
 "use client";
 
 import { Glide } from "@/components/fluid/glide";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BadgeCheck } from "lucide-react";
 import { AllergyBadge } from "@/components/allergy-badge";
 import { Nothing, PageTitle } from "@/components/app-shell";
 import { BookingStatusBadge } from "@/components/booking-status";
-import { usePanels } from "@/components/panels";
-import { CustomerSearch, type Found } from "@/components/customer-search";
+import { OpenPanel, usePanels } from "@/components/panels";
+import type { Found } from "@/components/customer-search";
+import { DataTable } from "@/components/data-table";
+import { ScanButton } from "@/components/scan-button";
 import { ChangeEmail } from "@/components/customer/change-email";
 import { Line } from "@/components/customer/screen";
 import { VerifyEmail } from "@/components/customer/verify-email";
@@ -20,26 +22,72 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
-import { balance, bookingName, getCustomer, getLounge, memberNumber, noShows, peso, sendCode, startOf, toDeduct, visitCount, worth } from "@/lib/demo/rules";
+import { balance, bookingName, codeWaiting, getCustomer, getLounge, memberNumber, noShows, peso, readyToPay, searchCustomers, sendCode, startOf, toDeduct, visitCount, worth } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
-import { clock, dateLabel, stamp } from "@/lib/demo/time";
+import { clock, dateLabel, stamp, toMs } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
 
 export function CustomersScreen() {
-  const { state } = useDemo();
-  const router = useRouter();
-  const query = useSearchParams();
-  const id = query.get("id") ?? "";
-  const customer = state.customers.find((c) => c.id === id);
+  const { state: s, now } = useDemo();
+  const { show } = usePanels();
+  const link = useSearchParams();
+  const [query, setQuery] = useState("");
+  const id = link.get("id") ?? "";
+  const known = s.customers.some((c) => c.id === id);
+
+  /** A scan, or a barcode reader typing the member code, opens the card right away. */
+  function change(value: string, scanned = false) {
+    const [only] = searchCustomers(s, value);
+    if (only && (scanned || value.toLowerCase().startsWith("mad:"))) {
+      setQuery("");
+      return show({ kind: "customer", id: only.id, how: "qr" });
+    }
+    setQuery(value);
+  }
+
+  const visits = s.bookings.filter((b) => b.status !== "cancelled" && b.status !== "no_show").sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
+  const rows = (query.trim() ? searchCustomers(s, query) : s.customers)
+    .map((c) => {
+      const own = visits.filter((b) => b.customerId === c.id);
+      const next = own.find((b) => b.day >= s.day && b.status !== "completed");
+      return { c, next, visit: next ?? own.at(-1) };
+    })
+    // Whoever comes next is at the top
+    .sort((x, y) => Number(!x.next) - Number(!y.next) || (x.next && y.next ? toMs(x.next.day, startOf(x.next)) - toMs(y.next.day, startOf(y.next)) : x.c.name.localeCompare(y.c.name)));
+
   return (
     <>
-      <PageTitle title="Customers" />
-      <Card className="mb-3">
+      <PageTitle title="Customers"><Button onClick={() => show({ kind: "register" })}>New customer</Button></PageTitle>
+      {id && (known ? <OpenPanel key={id} at="/desk/customers" panel={{ kind: "customer", id, how: link.get("how") === "qr" ? "qr" : undefined }} /> : <div className="pb-3"><Nothing>That customer no longer exists.</Nothing></div>)}
+      <div className="flex items-center gap-2 pb-4">
+        <TextField compact label="Search customers" placeholder="Name, email or mobile" type="search" autoComplete="off" value={query} onChange={(v) => change(v)} className="max-w-sm" />
+        <ScanButton className="h-11" onScan={(v) => change(v, true)} />
+      </div>
+      <Card>
         <CardContent>
-          <CustomerSearch onPick={(next, how) => router.replace(`/desk/customers?id=${next}&how=${how}`)} />
+          <DataTable
+            page={30}
+            empty={s.customers.length ? "No customer found." : "No customers yet."}
+            head={[{ label: "Name" }, { label: "Mobile", usual: "None" }, { label: "Visit" }, { label: "Points", right: true }, { label: "" }]}
+            rows={rows.map(({ c, next, visit }) => {
+              const open = () => show({ kind: "customer", id: c.id, how: "email_search" });
+              const today = visit?.day === s.day;
+              return {
+                key: c.id,
+                open,
+                sort: [c.name, undefined, next ? toMs(next.day, startOf(next)) - now : visit ? toMs(visit.day, startOf(visit)) : 0, balance(s, c.id)],
+                cells: [
+                  <span key="n" className="block min-w-0"><span className="block">{c.name}</span><span className="block text-sm font-normal wrap-anywhere text-muted-foreground">{c.email}</span>{(c.allergy || !c.verified) && <span className="flex flex-wrap gap-1.5 pt-1.5 font-normal">{c.allergy && <AllergyBadge allergy={c.allergy} />}{!c.verified && <Badge variant="warn">Email not verified</Badge>}</span>}</span>,
+                  c.mobile || "None",
+                  visit ? <span key="v" className="block"><span className={today ? "block font-medium text-foreground" : "block"}>{today ? "Today" : dateLabel(visit.day)}, {clock(startOf(visit))}</span><span className="block text-sm text-muted-foreground">{next ? (next.status === "checked_in" ? (readyToPay(next) ? "Ready to pay" : "In the lounge") : "Next") : "Last"}</span></span> : "None yet",
+                  balance(s, c.id).toLocaleString("en-PH"),
+                  <Button key="o" variant="ghost" aria-label={`Open ${c.name}`} onClick={open}>Open</Button>,
+                ],
+              };
+            })}
+          />
         </CardContent>
       </Card>
-      {customer ? <div className="@container"><CustomerCard key={customer.id} id={customer.id} how={query.get("how") === "qr" ? "qr" : undefined} /></div> : id && <Nothing>That customer no longer exists.</Nothing>}
     </>
   );
 }
@@ -89,7 +137,7 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => show({ kind: "points", customerId: id, how })}>Add points</Button>
               <Button variant="outline" onClick={() => show({ kind: "booking", customerId: id })}>New booking</Button>
-              {!c.verified && <Button variant="outline" onClick={() => act((st, at) => sendCode(st, at, c.email, "receptionist")).ok && setVerifying(true)}>Verify email</Button>}
+              {!c.verified && <Button variant="outline" onClick={() => act((st, at) => { if (!codeWaiting(st, at, c.email)) sendCode(st, at, c.email, "receptionist"); }).ok && setVerifying(true)}>Verify email</Button>}
             </div>
           </CardContent>
         </Card>

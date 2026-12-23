@@ -1,15 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import { AllergyBadge } from "@/components/allergy-badge";
 import { Nothing } from "@/components/app-shell";
+import { STATUS } from "@/components/booking-status";
 import { Line } from "@/components/customer/screen";
+import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getCustomer, getLounge, getService, getStaff, peso } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, WEEKDAYS } from "@/lib/demo/time";
 
 export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" }) {
   const { state: s } = useDemo();
+  const [open, setOpen] = useState("");
+  const [query, setQuery] = useState("");
   const me = getStaff(s, s.staffId);
   const visits = s.bookings.filter((b) => b.status !== "cancelled" && b.lines.some((l) => l.staffId === me.id));
   const clients = s.customers.filter((c) => visits.some((b) => b.customerId === c.id));
@@ -33,6 +39,9 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
     return one && `${next ? "Next" : "Last"}: ${dateLabel(one.b.day)}, ${getService(s, one.line.serviceId).name}`;
   };
 
+  const client = s.customers.find((c) => c.id === open);
+  const found = clients.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+
   return (
     <main className="space-y-3">
       <h1 className="display px-2 pt-2 pb-3">{view}</h1>
@@ -47,18 +56,53 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
           {me.lastDay && <Line label="Last day">{dateLabel(me.lastDay)}</Line>}
         </div>
       )}
-      {view === "Clients" && (clients.length ? <ul className="rounded-3xl bg-card px-5 py-2">{clients.map((c) => (
-        <li key={c.id} className="row flex flex-col items-start gap-2 wrap-anywhere">
-          <div className="min-w-0"><h2 className="font-medium">{c.name}</h2><p className="text-sm">{seen(c.id)}</p>{c.notes && <p className="text-sm text-muted-foreground">{c.notes}</p>}</div>
+      {view === "Clients" && (clients.length ? <>
+        {clients.length > 6 && <TextField compact label="Search clients" placeholder="Search clients" type="search" autoComplete="off" value={query} onChange={setQuery} />}
+        {!found.length && <Nothing>No client found</Nothing>}
+        {found.length > 0 && <ul className="rounded-3xl bg-card px-5 py-2">{found.map((c) => (
+        <li key={c.id} className="row p-0"><button type="button" onClick={() => setOpen(c.id)} className="flex w-full cursor-pointer flex-col items-start gap-2 rounded-xl px-3 py-3.5 text-left wrap-anywhere hover:bg-muted">
+          <span className="min-w-0"><span className="block font-medium">{c.name}</span><span className="block text-sm">{seen(c.id)}</span>{c.notes && <span className="block text-sm text-muted-foreground">{c.notes}</span>}</span>
           {c.allergy && <AllergyBadge allergy={c.allergy} />}
-        </li>
-      ))}</ul> : <Nothing>No clients yet</Nothing>)}
+        </button></li>
+      ))}</ul>}</> : <Nothing>No clients yet</Nothing>)}
       {view === "Alerts" && (alerts.length ? <ul className="rounded-3xl bg-card px-5 py-2">{alerts.map(({ b, c, line, warnings }) => (
-        <li key={line.id} className="row flex flex-col gap-2 wrap-anywhere">
+        <li key={line.id} className="row p-0"><button type="button" onClick={() => setOpen(c.id)} className="flex w-full cursor-pointer flex-col gap-2 rounded-xl px-3 py-3.5 text-left wrap-anywhere hover:bg-muted">
           <Line label={<span className="font-medium">{c.name}</span>} detail={getService(s, line.serviceId).name}><span className="text-sm text-muted-foreground">{dateLabel(b.day)}, {clock(line.start)}</span></Line>
-          <div className="flex flex-wrap gap-1.5">{warnings.map((w) => w.bad ? <AllergyBadge key="allergy" allergy={c.allergy} /> : <Badge key={String(w.text)} variant="warn">{w.text}</Badge>)}</div>
-        </li>
+          <span className="flex flex-wrap gap-1.5">{warnings.map((w) => w.bad ? <AllergyBadge key="allergy" allergy={c.allergy} /> : <Badge key={String(w.text)} variant="warn">{w.text}</Badge>)}</span>
+        </button></li>
       ))}</ul> : <Nothing>No alerts</Nothing>)}
+      <Dialog open={!!client} onOpenChange={(v) => !v && setOpen("")}>
+        {client && <DialogContent><Client id={client.id} staffId={me.id} /></DialogContent>}
+      </Dialog>
     </main>
+  );
+}
+
+/** What a staff member needs before the client sits down, and what they did last time. Contact details and points stay with reception. */
+function Client({ id, staffId }: { id: string; staffId: string }) {
+  const { state: s } = useDemo();
+  const c = getCustomer(s, id);
+  const visits = s.bookings
+    .filter((b) => b.customerId === id && b.status !== "cancelled")
+    .flatMap((b) => b.lines.filter((l) => l.staffId === staffId).map((line) => ({ b, line })))
+    .sort((x, y) => y.b.day.localeCompare(x.b.day) || y.line.start - x.line.start);
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{c.name}</DialogTitle>
+        <DialogDescription>{visits.length} {visits.length === 1 ? "visit" : "visits"} with you</DialogDescription>
+      </DialogHeader>
+      {(c.allergy || c.notes) && (
+        <div className="flex flex-col items-start gap-3">
+          {c.allergy && <AllergyBadge allergy={c.allergy} />}
+          {c.notes && <p className="wrap-anywhere">{c.notes}</p>}
+        </div>
+      )}
+      <div className="flex flex-col gap-3 border-t pt-5">
+        {visits.slice(0, 8).map(({ b, line }) => (
+          <Line key={line.id} label={getService(s, line.serviceId).name} detail={b.status === "completed" ? undefined : STATUS[b.status].label}><span className="text-muted-foreground">{dateLabel(b.day)}, {clock(line.start)}</span></Line>
+        ))}
+      </div>
+    </>
   );
 }

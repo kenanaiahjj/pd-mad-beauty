@@ -4,6 +4,7 @@ import { Phone } from "lucide-react";
 import { useState } from "react";
 import { AllergyBadge } from "@/components/allergy-badge";
 import { BookingStatusBadge, FEE } from "@/components/booking-status";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { usePanels } from "@/components/panels";
 import { Line } from "@/components/customer/screen";
 import { Qr } from "@/components/qr";
@@ -14,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { act } from "@/lib/demo/act";
-import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, isFreeToChange, markNoShow, moveSlots, needsMoving, paidLeft, peso, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
+import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, isFreeToChange, markNoShow, moveSlots, needsMoving, paidLeft, peso, readyToPay, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, countdown, dateLabel, toMs } from "@/lib/demo/time";
 
@@ -29,6 +30,7 @@ export function BookingDetails({ id }: { id: string }) {
   const [swaps, setSwaps] = useState<Swaps>({});
   const [copy, setCopy] = useState("Copy payment link");
   const [reason, setReason] = useState("");
+  const [missing, setMissing] = useState(false);
   const customer = getCustomer(s, b.customerId);
   const drip = isDrip(s, b.lines.map((l) => l.serviceId));
   const slots = mode === "move" ? moveSlots(s, now, b, day, swaps) : [];
@@ -41,22 +43,27 @@ export function BookingDetails({ id }: { id: string }) {
   const early = isFreeToChange(s, now, b);
   const total = b.lines.reduce((sum, l) => sum + l.price, 0);
 
+  // Giving the fee back can't be undone, so that asks first
+  const returned = held > 0 && s.settings.noShowOutcome !== "forfeit";
+  const noShow = () => act((st, at) => markNoShow(st, at, id), "Marked as a no-show", returned ? undefined : (st, at) => undoNoShow(st, id, at));
+
   return (
     <>
+      <ConfirmDialog open={missing} onOpenChange={setMissing} title="Mark as a no-show?" note={`${peso(held)} ${s.settings.noShowOutcome === "credit" ? "goes to store credit" : "is refunded"}. This can’t be undone.`} action="Mark as a no-show" onConfirm={noShow} />
       <SheetHeader className="p-6 pb-0">
         <SheetTitle className="display pr-12 text-[1.625rem]">{customer.name}</SheetTitle>
         <SheetDescription>{getLounge(s, b.loungeId).name}, {dateLabel(b.day)}, {clock(startOf(b))}</SheetDescription>
       </SheetHeader>
       <div className="flex flex-col gap-5 px-6 pb-8 text-[15px]">
         <div className="flex flex-wrap gap-2">
-          <BookingStatusBadge status={b.status} />
+          <BookingStatusBadge status={b.status} label={readyToPay(b) ? "Ready to pay" : undefined} />
           {stuck && <Badge variant="warn">Needs a new time or person</Badge>}
           {customer.allergy && <AllergyBadge allergy={customer.allergy} />}
           <Badge variant="secondary">{{ app: "Booked in the app", walk_in: "Walk-in", phone: "Phone", messenger: "Messenger", staff: "Booked by staff" }[b.via]}</Badge>
         </div>
         {customer.mobile && <a href={`tel:${customer.mobile.replace(/\s/g, "")}`} className={buttonVariants({ variant: "outline", className: "self-start" })}><Phone data-icon="inline-start" />{customer.mobile}</a>}
         {b.lines.map((l) => (
-          <Line key={l.id} label={getService(s, l.serviceId).name} detail={`${clock(l.start)}, ${getStaff(s, l.staffId).name}${l.done ? ", done" : ""}`}>{b.lines.length > 1 && peso(l.price)}</Line>
+          <Line key={l.id} label={getService(s, l.serviceId).name} detail={`${clock(l.start)}, ${getStaff(s, l.staffId).name}${l.done && b.status === "checked_in" ? ", finished" : ""}`}>{b.lines.length > 1 && peso(l.price)}</Line>
         ))}
         <div className="flex flex-col gap-3 border-t pt-4">
           <Line label="Estimate" detail="At the booked prices">{peso(total)}</Line>
@@ -95,7 +102,7 @@ export function BookingDetails({ id }: { id: string }) {
             {b.status === "confirmed" && b.day <= s.day && <Button onClick={() => act((st, at) => checkIn(st, at, id), "Checked in", (st, at) => undoCheckIn(st, id, at))}>{b.day < s.day ? "They came" : "Check in"}</Button>}
             {b.status === "checked_in" && <Button onClick={() => show({ kind: "points", customerId: b.customerId, bookingId: b.id })}>Complete visit</Button>}
             {(b.status === "confirmed" || b.status === "pending_review") && <Button variant="outline" onClick={() => { setSwaps({}); setStart(null); setMode("move"); }}>Change time or staff</Button>}
-            {b.status === "confirmed" && toMs(b.day, startOf(b)) <= now && <Button variant="outline" onClick={() => act((st, at) => markNoShow(st, at, id), "Marked as a no-show", deduct && s.settings.noShowOutcome !== "forfeit" ? undefined : (st, at) => undoNoShow(st, id, at))}>No-show</Button>}
+            {b.status === "confirmed" && toMs(b.day, startOf(b)) <= now && <Button variant="outline" onClick={() => (returned ? setMissing(true) : noShow())}>No-show</Button>}
             {open && <Button variant="ghost" onClick={() => setMode("cancel")}>Cancel</Button>}
             <Button variant="ghost" onClick={() => show({ kind: "customer", id: b.customerId })}>Customer card</Button>
           </div>

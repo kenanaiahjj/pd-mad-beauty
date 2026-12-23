@@ -217,6 +217,29 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 
+/* Panels in the staff views. On a tablet they open in the middle, over the page. The top edge stays put while a form grows. */
+@media (width >= 40rem) and ((width < 76.75rem) or (pointer: coarse)) {
+  [data-panel] {
+    inset: 0;
+    width: min(40rem, 100% - 4rem);
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100dvh - 2 * clamp(1.5rem, 6dvh, 4rem));
+    margin: clamp(1.5rem, 6dvh, 4rem) auto auto;
+    padding-right: 0;
+    border-radius: 32px;
+    transition-property: opacity, translate, scale;
+    transition-duration: 200ms;
+    transition-timing-function: var(--curve-out);
+    &[data-starting-style],
+    &[data-ending-style] {
+      translate: 0 0;
+      scale: 0.97;
+      opacity: 0;
+    }
+  }
+}
+
 /* Welcome: what shows before the moving folds are drawn, or if they can't be */
 @utility aurora {
   position: relative;

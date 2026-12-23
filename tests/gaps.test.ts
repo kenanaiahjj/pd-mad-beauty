@@ -191,3 +191,28 @@ test("a customer can't cancel once the visit's time has come, but the lounge can
   r.cancelBooking(s, now, b.id, "customer", "Called us", "receptionist");
   assert.equal(b.status, "cancelled");
 });
+
+test("a visit is ready to pay only when everyone has finished, and a finish can be undone", () => {
+  const s = seed(now);
+  const b = r.getBooking(s, book(s, { picks: both, together: true }));
+  b.status = "checked_in";
+  const [first, second] = b.lines;
+  r.finishLine(s, b.id, first.id);
+  assert.equal(r.readyToPay(b), false);
+  r.finishLine(s, b.id, second.id);
+  assert.equal(r.readyToPay(b), true);
+  const before = structuredClone(s);
+  r.undoFinishLine(s, b.id, second.id);
+  assert.equal(r.readyToPay(b), false);
+  assert.match(logged(before, s).join(), /^Reopened Bea Santos/);
+  b.status = "completed";
+  assert.throws(() => r.undoFinishLine(s, b.id, first.id), /already closed/);
+});
+
+test("a code that still works can be used again, but only for the same purpose", () => {
+  const s = seed(now);
+  r.sendCode(s, now, "kim@new.com");
+  assert.equal(r.codeWaiting(s, now + 5_000, " KIM@new.com "), true);
+  assert.equal(r.codeWaiting(s, now + 5_000, "kim@new.com", "kim"), false);
+  assert.equal(r.codeWaiting(s, now + r.CODE.minutes * 60_000, "kim@new.com"), false);
+});

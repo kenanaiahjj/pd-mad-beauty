@@ -49,6 +49,7 @@ export function FeesScreen() {
         <CardContent>
           <DataTable
             stack="full"
+            page={50}
             empty={s.payments.length ? "No payments match." : "No payments yet."}
             head={[{ label: "Customer" }, { label: "Visit" }, { label: "Paid" }, { label: "Method" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}
             rows={rows.map((p) => {
@@ -63,7 +64,7 @@ export function FeesScreen() {
                     {p.providerFee != null && <p className="text-sm text-muted-foreground">Charge {peso(p.providerFee)}</p>}
                     {p.settlementDay && <p className="text-sm text-muted-foreground">Expected {dateLabel(p.settlementDay)}</p>}
                   </div>,
-                  <span key="s" className="flex flex-col items-start gap-1">{p.status === "failed" ? <Badge variant="bad">Failed</Badge> : b.feeStatus === "paid" ? "Paid" : <Badge variant="secondary">{FEE[b.feeStatus]}</Badge>}{refunded > 0 && <span className="text-sm text-muted-foreground" title={p.refunds.map((r) => r.reason).join(", ")}>{peso(refunded)} back: {p.refunds.at(-1)!.reason}</span>}</span>,
+                  <span key="s" className="flex flex-col items-start gap-1">{p.status === "failed" ? <Badge variant="bad">Failed</Badge> : b.feeStatus === "paid" ? "Paid" : <Badge variant="secondary">{FEE[b.feeStatus]}</Badge>}{refunded > 0 && <span className="text-sm text-muted-foreground whitespace-normal">{peso(refunded)} back: {[...new Set(p.refunds.map((r) => r.reason))].join(", ")}</span>}</span>,
                   p.status === "paid" && refundable(b.id) > 0 && <Button key="b" variant="ghost" onClick={() => { setOpen(b.id); setAmount(String(refundable(b.id))); setReason(""); }}>Refund</Button>,
                 ],
               };

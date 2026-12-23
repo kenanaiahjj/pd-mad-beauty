@@ -45,6 +45,7 @@ export function MemberCard({ home = false }: { home?: boolean }) {
             <p className="pb-1 text-[15px] text-white/80">MAD Points</p>
             <p className={cn("font-heading leading-none font-medium tracking-[-0.03em] tabular-nums", points > 99_999 ? "text-[34px]" : "text-[44px]")}><Swap value={hidden}>{hidden ? "••••" : points.toLocaleString("en-PH")}</Swap></p>
             <p className="pt-1.5 text-[15px] text-white/80"><Swap value={hidden}>{hidden ? <>&nbsp;</> : `${t("Worth", "Halagang")} ${peso(worth(s, points))}`}</Swap></p>
+            {home && <p className="pt-0.5 text-[15px] text-white/80">{t("Earn 1 point per", "1 point bawat")} {peso(s.settings.pesosPerPoint)}</p>}
           </div>
           <button
             type="button"

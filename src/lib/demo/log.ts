@@ -53,6 +53,7 @@ export function changes(before: State, after: State): Change[] {
     for (const l of b.lines) {
       const was = old.lines.find((x) => x.id === l.id);
       if (was && was.staffId !== l.staffId) say(`Gave ${name}'s ${getService(after, l.serviceId).name} to ${getStaff(after, l.staffId).name}, from ${getStaff(after, was.staffId).name}`);
+      if (was?.done && !l.done) say(`Reopened ${name}'s ${getService(after, l.serviceId).name}`);
       if (was && !was.done && l.done && b.status === "checked_in") say(`Finished ${name}'s ${getService(after, l.serviceId).name}`);
     }
   }

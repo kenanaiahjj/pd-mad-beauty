@@ -3,7 +3,7 @@
 import { Check, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ProductImage } from "@/components/product-image";
 import { TimePicker } from "@/components/time-picker";
@@ -23,11 +23,23 @@ import { type Turn, useStepIn } from "../motion";
 import { Line, Panel, Screen } from "../screen";
 import { useMe } from "../use-me";
 
-const KINDS: [Kind, string][] = [["lashes", "Lashes"], ["nails", "Nails"], ["brows", "Brows"], ["drip", "Drips"]];
+const KINDS: [Kind, string, string][] = [["lashes", "Lashes", "Pilikmata"], ["nails", "Nails", "Kuko"], ["brows", "Brows", "Kilay"], ["drip", "Drips", "Drip"]];
 
 type Step = "services" | "staff" | "health" | "time";
 
+/** Next.js keeps a page's state after leaving it. Once a visit is booked, the next one starts at the first step. */
 export function BookScreen() {
+  const [round, setRound] = useState(0);
+  const booked = useRef(false);
+  useEffect(() => () => {
+    if (!booked.current) return;
+    booked.current = false;
+    setRound((n) => n + 1);
+  }, []);
+  return <Booking key={round} onBooked={() => { booked.current = true; }} />;
+}
+
+function Booking({ onBooked }: { onBooked: () => void }) {
   const { s, now, me, lang, t } = useMe();
   const router = useRouter();
   const query = useSearchParams();
@@ -158,7 +170,9 @@ export function BookScreen() {
             disabled={chosen === null}
             onClick={() => {
               const result = act((st, at) => createBooking(st, at, { customerId: me.id, picks: available.get(chosen!)!, day, start: chosen!, together, source: "pwa", health: drip ? health : null }));
-              if (result.ok) router.push(fee.amount ? `/pay?id=${result.value}` : `/booked?id=${result.value}`);
+              if (!result.ok) return;
+              onBooked();
+              router.push(fee.amount ? `/pay?id=${result.value}` : `/booked?id=${result.value}`);
             }}
           >
             {chosen === null ? t("Choose a time", "Pumili ng oras") : fee.amount ? t("Continue", "Magpatuloy") : t("Book", "I-book")}
@@ -259,7 +273,7 @@ export function BookScreen() {
           className="flex w-full overflow-x-auto rounded-none px-4 pt-2 pb-4 [scrollbar-width:none]"
         >
           <ToggleGroupItem value="all">{t("All", "Lahat")}</ToggleGroupItem>
-          {kinds.map(([k, label]) => <ToggleGroupItem key={k} value={k}>{label}</ToggleGroupItem>)}
+          {kinds.map(([k, en, fil]) => <ToggleGroupItem key={k} value={k}>{t(en, fil)}</ToggleGroupItem>)}
         </ToggleGroup>
       )}
       <div className="flex flex-col gap-2">
@@ -273,7 +287,7 @@ export function BookScreen() {
               const cost = feeFor(s, me.id, [x.id]).amount;
               return (
                 <Fragment key={x.id}>
-                {shown === "all" && x.kind !== menu[i - 1]?.kind && <h3 className={cn("px-2 pb-1 text-[15px] font-medium text-muted-foreground", i > 0 ? "pt-4" : "pt-2")}>{KINDS.find(([k]) => k === x.kind)![1]}</h3>}
+                {shown === "all" && x.kind !== menu[i - 1]?.kind && <h3 className={cn("px-2 pb-1 text-[15px] font-medium text-muted-foreground", i > 0 ? "pt-4" : "pt-2")}>{KINDS.find(([k]) => k === x.kind)![lang === "fil" ? 2 : 1]}</h3>}
                 <button
                   type="button"
                   aria-pressed={on}

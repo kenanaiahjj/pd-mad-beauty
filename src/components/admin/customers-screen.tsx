@@ -38,7 +38,8 @@ export function AdminCustomersScreen() {
             <DataTable
               empty={s.customers.length ? "No customer found." : "No customers yet."}
               head={[{ label: "Name" }, { label: "Email" }, { label: "Visits", right: true }, { label: "No-shows", right: true }, { label: "Points", right: true }, { label: "Credit", right: true }, { label: "" }]}
-              rows={people.map((c) => ({ key: c.id, open: () => show({ kind: "customer", id: c.id }), sort: [c.name, c.email, visitCount(s, c.id), noShows(s, c.id), balance(s, c.id), c.credit], cells: [c.name, <span key="e" className="flex flex-wrap items-center gap-2">{c.email}{!c.verified && <Badge variant="warn">Email not verified</Badge>}</span>, visitCount(s, c.id), count(noShows(s, c.id)), balance(s, c.id).toLocaleString("en-PH"), amount(c.credit), <Button key="l" variant="ghost" aria-label={`Open ${c.name}`} onClick={() => show({ kind: "customer", id: c.id })}>Open</Button>] }))}
+              page={50}
+              rows={people.map((c) => ({ key: c.id, open: () => show({ kind: "customer", id: c.id }), sort: [c.name, c.email, visitCount(s, c.id), noShows(s, c.id), balance(s, c.id), c.credit], cells: [c.name, <span key="e" className="flex flex-wrap items-center gap-2 wrap-anywhere">{c.email}{!c.verified && <Badge variant="warn">Email not verified</Badge>}</span>, visitCount(s, c.id), count(noShows(s, c.id)), balance(s, c.id).toLocaleString("en-PH"), amount(c.credit), <Button key="l" variant="ghost" aria-label={`Open ${c.name}`} onClick={() => show({ kind: "customer", id: c.id })}>Open</Button>] }))}
             />
           </CardContent>
         </Card>
@@ -51,9 +52,9 @@ export function AdminCustomersScreen() {
             <DataTable
               empty={receipt.trim() ? "No sale found." : "No sales yet."}
               head={[{ label: "Receipt" }, { label: "Customer" }, { label: "Lounge" }, { label: "Posted" }, { label: "Bill", right: true }, { label: "Points", right: true }, { label: "" }]}
-              rows={sales.slice(0, 20).map((e) => ({ key: e.id, cells: [e.receipt, getCustomer(s, e.customerId).name, getLounge(s, e.loungeId).name, stamp(e.at), peso(e.bill), postedPoints(s, e).toLocaleString("en-PH"), <Button key="b" variant="ghost" onClick={() => { setOpen(e.id); setForm({ receipt: e.receipt, bill: String(e.bill), note: "" }); }}>Edit</Button>] }))}
+              page={20}
+              rows={sales.map((e) => ({ key: e.id, cells: [e.receipt, getCustomer(s, e.customerId).name, getLounge(s, e.loungeId).name, stamp(e.at), peso(e.bill), postedPoints(s, e).toLocaleString("en-PH"), <Button key="b" variant="ghost" onClick={() => { setOpen(e.id); setForm({ receipt: e.receipt, bill: String(e.bill), note: "" }); }}>Edit</Button>] }))}
             />
-            {sales.length > 20 && <p className="text-muted-foreground">Latest 20 of {sales.length}</p>}
           </CardContent>
         </Card>
       </div>

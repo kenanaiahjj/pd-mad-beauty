@@ -11,7 +11,7 @@ import { usePanels } from "@/components/panels";
 import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import { act } from "@/lib/demo/act";
-import { awayWhy, dropProblem, getBooking, getCustomer, getLounge, getService, getStaff, hasLeft, hoursOn, isFree, linesAfter, moveVisit, shiftOn, staffFor } from "@/lib/demo/rules";
+import { awayWhy, dropProblem, getBooking, getCustomer, getLounge, getService, getStaff, hasLeft, hoursOn, isFree, linesAfter, moveVisit, readyToPay, shiftOn, staffFor } from "@/lib/demo/rules";
 import { deskLounge, setDeskLounge } from "@/lib/desk-lounge";
 import { useDemo } from "@/lib/demo/store";
 import { addDays, clock, dateLabel, minuteOf, toMs } from "@/lib/demo/time";
@@ -44,7 +44,8 @@ function look(b: Booking) {
   return "border-border bg-card shadow-(--shadow-soft)";
 }
 
-export function Calendar() {
+/** `top` goes above the filters and gets the chosen lounge, or nothing for all of them. */
+export function Calendar({ top }: { top?: (loungeId: string) => React.ReactNode }) {
   const { state: s, now } = useDemo();
   const [day, setDay] = useState(s.day);
   const [lounge, setLounge] = useState(() => deskLounge(s.lounges.map((l) => l.id)));
@@ -128,6 +129,7 @@ export function Calendar() {
 
   return (
     <>
+      {top?.(lounge)}
       <div className="flex flex-wrap items-center gap-2 pb-3">
         <div className="flex w-full items-center gap-1 sm:w-auto [&>span]:grow">
           <Button variant="outline" size="icon" aria-label="Previous day" title="Previous day (K)" data-day-step={-1} className={cn(drag && "ring-2 ring-primary/40")} onClick={() => setDay(addDays(day, -1))}><ChevronLeft /></Button>
@@ -135,8 +137,8 @@ export function Calendar() {
           <Button variant="outline" size="icon" aria-label="Next day" title="Next day (J)" data-day-step={1} className={cn(drag && "ring-2 ring-primary/40")} onClick={() => setDay(addDays(day, 1))}><ChevronRight /></Button>
           <Button variant="outline" className="h-11" title="Today (T)" onClick={() => { setDay(s.day); showNow(); }}>Today</Button>
         </div>
-        <SelectField compact label="Lounge" className="min-w-28 flex-1 sm:w-44 sm:flex-none" value={lounge} onChange={chooseLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
-        <SelectField compact label="Staff" className="min-w-28 flex-1 sm:w-44 sm:flex-none" value={person} onChange={setPerson} options={[{ value: "", label: "All staff" }, ...s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!hasLeft(x, s.day) || x.id === person)).map((x) => ({ value: x.id, label: x.name }))]} />
+        <SelectField compact label="Lounge" className="min-w-28 flex-1 sm:max-w-44" value={lounge} onChange={chooseLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
+        <SelectField compact label="Staff" className="min-w-28 flex-1 sm:max-w-44" value={person} onChange={setPerson} options={[{ value: "", label: "All staff" }, ...s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!hasLeft(x, s.day) || x.id === person)).map((x) => ({ value: x.id, label: x.name }))]} />
         <Button variant="ghost" size="icon" aria-label="How the calendar works" title="How the calendar works" aria-expanded={help} aria-controls="calendar-help" onClick={() => setHelp(!help)} className="sm:ml-auto"><CircleHelp /></Button>
       </div>
       <p id="calendar-help" hidden={!help} className="px-1 pb-3 text-sm text-muted-foreground">
@@ -150,11 +152,11 @@ export function Calendar() {
       {!staff.length && <p role="status" className="rounded-3xl bg-card px-5 py-8 text-center text-muted-foreground">No staff at {lounge ? getLounge(s, lounge).name : "any lounge"} yet. A manager adds them in Staff schedules.</p>}
       <div ref={scroller} className={cn("isolate max-h-[calc(100dvh-7rem)] overflow-auto overscroll-x-contain rounded-3xl bg-card pr-3 pb-4 sm:pr-4", !staff.length && "hidden", drag && "cursor-grabbing select-none")} tabIndex={0} role="region" aria-label="Day calendar">
         <div className="grid" style={{ gridTemplateColumns: `84px repeat(${staff.length}, minmax(140px, 1fr))` }}>
-          <span className="sticky top-0 left-0 z-40 bg-card" />
+          <span className="sticky -top-0.5 left-0 z-40 bg-card" />
           {staff.map((x) => {
             const l = s.lounges.find((y) => y.id === x.loungeId)!;
             return (
-              <div key={x.id} className="sticky top-0 z-30 bg-card px-1 pt-4 pb-3">
+              <div key={x.id} className="sticky -top-0.5 z-30 bg-card px-1 pt-4 pb-3">
                 <p className="truncate font-medium">{x.name}</p>
                 <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><span className="size-2 shrink-0 rounded-full" style={{ background: l.color }} /><span className="truncate">{l.name}</span></p>
               </div>
@@ -211,7 +213,7 @@ export function Calendar() {
                       onPointerDown={canMove(b) ? (e) => { setPlan(null); setHover(null); press(e, b.id, l.id); } : undefined}
                       onContextMenu={(e) => { if (held) e.preventDefault(); }}
                       title={[getCustomer(s, b.customerId).name, getService(s, l.serviceId).name, `${clock(l.start)} to ${clock(l.start + l.minutes)}`, STATUS[b.status].label, marks.has(b.id) && `${marks.get(b.id)}, together with ${[...new Set(b.lines.filter((o) => o.staffId !== x.id).map((o) => getStaff(s, o.staffId).name))].join(" and ")}`].filter(Boolean).join("\n")}
-                      aria-label={`${getCustomer(s, b.customerId).name}, ${getService(s, l.serviceId).name}${b.loungeId === x.loungeId ? "" : ` at ${getLounge(s, b.loungeId).name}`}, ${clock(l.start)}, ${STATUS[b.status].label}, ${annotation(b)}`}
+                      aria-label={`${getCustomer(s, b.customerId).name}, ${getService(s, l.serviceId).name}${b.loungeId === x.loungeId ? "" : ` at ${getLounge(s, b.loungeId).name}`}, ${clock(l.start)}, ${readyToPay(b) ? "Ready to pay" : STATUS[b.status].label}, ${annotation(b)}`}
                       className={cn(
                         "absolute inset-x-1 z-10 flex cursor-pointer flex-col items-stretch overflow-hidden rounded-xl border focus-visible:z-20 px-2.5 py-1.5 text-left text-[13px] leading-4 select-none [-webkit-touch-callout:none]",
                         look(b),
@@ -226,7 +228,7 @@ export function Calendar() {
                       <span className={cn("flex justify-between gap-1 font-medium", l.minutes >= 40 && "pb-px text-sm leading-[18px]")}><span className="truncate">{getCustomer(s, b.customerId).name}</span>{l.minutes < 40 && mark}</span>
                       <span className="block truncate">{b.loungeId !== x.loungeId && `At ${getLounge(s, b.loungeId).short} · `}{getService(s, l.serviceId).name}{l.minutes < 40 && ` · ${annotation(b)}`}</span>
                       {l.minutes >= 40 && <span className="flex justify-between gap-1"><span className={cn("truncate", b.feeStatus !== "none" && "font-medium")}>{annotation(b)}</span>{mark}</span>}
-                      {l.minutes >= 60 && <span className="block truncate">{STATUS[b.status].label}</span>}
+                      {l.minutes >= 60 && <span className="block truncate">{readyToPay(b) ? "Ready to pay" : STATUS[b.status].label}</span>}
                     </button>
                     );
                   }),

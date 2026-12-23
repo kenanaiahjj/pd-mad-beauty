@@ -27,7 +27,7 @@ export function Sale({ customerId: given = "", how: found = "email_search", book
 
 function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: string; how: Found; first: string; onChange: () => void; onDone: () => void }) {
   const { state: s, now } = useDemo();
-  const { show } = usePanels();
+  const { show, swap } = usePanels();
   const absent = s.bookings.filter((b) => b.customerId === customerId && b.status === "confirmed" && toMs(b.day, startOf(b)) <= now);
   const c = getCustomer(s, customerId);
   const visits = s.bookings.filter((b) => b.customerId === customerId && b.status === "checked_in");
@@ -62,7 +62,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
         <CardContent className="flex flex-col items-start gap-4">
           <p className="display">+{added} points</p>
           <Line className="w-full" label={c.name} detail="New balance">{balance(s, c.id).toLocaleString("en-PH")} points</Line>
-          <div className="flex gap-2"><Button onClick={onDone}>Done</Button><Button variant="outline" onClick={onChange}>Next customer</Button></div>
+          <div className="flex gap-2"><Button onClick={onDone}>Done</Button>{first ? <Button variant="outline" onClick={() => swap({ kind: "booking", customerId })}>Book next visit</Button> : <Button variant="outline" onClick={onChange}>Next customer</Button>}</div>
         </CardContent>
       </Card>
     );

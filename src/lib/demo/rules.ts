@@ -714,6 +714,16 @@ export function finishLine(s: State, bookingId: string, lineId: string) {
   find(b.lines, (l: Line) => l.id === lineId, "Service").done = true;
 }
 
+/** Takes back a tap on Finish, as long as the visit is still open. */
+export function undoFinishLine(s: State, bookingId: string, lineId: string) {
+  const b = getBooking(s, bookingId);
+  if (b.status !== "checked_in") fail("This visit is already closed.");
+  find(b.lines, (l: Line) => l.id === lineId, "Service").done = false;
+}
+
+/** Everyone has finished their part, so reception can take the payment. */
+export const readyToPay = (b: Booking) => b.status === "checked_in" && b.lines.every((l) => l.done);
+
 // Points
 
 export const balance = (s: State, customerId: string) =>
@@ -1101,6 +1111,12 @@ export function sendCode(s: State, now: number, input: string, source: "receptio
   const recipient = changeFor ?? customer?.id ?? (s.registration?.email === email ? s.registration.id : newId(s, "guest"));
   send(s, now, recipient, "", changeFor ? "change_email" : "code", { code }, "Email", { email, source });
   track(s, now, "Email Code Sent", source, { customer_id: recipient, attempt_number: s.otp.sends, seconds_since_request: Math.round((now - s.otp.firstSentAt) / 1000) });
+}
+
+/** A code already sent to this address still works, so there's no need to wait and send another. */
+export function codeWaiting(s: State, now: number, email: string, changeFor?: string) {
+  const o = s.otp;
+  return !!o && o.email === email.trim().toLowerCase() && o.changeFor === changeFor && now - o.sentAt < CODE.minutes * 60_000 && o.tries < CODE.tries;
 }
 
 /** Sends a code to the new address. The old one stays until that code is entered, so a typo can't lock anyone out. */

@@ -10,7 +10,7 @@ import { TimePickerDays } from "@/components/time-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { act } from "@/lib/demo/act";
-import { awayWhy, checkIn, finishLine, getCustomer, getLounge, getService, getStaff, peso, shiftOn, toDeduct, undoCheckIn } from "@/lib/demo/rules";
+import { awayWhy, checkIn, finishLine, getBooking, getCustomer, getLounge, getService, getStaff, peso, readyToPay, shiftOn, toDeduct, undoCheckIn, undoFinishLine } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { addDays, dateLabel, clock, fullDate, longDay } from "@/lib/demo/time";
 
@@ -61,7 +61,7 @@ export function DayScreen() {
               <li key={line.id} className="flex flex-col gap-4 rounded-3xl bg-card p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div><p className="title">{c.name}</p><p className="pt-0.5">{getService(s, line.serviceId).name}</p><p className="text-muted-foreground tabular-nums">{clock(line.start)} to {clock(line.start + line.minutes)}</p></div>
-                  <BookingStatusBadge status={b.status} label={line.done && b.status === "checked_in" ? "Your part is done" : undefined} />
+                  <BookingStatusBadge status={b.status} label={b.status !== "checked_in" ? undefined : readyToPay(b) ? "Ready to pay" : line.done ? `Waiting for ${b.lines.filter((l) => !l.done).map((l) => getStaff(s, l.staffId).name.split(" ")[0]).join(" and ")}` : undefined} />
                 </div>
                 {(c.allergy || toDeduct(s, b) > 0 || b.loungeId !== me.loungeId) && (
                   <div className="flex flex-wrap gap-2">
@@ -73,7 +73,7 @@ export function DayScreen() {
                 {others.map((l) => <Line key={l.id} label={getService(s, l.serviceId).name} detail={`With ${getStaff(s, l.staffId).name}`}>{clock(l.start)}</Line>)}
                 {c.notes && <p className="text-muted-foreground">{c.notes}</p>}
                 {b.status === "confirmed" && b.day === s.day && <Button {...main} onClick={() => act((st, now) => checkIn(st, now, b.id, "staff"), "Checked in", (st, at) => undoCheckIn(st, b.id, at))}>Check in</Button>}
-                {b.status === "checked_in" && !line.done && <Button {...main} onClick={() => act((st) => finishLine(st, b.id, line.id), "Marked as done")}>Done</Button>}
+                {b.status === "checked_in" && !line.done && <Button {...main} onClick={() => act((st) => { finishLine(st, b.id, line.id); return readyToPay(getBooking(st, b.id)); }, (ready) => (ready ? "Finished. Reception can take the payment." : "Finished"), (st) => undoFinishLine(st, b.id, line.id))}>Finish</Button>}
               </li>
             );
           })}

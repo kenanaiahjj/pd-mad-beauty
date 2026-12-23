@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { memberCode, Qr } from "@/components/qr";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { bookingName, getLounge, memberNumber, peso, sendCode } from "@/lib/demo/rules";
+import { balance, bookingName, codeWaiting, getLounge, memberNumber, peso, sendCode } from "@/lib/demo/rules";
 import { act } from "@/lib/demo/act";
 import { fullDate, dayOf, stamp } from "@/lib/demo/time";
 import type { LedgerEntry } from "@/lib/demo/types";
@@ -19,6 +19,8 @@ export function WalletScreen() {
   const { s, me, lang, t } = useMe();
   const [verifying, setVerifying] = useState(false);
   const vouchers = s.vouchers.filter((v) => v.customerId === me.id && ["active", "locked", "awaiting_approval"].includes(v.status));
+  const need = Math.ceil(s.settings.voucherStep / s.settings.pointValue);
+  const short = need - balance(s, me.id);
   const history = s.ledger.filter((e) => e.customerId === me.id).sort((a, b) => b.at - a.at);
 
   function name(e: LedgerEntry) {
@@ -69,9 +71,11 @@ export function WalletScreen() {
         {!me.verified ? (
           <Panel className="flex flex-col gap-4">
             <p>{t("Verify your email to use points", "I-verify ang email para magamit ang points")}</p>
-            <Button size="cta" onClick={() => act((st, at) => sendCode(st, at, me.email)).ok && setVerifying(true)}>{t("Send code", "Ipadala ang code")}</Button>
+            <Button size="cta" onClick={() => act((st, at) => { if (!codeWaiting(st, at, me.email)) sendCode(st, at, me.email); }).ok && setVerifying(true)}>{t("Send code", "Ipadala ang code")}</Button>
             <VerifyEmail open={verifying} onOpenChange={setVerifying} />
           </Panel>
+        ) : short > 0 ? (
+          <Panel><p className="text-center">{t(`${short.toLocaleString("en-PH")} more points for a ${peso(s.settings.voucherStep)} voucher`, `${short.toLocaleString("en-PH")} points pa para sa ${peso(s.settings.voucherStep)} voucher`)}</p></Panel>
         ) : (
           <div className="px-4 py-2"><Link href="/voucher" className={buttonVariants({ size: "cta" })}>{t("Make a voucher", "Gumawa ng voucher")}</Link></div>
         )}
@@ -80,6 +84,7 @@ export function WalletScreen() {
       <Panel className="mt-2 pb-3">
       <h2 className="title">{t("Points history", "Kasaysayan ng points")}</h2>
       <p className="pt-0.5 pb-2 text-sm text-muted-foreground">{t(`Valid ${s.settings.expiryMonths} months after your last visit`, `Valid nang ${s.settings.expiryMonths} buwan mula sa huling visit`)}</p>
+      {!history.length && <p className="py-3">{t("No points yet.", "Wala pang points.")}</p>}
       <ul className="divide-y">
         {history.map((e) => (
           <li key={e.id} className="flex items-center justify-between gap-4 py-4">

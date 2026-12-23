@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookingStatusBadge, FEE, FIL_FEE } from "@/components/booking-status";
 import { TimePicker } from "@/components/time-picker";
 import { ProductImage } from "@/components/product-image";
@@ -27,6 +27,9 @@ export function VisitScreen() {
   const id = query.get("id");
   const b = s.bookings.find((x) => x.id === id && x.customerId === me.id);
   const [mode, setMode] = useState<"view" | "move" | "health">(query.get("move") === "1" ? "move" : "view");
+  // Next.js keeps a page's state after leaving it, so the next visit here starts where its link says
+  const first = query.get("move") === "1" ? "move" : "view";
+  useEffect(() => () => setMode(first), [first]);
   const [turn, setTurn] = useState<Turn>();
   const [cancelling, setCancelling] = useState(false);
   const [day, setDay] = useState(b && b.day > s.day ? b.day : s.day);

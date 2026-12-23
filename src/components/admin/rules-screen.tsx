@@ -47,17 +47,23 @@ function NumberRule({ label, unit, value, onChange, error, placeholder }: { labe
   );
 }
 
+const asForm = (settings: Settings) => Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, v === -1 ? "" : String(v)])) as Record<keyof Settings, string>;
+
 export function RulesScreen() {
   const { state: s } = useDemo();
   const optional = ["baselinePercent", "asbirPercent", "settlementDays"];
-  const [form, setForm] = useState(() => Object.fromEntries(Object.entries(s.settings).map(([k, v]) => [k, v === -1 ? "" : String(v)])) as Record<keyof Settings, string>);
+  const [form, setForm] = useState(() => asForm(s.settings));
   function value(k: keyof Settings) {
     if (k === "waiveWalkIn") return form[k] === "true";
     if (typeof s.settings[k] === "string") return form[k];
     return form[k] === "" && optional.includes(k) ? -1 : Number(form[k]);
   }
   const changed = (Object.keys(form) as (keyof Settings)[]).filter((k) => value(k) !== s.settings[k]);
-  useUnsaved(changed.length > 0);
+  const [pairs, setPairs] = useState(s.pairs);
+  const kinds = Object.keys(KIND) as Kind[];
+  const pairKeys = kinds.flatMap((a, i) => kinds.slice(i).map((b) => pairKey(a, b)));
+  const dirty = changed.length > 0 || pairKeys.some((k) => !!pairs[k] !== !!s.pairs[k]);
+  useUnsaved(dirty);
   function invalid(k: keyof Settings) {
     if (optional.includes(k) && !form[k]) return false;
     if (typeof s.settings[k] !== "number") return !form[k];
@@ -69,12 +75,20 @@ export function RulesScreen() {
   }
   const update = (key: keyof Settings) => (v: string) => setForm({ ...form, [key]: v });
   const outcomes = [{ value: "credit", label: "Store credit" }, { value: "refund", label: "Refund" }, { value: "forfeit", label: "Keep the fee" }];
-  const kinds = Object.keys(KIND) as Kind[];
+  function save() {
+    act((st) => {
+      if (changed.some(invalid)) throw new RuleError("Check the highlighted numbers.");
+      for (const k of changed) Object.assign(st.settings, { [k]: value(k) });
+      st.pairs = { ...pairs };
+    }, "Saved. New bookings use these rules.");
+  }
+  function discard() {
+    setForm(asForm(s.settings));
+    setPairs(s.pairs);
+  }
   return (
     <>
-      <PageTitle title="Rules" note="Draft amounts">
-        <Button disabled={!changed.length} onClick={() => act((st) => { if (changed.some(invalid)) throw new RuleError("Check the highlighted numbers."); for (const k of changed) Object.assign(st.settings, { [k]: value(k) }); }, "Saved. New bookings use these rules.")}>Save rules</Button>
-      </PageTitle>
+      <PageTitle title="Rules" note="Draft amounts" />
       <div className="@container"><div className="gap-3 *:mb-3 *:break-inside-avoid @min-[54rem]:columns-2">
         {GROUPS.map((g) => (
           <Card key={g.title} className="gap-3">
@@ -113,15 +127,23 @@ export function RulesScreen() {
           </CardContent>
         </Card>
         <Card className="gap-3">
-          <CardHeader><CardTitle>Can be done at the same time</CardTitle><CardDescription>By two staff on one customer. Saves at once.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Can be done at the same time</CardTitle><CardDescription>By two staff on one customer</CardDescription></CardHeader>
           <CardContent className="grid gap-x-10 gap-y-1">
             {kinds.flatMap((a, i) => kinds.slice(i).map((b) => {
               const key = pairKey(a, b);
-              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={a === b ? `Two ${KIND[a].toLowerCase().replace(/s$/, "").replace("lashe", "lash")} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!s.pairs[key]} onToggle={() => act((st) => void (st.pairs[key] = !st.pairs[key]))} />;
+              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={a === b ? `Two ${KIND[a].toLowerCase().replace(/s$/, "").replace("lashe", "lash")} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!pairs[key]} onToggle={() => setPairs({ ...pairs, [key]: !pairs[key] })} />;
             }))}
           </CardContent>
         </Card>
       </div></div>
+      {/* The page is long, so saving follows the changes */}
+      {dirty && (
+        <div role="group" aria-label="Unsaved changes" className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 ml-auto flex w-fit items-center gap-2 rounded-full bg-popover p-2 pl-5 shadow-(--shadow-float)">
+          <span className="pr-2 max-sm:sr-only">Not saved yet</span>
+          <Button variant="ghost" onClick={discard}>Discard</Button>
+          <Button onClick={save}>Save rules</Button>
+        </div>
+      )}
     </>
   );
 }

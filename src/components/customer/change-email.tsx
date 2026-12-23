@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { act } from "@/lib/demo/act";
-import { requestEmailChange } from "@/lib/demo/rules";
+import { codeWaiting, requestEmailChange } from "@/lib/demo/rules";
 import { useLang } from "./use-me";
 import { VerifyEmail } from "./verify-email";
 
@@ -34,7 +34,7 @@ export function ChangeEmail({ customerId, email, atCounter = false, row }: { cus
               e.preventDefault();
               // The profile form is around this dialog in React, though not on the page
               e.stopPropagation();
-              if (act((s, now) => requestEmailChange(s, now, customerId, next, atCounter ? "receptionist" : "pwa")).ok) setStep("code");
+              if (act((s, now) => codeWaiting(s, now, next, customerId) || requestEmailChange(s, now, customerId, next, atCounter ? "receptionist" : "pwa")).ok) setStep("code");
             }}
           >
             <FieldGroup>

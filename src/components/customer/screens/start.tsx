@@ -165,7 +165,7 @@ export function StartScreen() {
               <button type="button" disabled={wait > 0} onClick={send} className="mx-auto mt-3 flex h-11 items-center cursor-pointer rounded-full px-4 text-[15px] font-medium text-accent-foreground tabular-nums transition-[scale] duration-150 enabled:active:scale-[0.97] outline-none disabled:cursor-default disabled:font-normal disabled:text-muted-foreground">
                 {wait > 0 ? t(`Send again in ${wait}s`, `Ipadala ulit sa ${wait}s`) : t("Send a new code", "Magpadala ng bagong code")}
               </button>
-              {state.otp && <p className="pt-3 text-center text-sm text-muted-foreground">Preview code: <strong className="font-medium text-foreground tabular-nums">{state.otp.code}</strong></p>}
+              {state.otp && <p className="pt-3 text-center text-sm text-muted-foreground">{t("Preview code", "Demo code")}: <strong className="font-medium text-foreground tabular-nums">{state.otp.code}</strong></p>}
               {age > 20 && (
                 <p className="pt-3 text-center text-sm text-muted-foreground">
                   {t("No email? Check spam, or ask the receptionist.", "Walang email? Tingnan ang spam o magtanong sa receptionist.")}
