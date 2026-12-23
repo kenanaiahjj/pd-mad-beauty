@@ -414,7 +414,7 @@
   overflow: clip;
   --ring-line: #fff;
   background:
-    radial-gradient(46% 130% at 4% 78%, rgb(214 58 112 / 0.62), rgb(150 32 82 / 0.34) 48%, transparent),
+    radial-gradient(46% 130% at 4% 78%, rgb(176 44 96 / 0.62), rgb(122 28 72 / 0.34) 48%, transparent),
     radial-gradient(40% 110% at 10% 0, rgb(104 38 92 / 0.6), transparent),
     #1a0911;
   box-shadow: inset 0 0 0 1px rgb(255 206 220 / 0.13), 0 2px 6px -3px rgb(58 18 35 / 0.3);
@@ -425,12 +425,13 @@
   translate: calc(var(--x, 0) * 6px) calc(var(--y, 0) * 4px);
   transition: translate 400ms var(--curve-out);
   background:
-    radial-gradient(70% 70% at 22% 88%, #fff1f4, transparent),
-    radial-gradient(90% 80% at 80% 100%, #ffc2d3, transparent),
-    linear-gradient(172deg, #d9537f, #f79ab6 48%, #ffd3de);
+    radial-gradient(42% 46% at 20% 64%, #ff9dba, transparent),
+    radial-gradient(60% 52% at 62% 104%, #ffd0dc, transparent),
+    linear-gradient(176deg, #451136, #8a2256 32%, #e0467c 64%, #ff8fb0);
   box-shadow:
-    inset 0 0 0 1px rgb(255 236 241 / 0.4),
-    0 6px 22px -4px rgb(255 96 142 / 0.45);
+    inset 0 1px 0.5px rgb(255 214 226 / 0.4),
+    inset 0 0 0 0.5px rgb(255 226 234 / 0.3),
+    0 5px 14px -3px rgb(12 2 7 / 0.55);
 }
 
 /* A glass button on the card. Clear in the middle, bright at the edge */

@@ -7,7 +7,7 @@ import type { Account, Role, State } from "./types.ts";
 export const INVITE_DAYS = 7;
 
 export const ROLES: Record<Role, { label: string; summary: string }> = {
-  admin: { label: "Group admin", summary: "Runs every lounge and decides who has access." },
+  admin: { label: "Superadmin", summary: "Runs every lounge and decides who has access." },
   manager: { label: "Lounge manager", summary: "Services, schedules, fee rules, refunds, approvals and reports." },
   reception: { label: "Receptionist", summary: "Bookings, check-in, points and vouchers at the counter." },
   staff: { label: "Staff", summary: "Their own schedule and customers." },
@@ -42,9 +42,9 @@ export const withoutAccount = (s: State) => s.staff.filter((x) => !hasLeft(x, s.
 const fail = (message: string): never => { throw new RuleError(message); };
 const getAccount = (s: State, id: string) => s.accounts.find((a) => a.id === id) ?? fail("Account not found.");
 
-/** There must always be a working group admin, or nobody could give access back. */
+/** There must always be a working superadmin, or nobody could give access back. */
 function keepAnAdmin(s: State, without: string) {
-  if (!s.accounts.some((a) => a.id !== without && a.role === "admin" && a.status === "active")) fail("There has to be at least one active group admin.");
+  if (!s.accounts.some((a) => a.id !== without && a.role === "admin" && a.status === "active")) fail("There has to be at least one active superadmin.");
 }
 
 export type AccountInput = Pick<Account, "name" | "email" | "role" | "loungeIds" | "staffId">;

@@ -134,7 +134,7 @@ export function removeKind(s: State, id: Kind) {
 /** Why someone can't be deleted, or "" if they can. With visits, a last day is the way out. */
 export function staffInUse(s: State, id: string) {
   if (s.bookings.some((b) => b.lines.some((l) => l.staffId === id))) return "They have visits. Set their last day instead.";
-  if (s.accounts.some((a) => a.staffId === id)) return "They have an account. A group admin has to remove it first.";
+  if (s.accounts.some((a) => a.staffId === id)) return "They have an account. A superadmin has to remove it first.";
   return "";
 }
 export function removeStaff(s: State, id: string) {

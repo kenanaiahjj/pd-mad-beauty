@@ -106,7 +106,7 @@ export function StaffScreen() {
                   <div className="flex flex-col gap-3 border-t pt-5">
                     <Switch className="flex-row-reverse justify-between px-0" label="Leaving the lounge" checked={!!edit.lastDay} onToggle={() => setEdit({ ...edit, lastDay: edit.lastDay ? undefined : s.day })} />
                     {edit.lastDay && <TextField label="Last working day" type="date" required value={edit.lastDay} onChange={(lastDay) => lastDay && setEdit({ ...edit, lastDay })} hint="Not bookable after this day" />}
-                    {hasAccess && <p className="text-sm text-muted-foreground">They can still sign in until a group admin turns off their access</p>}
+                    {hasAccess && <p className="text-sm text-muted-foreground">They can still sign in until a superadmin turns off their access</p>}
                   </div>
                 )}
                 {orphans.length > 0 && <p role="status" className="rounded-2xl bg-warn px-4 py-3 text-warn-foreground">Nobody else at {getLounge(s, was!.loungeId).name} does {[...new Set(orphans.map((x) => kindName(s, x.kind).toLowerCase()))].join(" or ")}. Customers won’t see {orphans.length === 1 ? "1 service" : `${orphans.length} services`} there.</p>}

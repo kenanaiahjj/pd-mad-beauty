@@ -22,7 +22,7 @@ const VIEWS = [
   { href: "/desk", label: "Reception" },
   { href: "/me", label: "Staff" },
   { href: "/admin", label: "Manager" },
-  { href: "/group", label: "Group admin" },
+  { href: "/group", label: "Superadmin" },
   { href: "/", label: "Customer app" },
 ];
 

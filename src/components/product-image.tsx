@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 const images: Record<ProductImageName, StaticImageData> = { ampoules, brow, citrus, dropper, duo, lashes, orb, pedi, polish, pot, tips, trio, tweezers, vial, wand, wispy };
 
-const isOurs = (name: Picture): name is ProductImageName => name in images;
+export const isOurs = (name: Picture): name is ProductImageName => name in images;
 
 /** Decorative: the service name always sits next to it. */
 export function ProductImage({

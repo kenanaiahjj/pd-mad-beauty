@@ -67,7 +67,7 @@ Booking statuses: `pending_fee`, `pending_clinical_review`, `confirmed`, `checke
 | Receptionist (tablet) | `/desk` | R01–R06 |
 | Staff (phone) | `/me` | S01 |
 | Manager | `/admin` | M01 + services, schedules, pairs, fee rules, refunds, clinical queue, reports |
-| Group admin | `/group` | Not in the brief: overview of the lounges, staff accounts, roles, activity log |
+| Superadmin | `/group` | Not in the brief: overview of the lounges, staff accounts, roles, activity log |
 | Webhooks / jobs | `/api/webhooks/*`, workflows | Asbir Pay, email, Messenger, SMS delivery |
 
 ## 6. Build phases (suggested; squad starts January 2027)

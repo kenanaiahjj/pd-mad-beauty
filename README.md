@@ -5,7 +5,7 @@ Booking, loyalty points and reservation fees for Mija Studio, Asia's Lashes and 
 Run `npm run dev` and open http://localhost:3000. Check with `npm test`, `npm run lint` and `npm run build`.
 
 - `docs/`: plan ([PLAN.md](docs/PLAN.md)) research ([RESEARCH.md](docs/RESEARCH.md)) and visual style ([DESIGN.md](docs/DESIGN.md))
-- `src/app/`: screens, one folder per audience: `(customer)`, `desk` (receptionist), `me` (staff), `admin` (manager), `group` (group admin), `api/webhooks`
+- `src/app/`: screens, one folder per audience: `(customer)`, `desk` (receptionist), `me` (staff), `admin` (manager), `group` (superadmin), `api/webhooks`
 - `src/lib/demo/`: the booking, points and fee rules, and the sample data. The rules move to `src/server/` when the database is added
 - `src/server/`: backend, still empty, one folder per feature: `booking`, `points`, `payments`, `notifications`, `customers`, `clinical`
 - `src/components/`, `src/db/`, `src/lib/`: shared UI, database, helpers

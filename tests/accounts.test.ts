@@ -20,7 +20,7 @@ test("an invite takes its lounge from the schedule and refuses bad details", () 
   assert.throws(() => saveAccount(s, now, "", { name: "New", email: "new@example.com", role: "reception", loungeIds: [], staffId: "" }), /at least one lounge/);
 });
 
-test("the last group admin keeps access, and nobody can turn off their own", () => {
+test("the last superadmin keeps access, and nobody can turn off their own", () => {
   const s = seed(now);
   assert.throws(() => setAccess(s, now, "A-sam", false, "A-sam"), /your own/);
   assert.throws(() => setAccess(s, now, "A-sam", false, "A-marco"), /at least one/);

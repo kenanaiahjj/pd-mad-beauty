@@ -1,11 +1,12 @@
 "use client";
 
 import { Check, Plus } from "lucide-react";
-import { ProductImage } from "@/components/product-image";
+import { isOurs, ProductImage } from "@/components/product-image";
 import { peso, serviceImage } from "@/lib/demo/rules";
 import type { Service } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
 import { lean } from "./motion";
+import { ServiceGlyph } from "./service-glyph";
 import { useMe } from "./use-me";
 
 /** The one service a lounge puts forward: a slim dark row, lit from the left by a small glowing card. A tap adds it to the visit. */
@@ -21,9 +22,9 @@ export function ServiceBanner({ service: x, on, disabled, onToggle }: { service:
       {...lean}
       className="spill mx-4 flex min-h-25 w-[calc(100%-2rem)] cursor-pointer items-center gap-4 rounded-3xl py-3.5 pr-4 pl-5 text-left text-white outline-none transition-[scale] duration-150 active:scale-[0.98] disabled:cursor-default disabled:opacity-60"
     >
-      <span className="spill-card relative h-17 w-24 shrink-0 overflow-clip rounded-2xl">
-        {/* Our renders melt into the glow. A lounge's own photo fills the card as it is */}
-        <ProductImage name={picture} sizes="96px" preload className={cn("size-full rounded-[inherit]", !picture.includes(":") && "origin-[50%_66%] scale-135 bg-transparent object-contain mix-blend-multiply mask-[linear-gradient(90deg,transparent_15%,#000_30%,#000_70%,transparent_85%)]")} />
+      <span className="spill-card relative h-17 w-24 shrink-0 overflow-clip rounded-[0.8rem]">
+        {/* A lounge's own photo fills the card as it is */}
+        {isOurs(picture) ? <ServiceGlyph name={picture} /> : <ProductImage name={picture} sizes="96px" className="size-full rounded-[inherit]" />}
       </span>
       <span className="min-w-0 grow">
         <span className="block text-[17px] leading-snug font-medium text-balance">{x.name}</span>

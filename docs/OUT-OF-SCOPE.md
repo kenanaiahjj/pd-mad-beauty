@@ -26,7 +26,7 @@ All on sample data, like the rest of the app.
 | --- | --- | --- |
 | **Prices saved with a booking** | Each service in a visit keeps the price it was booked at, through moves and staff changes | |
 | **Holidays and closures** | Managers add closed days with a reason, for one lounge or several. Customers see the reason and can't book. Whole days only. | MAD Beauty's holiday list |
-| **Staff who leave** | A last working day. Nobody can book them after it, and past visits stay in reports. | Their app access is turned off separately, by a group admin under Team |
+| **Staff who leave** | A last working day. Nobody can book them after it, and past visits stay in reports. | Their app access is turned off separately, by a superadmin under Team |
 | **Lounge address, map and phone** | Shown to customers, with a map link and tap to call | Real addresses and phone numbers. The current ones are placeholders. |
 | **Changing a customer's email** | From the customer's profile or at the counter. The old email stays until a code sent to the new one is entered, and is then told about the change. | Real email sending |
 | **Different hours on different days** | Lounge hours, shifts and breaks can differ by weekday | Real hours |

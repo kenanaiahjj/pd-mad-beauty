@@ -35,7 +35,7 @@ Not added: Reports in reception's menu. The mockups show it, but the brief's rol
 
 ## Added beyond the brief
 
-**Group admin** (`/group`), for whoever runs all three lounges:
+**Superadmin** (`/group`), for whoever runs all three lounges:
 
 - **Overview:** the lounges side by side, what needs a look, and the latest activity.
 - **Team and access:** invite people, change their role and lounges, turn access off and on.

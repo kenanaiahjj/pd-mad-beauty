@@ -320,7 +320,7 @@ export type Account = {
   name: string;
   email: string;
   role: Role;
-  /** Empty for a group admin, who sees every lounge. */
+  /** Empty for a superadmin, who sees every lounge. */
   loungeIds: string[];
   /** The person on the schedule, for staff and clinical roles. */
   staffId: string;
