@@ -24,7 +24,7 @@ export function LoungesScreen() {
       <PageTitle title="Lounges" />
       <NeedsMoving />
       <Closures />
-      <div className="grid items-start gap-3 xl:grid-cols-3">{state.lounges.map((l) => <LoungeForm key={l.id} lounge={l} />)}</div>
+      <div className="grid items-start gap-3 grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))]">{state.lounges.map((l) => <LoungeForm key={l.id} lounge={l} />)}</div>
     </>
   );
 }

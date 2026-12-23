@@ -1,6 +1,6 @@
 import * as React from "react"
 
-const QUERY = "(max-width: 1023px)"
+const QUERY = "(width < 76.75rem)" // --breakpoint-menu in globals.css
 
 function subscribe(onChange: () => void) {
   const mql = window.matchMedia(QUERY)

@@ -72,7 +72,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
                   <p className="text-lg font-medium">{customer.name}{customer.verified && <BadgeCheck role="img" aria-label="Verified" className="ml-1.5 inline size-4.5 -translate-y-px text-ok-foreground" strokeWidth={1.6} />}</p>
                   <p className="truncate text-muted-foreground">{customer.email}</p>
                 </div>
-                {!customer.verified && <Badge variant="warn">Pending verification</Badge>}
+                {!customer.verified && <Badge variant="warn">Email not verified</Badge>}
                 {customer.allergy && <Badge variant="bad">Allergy: {customer.allergy}</Badge>}
                 <Button variant="ghost" onClick={() => setCustomer("")}>Change</Button>
               </div>

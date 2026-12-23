@@ -31,7 +31,7 @@ export function Progress({ done, of }: { done: number; of: number }) {
   if (!of) return <span className="text-muted-foreground">No visits</span>;
   return (
     <span className="flex items-center gap-3 text-foreground">
-      <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-fill-strong sm:w-32 xl:w-56"><span className="block h-full rounded-full bg-(--wine-mid)" style={{ width: `${(done / of) * 100}%` }} /></span>
+      <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-fill-strong @xl:w-32 @5xl:w-56"><span className="block h-full rounded-full bg-(--wine-mid)" style={{ width: `${(done / of) * 100}%` }} /></span>
       {done} of {of}
     </span>
   );

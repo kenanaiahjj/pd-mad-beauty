@@ -73,7 +73,7 @@ export function RulesScreen() {
       <PageTitle title="Rules" note="Draft amounts">
         <Button disabled={!changed.length} onClick={() => act((st) => { if (changed.some(invalid)) throw new RuleError("Check the highlighted numbers."); for (const k of changed) Object.assign(st.settings, { [k]: value(k) }); }, "Saved. New bookings use these rules.")}>Save rules</Button>
       </PageTitle>
-      <div className="gap-3 *:mb-3 *:break-inside-avoid xl:columns-2">
+      <div className="@container"><div className="gap-3 *:mb-3 *:break-inside-avoid @min-[54rem]:columns-2">
         {GROUPS.map((g) => (
           <Card key={g.title} className="gap-3">
             <CardHeader><CardTitle>{g.title}</CardTitle>{g.note && <CardDescription>{g.note}</CardDescription>}</CardHeader>
@@ -115,11 +115,11 @@ export function RulesScreen() {
           <CardContent className="grid gap-x-10 gap-y-1">
             {kinds.flatMap((a, i) => kinds.slice(i).map((b) => {
               const key = pairKey(a, b);
-              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={a === b ? `Two ${KIND[a].toLowerCase()} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!s.pairs[key]} onToggle={() => act((st) => void (st.pairs[key] = !st.pairs[key]))} />;
+              return <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={a === b ? `Two ${KIND[a].toLowerCase().replace(/s$/, "").replace("lashe", "lash")} services` : `${KIND[a]} and ${KIND[b].toLowerCase()}`} checked={!!s.pairs[key]} onToggle={() => act((st) => void (st.pairs[key] = !st.pairs[key]))} />;
             }))}
           </CardContent>
         </Card>
-      </div>
+      </div></div>
     </>
   );
 }

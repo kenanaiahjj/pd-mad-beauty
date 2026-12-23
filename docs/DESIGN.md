@@ -147,3 +147,26 @@ Trial on 2026-12-22 with `@a2ui/react` 0.17.2, `@a2ui/web_core` 0.19.0 and zod 4
 - Tapping the card turns it to the check-in QR code.
 - With less motion asked for, the card fades in.
 - Code: `src/components/customer/appointment-card.tsx`, `screens/booked.tsx`. There are 15 product pictures, all our own renders.
+
+## Sizes: staff, manager and group pages
+
+Follows the `responsive-strategy` skill: a layout changes where its content stops fitting, measured with the sample data, not at device sizes.
+
+| Part | Rule |
+|---|---|
+| Menu | Full from 76.75rem (`menu:`): 256px beside the widest table. Icons from 48rem, with a button on top for the full menu. Below that, only the button. The width is in `globals.css` and `use-mobile.ts`; change both |
+| Tables | `DataTable` turns into stacked rows by the room it has. Pick `stack` by the narrowest width where the longest row fits: `full` 56rem, `wide` 48rem, `middle` 41rem, `medium` 36rem |
+| Side by side sections | Ask their container (`@container`), never the window |
+| Page edge and title | Grow smoothly from a 360px to a 1280px window: edge 12 to 24px, title 26 to 32px. Controls and rows stay the same size |
+| Notch | Page edges and panels use `env(safe-area-inset-*)` |
+| Calendar | Stays a grid and scrolls sideways inside its own frame |
+
+Measured on 2026-12-23: Fees 885px, Messages 869px, Reconciliation 819px, Staff schedules 774px, Services 640px. Measure again when a table gains a column.
+
+## Reading and using staff pages
+
+- **Tables:** give a row `sort` values where order helps, `open` when the row has one obvious action (keep the button for the keyboard), and `total` when the rows add up. No total by staff, because shared visits are in two rows. Don't sort a list that is cut to the latest few.
+- **Calendar:** 13px text and 14px names, nothing under 12px. An hour is 90px, so four lines fit. The fee is bold only when there is one. Linked visits (V1) carry a link icon, and the tooltip names the other staff member.
+- **Dates:** the date field shows the day on screen and jumps to any other. Page titles match the menu.
+- **Money words:** Before refunds, Fees paid (after refunds), Deduct from bills. The same words on every page.
+- **Search:** toolbar search fields have the magnifier. Long lists of people or payments get one.

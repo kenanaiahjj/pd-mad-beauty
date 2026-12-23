@@ -109,7 +109,7 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
                   <TextField label="Mobile number (optional)" type="tel" autoComplete="off" value={form.mobile} onChange={(mobile) => setForm({ ...form, mobile })} />
                 </div>
                 <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: v })} />The customer agrees that MAD Beauty can keep their details</label>
-                <PrivacyNotice className="-mt-3 pl-8" />
+                <PrivacyNotice className="-mt-3 pl-9" />
                 <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.marketing} onCheckedChange={(v) => setForm({ ...form, marketing: v })} />Offers by email and Messenger (optional)</label>
                 <div className="flex flex-col gap-2">
                   <Button type="submit" size="cta" disabled={!ready}>Send code</Button>

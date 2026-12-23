@@ -61,20 +61,21 @@ export function ReconciliationScreen() {
         <Card>
           <CardContent>
             <DataTable
+              stack="full"
               empty={show === "open" ? "Nothing to follow up" : "No points used on this day"}
               head={[{ label: "Voucher" }, { label: "Lounge" }, { label: "Value", right: true }, { label: "Receipt" }, { label: "Validated by" }, { label: "Status" }, { label: "" }]}
               rows={rows.map((r) => ({
                 key: r.key,
                 cells: [
                   <span key="v" className="block">{r.customerId ? getCustomer(s, r.customerId).name : "Unknown customer"}<span className="block text-sm font-normal text-muted-foreground">{r.kind === "Manual" ? `Manual ${r.code}` : r.code || r.kind}</span></span>, getLounge(s, r.loungeId).name, peso(r.value), r.receipt || "None", r.validator,
-                  r.problem && !r.resolved ? <Badge key="s" variant="bad">{r.problem}</Badge> : r.problem ? "Resolved" : "Matched",
+                  r.problem && !r.resolved ? <Badge key="s" variant={r.problem === "Waiting for approval" ? "warn" : "bad"}>{r.problem}</Badge> : r.problem ? "Resolved" : "Matched",
                   r.problem && <Button key="b" variant={r.resolved ? "ghost" : "outline"} onClick={() => { setOpen(r.key); setNote(r.resolved); }}>{r.resolved ? "See note" : "Follow up"}</Button>,
                 ],
               }))}
             />
           </CardContent>
         </Card>
-        <div className="grid items-start gap-3 xl:grid-cols-2">
+        <div className="@container"><div className="grid items-start gap-3 @2xl:grid-cols-2">
         <Card className="gap-3">
           <CardHeader><CardTitle>Redemptions</CardTitle></CardHeader>
           <CardContent>
@@ -90,7 +91,7 @@ export function ReconciliationScreen() {
             <Line className="border-t pt-4" label="Points credited" detail={`${visits} ${visits === 1 ? "sale" : "sales"}`}>{credited.toLocaleString("en-PH")}</Line>
           </CardContent>
         </Card>
-        </div>
+        </div></div>
         {actors.length > 0 && <Card className="gap-3">
           <CardHeader><CardTitle>By validator</CardTitle></CardHeader>
           <CardContent>

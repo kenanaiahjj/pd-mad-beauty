@@ -31,6 +31,7 @@ export function TeamScreen() {
   const text = query.trim().toLowerCase();
   const found = s.accounts.filter((a) => (!role || a.role === role) && (!lounge || loungesOf(s, a).includes(lounge)) && `${a.name} ${a.email}`.toLowerCase().includes(text));
   const lounges = (a: Account) => (a.role === "admin" || a.loungeIds.length === s.lounges.length ? "All lounges" : a.loungeIds.map((id) => getLounge(s, id).short).join(", "));
+  const edit = (a: Account) => setForm({ id: a.id, name: a.name, email: a.email, role: a.role, loungeIds: a.loungeIds, staffId: a.staffId });
   const status = (a: Account) =>
     a.status === "off" ? <Badge variant="secondary">Access off</Badge> : a.status === "active" ? "Active" : <Badge variant={inviteOver(a, now) ? "bad" : "warn"}>{inviteOver(a, now) ? "Invite expired" : "Invited"}</Badge>;
   return (
@@ -61,7 +62,7 @@ export function TeamScreen() {
               stack="wide"
               empty="No one matches these filters."
               head={[{ label: "Name" }, { label: "Role" }, { label: "Lounges" }, { label: "Last used" }, { label: "Status" }, { label: "" }]}
-              rows={found.map((a) => ({ key: a.id, cells: [<span key="n" className="block min-w-0"><span className="block">{a.name}</span><span className="block text-sm font-normal break-all text-muted-foreground">{a.email}</span></span>, ROLES[a.role].label, lounges(a), a.seen ? stamp(a.seen) : "Never", status(a), <Button key="b" variant="ghost" aria-label={`Edit ${a.name}`} onClick={() => setForm({ id: a.id, name: a.name, email: a.email, role: a.role, loungeIds: a.loungeIds, staffId: a.staffId })}>Edit</Button>] }))}
+              rows={found.map((a) => ({ key: a.id, open: () => edit(a), sort: [a.name, ROLES[a.role].label, lounges(a), a.seen ?? 0], cells: [<span key="n" className="block min-w-0"><span className="block">{a.name}</span><span className="block text-sm font-normal break-all text-muted-foreground">{a.email}</span></span>, ROLES[a.role].label, lounges(a), a.seen ? stamp(a.seen) : "Never", status(a), <Button key="b" variant="ghost" aria-label={`Edit ${a.name}`} onClick={() => edit(a)}>Edit</Button>] }))}
             />
           </CardContent>
         </Card>

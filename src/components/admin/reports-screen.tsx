@@ -55,11 +55,15 @@ function Daily() {
 
 function DailyTable({ which }: { which: "lounges" | "staff" }) {
   const { state: s } = useDemo();
+  const data = daily(s, s.day)[which];
+  const add = (key: "bookings" | "checkedIn" | "pending" | "review" | "gross" | "fees" | "toDeduct") => data.reduce((n, r) => n + r[key], 0);
   return (
     <DataTable
       stack="wide"
-      head={[{ label: which === "staff" ? "Staff" : "Lounge" }, { label: "Bookings", right: true }, { label: "Checked in", right: true }, { label: "Pending fee", right: true }, { label: "In review", right: true }, { label: "Gross paid", right: true }, { label: "Net paid", right: true }, { label: "To deduct", right: true }]}
-      rows={daily(s, s.day)[which].map((r) => ({ key: r.name, cells: [r.group ? `${r.name}, ${r.group}` : r.name, count(r.bookings), count(r.checkedIn), count(r.pending), count(r.review), amount(r.gross), amount(r.fees), amount(r.toDeduct)] }))}
+      head={[{ label: which === "staff" ? "Staff" : "Lounge" }, { label: "Bookings", right: true }, { label: "Checked in", right: true }, { label: "Pending fee", right: true }, { label: "In review", right: true }, { label: "Before refunds", right: true }, { label: "Fees paid", right: true }, { label: "Deduct from bills", right: true }]}
+      // No total by staff: a visit with two staff is in both their rows
+      total={which === "lounges" ? ["Total", count(add("bookings")), count(add("checkedIn")), count(add("pending")), count(add("review")), amount(add("gross")), amount(add("fees")), amount(add("toDeduct"))] : undefined}
+      rows={data.map((r) => ({ key: r.name, sort: [r.name, r.bookings, r.checkedIn, r.pending, r.review, r.gross, r.fees, r.toDeduct], cells: [r.group ? `${r.name}, ${r.group}` : r.name, count(r.bookings), count(r.checkedIn), count(r.pending), count(r.review), amount(r.gross), amount(r.fees), amount(r.toDeduct)] }))}
     />
   );
 }
@@ -72,10 +76,10 @@ function Weekly() {
     <>
       <Report title="By lounge" note={`${fullDate(w.from)} to ${fullDate(s.day)}. Rates are out of all confirmed visits, even if cancelled later.`}><DataTable head={[{ label: "Lounge" }, ...cols]} rows={w.lounges.map((l) => ({ key: l.name, cells: [l.name, l.bookings, l.released, l.noShow, l.late] }))} /></Report>
       <Report title="By service"><DataTable head={[{ label: "Service" }, { label: "Lounge" }, ...cols]} rows={w.services.map((x) => ({ key: x.name + x.lounge, cells: [x.name, x.lounge, x.bookings, x.released, x.noShow, x.late] }))} /></Report>
-      <div className="grid items-start gap-3 md:grid-cols-2">
+      <div className="@container"><div className="grid items-start gap-3 @2xl:grid-cols-2">
         <Report title="New bookings"><div className="flex flex-col gap-3"><Line label="Online">{w.online}</Line><Line label="Reception">{w.counter}</Line><Line label="Staff">{w.staff}</Line></div></Report>
         <Report title="New customers"><div className="flex flex-col gap-3"><Line label="Registered">{w.joined}</Line><Line label="Verified">{w.verified}</Line></div></Report>
-      </div>
+      </div></div>
     </>
   );
 }
@@ -92,13 +96,13 @@ function Monthly() {
   return (
     <>
       <SelectField compact label="Month" className="max-w-56" value={month} onChange={setMonth} options={months.map((v) => ({ value: v, label: label(v) }))} />
-      <Report title="Fees by lounge" note="Simulated Asbir Pay, before charges and without store credit"><DataTable head={[{ label: "Lounge" }, { label: "Collected", right: true }, { label: "Forfeited", right: true }, { label: "Refunded", right: true }]} rows={m.fees.map((f) => ({ key: f.name, cells: [f.name, amount(f.collected), amount(f.forfeited), amount(f.refunded)] }))} /><Line className="border-t pt-4 font-medium" label="Net" detail={`${peso(m.provider.collected)} collected, ${peso(m.provider.refunded)} refunded`}>{peso(m.provider.collected - m.provider.refunded)}</Line></Report>
+      <Report title="Fees by lounge" note="Simulated Asbir Pay, before charges and without store credit"><DataTable head={[{ label: "Lounge" }, { label: "Collected", right: true }, { label: "Forfeited", right: true }, { label: "Refunded", right: true }]} total={["Total", ...(["collected", "forfeited", "refunded"] as const).map((k) => amount(m.fees.reduce((n, f) => n + f[k], 0)))]} rows={m.fees.map((f) => ({ key: f.name, cells: [f.name, amount(f.collected), amount(f.forfeited), amount(f.refunded)] }))} /><Line className="border-t pt-4 font-medium" label="Net" detail={`${peso(m.provider.collected)} collected, ${peso(m.provider.refunded)} refunded`}>{peso(m.provider.collected - m.provider.refunded)}</Line></Report>
       <Report title="Points" note="Worth uses today’s point value"><DataTable head={[{ label: "Points" }, { label: "Number", right: true }, { label: "Worth", right: true }]} rows={([["Issued", m.issued], ["Redeemed", m.redeemed], ["Expired", m.expired], ["Closing balance", m.outstanding]] as const).map(([k, v]) => ({ key: k, cells: [k, v.toLocaleString("en-PH"), peso(worth(s, v))] }))} /></Report>
       <Report title="Settlement between lounges" note="The lounge that gave the points pays the one that took them"><DataTable empty="Nothing to settle" head={[{ label: "Pays" }, { label: "Receives" }, { label: "Points", right: true }, { label: "Amount", right: true }]} rows={owed.map((o) => ({ key: o.from + o.to, cells: [getLounge(s, o.from).name, getLounge(s, o.to).name, o.points, peso(o.amount)] }))} /></Report>
-      <Report title="Vouchers" note="Without manual discounts"><div className="grid gap-x-12 gap-y-3 sm:grid-cols-2">
+      <Report title="Vouchers" note="Without manual discounts"><div className="@container"><div className="grid gap-x-12 gap-y-3 @xl:grid-cols-2">
         <Line label="Made">{m.vouchers.generated}</Line><Line label="Validated">{m.vouchers.validated}</Line><Line label="Used">{m.vouchers.used}</Line><Line label="Expired">{m.vouchers.expired}</Line><Line label="Reissued">{m.vouchers.reissued}</Line><Line className="font-medium" label="Still open">{peso(m.vouchers.open)}</Line>
-      </div></Report>
-      <Report title="Points used by lounge" note={m.manual ? `Includes ${m.manual} manual discount${m.manual === 1 ? "" : "s"}` : undefined}><DataTable head={[{ label: "Lounge" }, { label: "Redemptions", right: true }, { label: "Value", right: true }]} rows={m.redemptions.map((r) => ({ key: r.name, cells: [r.name, count(r.count), amount(r.value)] }))} /></Report>
+      </div></div></Report>
+      <Report title="Points used by lounge" note={m.manual ? `Includes ${m.manual} manual discount${m.manual === 1 ? "" : "s"}` : undefined}><DataTable head={[{ label: "Lounge" }, { label: "Redemptions", right: true }, { label: "Value", right: true }]} total={["Total", count(m.redemptions.reduce((n, r) => n + r.count, 0)), amount(m.redemptions.reduce((n, r) => n + r.value, 0))]} rows={m.redemptions.map((r) => ({ key: r.name, cells: [r.name, count(r.count), amount(r.value)] }))} /></Report>
       <Report title="Messages by channel" note="Simulated prices"><DataTable head={[{ label: "Channel" }, { label: "Sent", right: true }, { label: "SMS segments", right: true }, { label: "Delivered", right: true }, { label: "Opened", right: true }, { label: "Cost", right: true }]} rows={m.channels.map((c) => ({ key: c.channel, cells: [c.channel, c.sent, c.segments ?? "—", c.delivered, c.opened, c.cost == null ? "Unknown" : peso(c.cost)] }))} /></Report>
     </>
   );

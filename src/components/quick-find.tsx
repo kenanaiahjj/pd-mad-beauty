@@ -13,8 +13,8 @@ import { searchCustomers } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { cn } from "@/lib/utils";
 
-/** Jump to a customer or a page from anywhere. Opens with Cmd K or Ctrl K. */
-export function QuickFind({ items, onGo, className }: { items: NavItem[]; onGo: () => void; className?: string }) {
+/** Jump to a customer or a page from anywhere. Opens with Cmd K or Ctrl K. `compact` is only the icon. */
+export function QuickFind({ items, onGo, compact, className }: { items: NavItem[]; onGo: () => void; compact?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -28,9 +28,9 @@ export function QuickFind({ items, onGo, className }: { items: NavItem[]; onGo: 
   }, []);
   return (
     <>
-      <Button variant="outline" className={className} onClick={() => setOpen(true)} aria-keyshortcuts="Meta+K Control+K">
+      {compact ? <Button variant="ghost" size="icon" className={className} onClick={() => setOpen(true)} aria-label="Find" title="Find" aria-keyshortcuts="Meta+K Control+K"><Search strokeWidth={1.6} /></Button> : <Button variant="outline" className={className} onClick={() => setOpen(true)} aria-keyshortcuts="Meta+K Control+K">
         <Search data-icon="inline-start" />Find<kbd className="ml-auto font-sans text-xs text-muted-foreground pointer-coarse:hidden">⌘K</kbd>
-      </Button>
+      </Button>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>

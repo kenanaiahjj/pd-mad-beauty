@@ -64,7 +64,7 @@ function Stack({ layers: [layer, ...rest], onClose, onGone }: { layers: Layer[];
   const form = !["visit", "customer"].includes(layer.panel.kind);
   return (
     <Sheet key={layer.key} open={layer.open} onOpenChange={(open) => !open && onClose(layer.key)} onOpenChangeComplete={(open) => !open && onGone(layer.key)} disablePointerDismissal={form}>
-      <SheetContent className="@container w-full gap-5 overflow-y-auto overscroll-contain bg-background data-[side=right]:w-full sm:data-[side=right]:max-w-lg">
+      <SheetContent className="@container w-full gap-5 overflow-y-auto overscroll-contain bg-background pr-[env(safe-area-inset-right)] data-[side=right]:w-full sm:data-[side=right]:max-w-lg">
         <Body panel={layer.panel} />
         <Stack layers={rest} onClose={onClose} onGone={onGone} />
       </SheetContent>
@@ -110,7 +110,7 @@ function Frame({ title, note, children }: { title: string; note: string; childre
         <SheetTitle className="display pr-12 text-[1.625rem]">{title}</SheetTitle>
         <SheetDescription>{note}</SheetDescription>
       </SheetHeader>
-      <div className="px-3 pb-8 text-[15px] sm:px-4">{children}</div>
+      <div className="px-3 pb-[max(2rem,calc(env(safe-area-inset-bottom)+0.75rem))] text-[15px] sm:px-4">{children}</div>
     </>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useId } from "react";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { DateInput } from "@/components/date-input";
 import { Input } from "@/components/ui/input";
 import { useProblem } from "@/components/use-problem";
+import { cn } from "@/lib/utils";
 
 type Props = Omit<React.ComponentProps<typeof Input>, "onChange" | "value"> & {
   label: string;
@@ -23,7 +25,7 @@ export function TextField({ label, hint, error: given, compact, lang, onChange, 
   const error = given || problem;
   const field = {
     id,
-    className: compact ? "h-11 rounded-full bg-card px-4 text-[15px]" : undefined,
+    className: compact ? cn("h-11 rounded-full bg-card px-4 text-[15px]", type === "search" && "pl-10") : undefined,
     "aria-invalid": !!error || undefined,
     "aria-describedby": hint || error ? `${id}-note` : undefined,
     onInvalid,
@@ -32,7 +34,12 @@ export function TextField({ label, hint, error: given, compact, lang, onChange, 
   return (
     <Field data-invalid={!!error || undefined} className={className}>
       <FieldLabel htmlFor={id} className={compact ? "sr-only" : undefined}>{label}</FieldLabel>
-      {type === "date" ? <DateInput lang={lang} value={String(value)} {...field} {...props} /> : <Input type={type} value={value} {...field} {...props} />}
+      {type === "date" ? <DateInput lang={lang} value={String(value)} {...field} {...props} /> : compact && type === "search" ? (
+        <span className="relative block">
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input type={type} value={value} {...field} {...props} />
+        </span>
+      ) : <Input type={type} value={value} {...field} {...props} />}
       {error ? <FieldError id={`${id}-note`}>{error}</FieldError> : hint && <FieldDescription id={`${id}-note`}>{hint}</FieldDescription>}
     </Field>
   );

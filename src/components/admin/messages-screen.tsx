@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PageTitle, Toolbar } from "@/components/app-shell";
 import { DataTable } from "@/components/data-table";
 import { SelectField } from "@/components/select-field";
+import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { messageText } from "@/lib/demo/messages";
@@ -18,20 +19,22 @@ const STATUS = { sent: ["Sent", "secondary"], delivered: ["Delivered", "ok"], op
 
 export function MessagesScreen() {
   const { state: s } = useDemo();
+  const [query, setQuery] = useState("");
   const [channel, setChannel] = useState("");
   const [status, setStatus] = useState("");
-  const rows = s.messages.filter((m) => (!channel || m.channel === channel) && (!status || m.status === status)).sort((a, b) => b.at - a.at);
+  const rows = s.messages.filter((m) => (s.customers.find((c) => c.id === m.customerId)?.name ?? m.email ?? "").toLowerCase().includes(query.trim().toLowerCase()) && (!channel || m.channel === channel) && (!status || m.status === status)).sort((a, b) => b.at - a.at);
   return (
     <>
       <PageTitle title="Messages" />
       <Toolbar>
+            <TextField compact label="Search customers" placeholder="Search customers" type="search" value={query} onChange={setQuery} />
             <SelectField compact label="Channel" value={channel} onChange={setChannel} options={[{ value: "", label: "All channels" }, ...["Email", "Push", "Messenger", "SMS"].map((v) => ({ value: v, label: v }))]} />
             <SelectField compact label="Status" value={status} onChange={setStatus} options={[{ value: "", label: "Any status" }, ...Object.entries(STATUS).map(([value, [label]]) => ({ value, label }))]} />
       </Toolbar>
       <div className="grid gap-3">
       <Card>
         <CardContent>
-          <DataTable stack="medium"
+          <DataTable stack="full"
             empty="No messages match."
             head={[{ label: "Customer" }, { label: "Message" }, { label: "Channel" }, { label: "Sent" }, { label: "Status" }, { label: "Preview" }]}
             rows={rows.slice(0, 100).map((m) => {
@@ -46,7 +49,7 @@ export function MessagesScreen() {
                   {m.failureReason && <p className="text-sm text-muted-foreground">{m.failureReason.replaceAll("_", " ")}</p>}
                 </div>,
                 m.clickedAt ? `Clicked ${stamp(m.clickedAt)}` : ["delivered", "opened"].includes(m.status) &&
-                  <Button key="open" variant="ghost" className="-ml-4 @max-xl:-mr-4 @max-xl:ml-0" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
+                  <Button key="open" variant="ghost" className="-ml-4 @max-4xl:-mr-3 @max-4xl:ml-0 @max-4xl:pr-3" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
                     {m.status === "opened" ? "Simulate click" : "Simulate open"}
                   </Button>,
               ] };
@@ -56,14 +59,14 @@ export function MessagesScreen() {
       </Card>
       <Card className="gap-3">
         <CardHeader><CardTitle>Try a failed message</CardTitle><CardDescription>Reminders go by push, then Messenger, then SMS after 5 minutes. Preview only, nothing is sent.</CardDescription></CardHeader>
-        <CardContent className="grid gap-x-12 sm:grid-cols-2">
+        <CardContent className="@container"><div className="grid gap-x-12 @xl:grid-cols-2">
           {(["push", "messenger"] as const).map(key => (
             <Switch key={key} className="flex-row-reverse justify-between px-0" label={key === "push" ? "Push fails" : "Messenger fails"}
               checked={!!s.previewFailures?.[key]} onToggle={() => act(st => {
                 st.previewFailures = { ...st.previewFailures, [key]: !st.previewFailures?.[key] };
               })} />
           ))}
-        </CardContent>
+        </div></CardContent>
       </Card>
       </div>
     </>

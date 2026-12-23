@@ -43,7 +43,7 @@ export function StaffScreen() {
               <DataTable
                 empty="No staff yet."
                 head={[{ label: "Name", width: "w-[18%]" }, { label: "Role", width: "w-[11%]" }, { label: "Does", width: "w-[14%]" }, { label: "Shift", width: "w-[20%]" }, { label: "Break", width: "w-[19%]" }, { label: "Days off", width: "w-[10%]" }, { label: "" }]}
-                rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
+                rows={s.staff.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, open: () => setEdit(x), cells: [x.lastDay ? <span key="n">{x.name}<span className="block text-sm text-muted-foreground">{hasLeft(x, s.day) ? "Left" : "Last day"} {dateLabel(x.lastDay)}</span></span> : x.name, x.role, x.kinds.map((k) => KIND[k]).join(", "), shift(x), `${clock(x.breakStarts)} to ${clock(x.breakEnds)}`, daysOff(x), <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>

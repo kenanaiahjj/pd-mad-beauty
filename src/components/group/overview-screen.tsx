@@ -39,7 +39,7 @@ export function OverviewScreen() {
           <Figure label={`Points, ${mon}`}>{peso(sum(month.redemptions.map((r) => r.value)))}</Figure>
         </Figures>
       </PageTitle>
-      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+      <div className="@container"><div className="grid min-w-0 gap-3 @min-[54rem]:grid-cols-2">
         <Card className="min-w-0 gap-3">
           <CardHeader><CardTitle>Needs a look {todo.length > 0 && <span className="font-normal text-muted-foreground">{todo.length}</span>}</CardTitle></CardHeader>
           <CardContent>
@@ -62,7 +62,7 @@ export function OverviewScreen() {
             {!s.log.length && <p className="text-muted-foreground">Nothing yet.</p>}
           </CardContent>
         </Card>
-        <Card className="min-w-0 gap-3 xl:col-span-2">
+        <Card className="min-w-0 gap-3 @min-[54rem]:col-span-2">
           <CardHeader><CardTitle>Lounges side by side</CardTitle><CardDescription>Fees are reservation fees only. Full payments stay on each lounge’s POS.</CardDescription></CardHeader>
           <CardContent>
             <DataTable
@@ -72,7 +72,7 @@ export function OverviewScreen() {
             />
           </CardContent>
         </Card>
-      </div>
+      </div></div>
     </>
   );
 }

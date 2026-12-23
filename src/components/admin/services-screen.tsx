@@ -38,10 +38,10 @@ export function ServicesScreen() {
           <Card key={l.id} className="gap-3">
             <CardHeader className="flex items-center justify-between"><CardTitle>{l.name}</CardTitle><Button variant="outline" aria-label={`Add a service at ${l.name}`} onClick={() => setEdit({ id: "", loungeId: l.id, name: "", kind: "nails", minutes: 60, buffer: 5, price: 500, feeRule: "auto", active: true })}>Add</Button></CardHeader>
             <CardContent>
-              <DataTable stack="medium"
+              <DataTable stack="middle"
                 empty="No services yet."
                 head={[{ label: "Service", width: "w-[32%]" }, { label: "Type", width: "w-[10%]", wideOnly: true }, { label: "Minutes", right: true, width: "w-[10%]" }, { label: "Buffer", right: true, width: "w-[9%]", wideOnly: true }, { label: "From", right: true, width: "w-[11%]" }, { label: "Fee", width: "w-[10%]", usual: "By rules" }, { label: "Status", width: "w-[10%]", usual: "Offered" }, { label: "" }]}
-                rows={s.services.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-md" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], x.active ? "Offered" : <Badge key="a" variant="secondary">Hidden</Badge>, <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
+                rows={s.services.filter((x) => x.loungeId === l.id).map((x) => ({ key: x.id, open: () => setEdit(x), sort: [x.name, KIND[x.kind], x.minutes, x.buffer, x.price], cells: [<span key="n" className="flex items-center gap-3"><ProductImage name={serviceImage(x)} sizes="40px" className="size-10 shrink-0 rounded-md" />{x.name}</span>, KIND[x.kind], x.minutes, x.buffer, peso(x.price), RULE[x.feeRule], x.active ? "Offered" : <Badge key="a" variant="secondary">Hidden</Badge>, <Button key="b" variant="ghost" aria-label={`Edit ${x.name}`} onClick={() => setEdit(x)}>Edit</Button>] }))}
               />
             </CardContent>
           </Card>

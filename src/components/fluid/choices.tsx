@@ -16,7 +16,7 @@ export function Choices(props: Props) {
   const { label, options, className, view, week } = props;
   const chosen = props.multiple ? props.value : [props.value];
   return (
-    <Glide axis="xy" radius="rounded-full" className={cn(week ? "@container w-full" : "w-fit", view && "rounded-full bg-fill-strong p-1", className)} marked={props.multiple ? undefined : options.findIndex((o) => o.value === props.value)} markClassName={view ? "bg-card shadow-(--shadow-soft)" : "bg-accent ring-1 ring-primary ring-inset"}>
+    <Glide axis="xy" radius="rounded-full" className={cn(week ? "@container w-full" : "w-fit", view && "rounded-full bg-fill-strong p-1 [--muted-foreground:var(--foreground)]", className)} marked={props.multiple ? undefined : options.findIndex((o) => o.value === props.value)} markClassName={view ? "bg-card shadow-(--shadow-soft)" : "bg-accent ring-1 ring-primary ring-inset"}>
       <ToggleGroup aria-label={label} multiple={!!props.multiple} value={chosen} onValueChange={(v) => (props.multiple ? props.onChange(v) : v[0] && props.onChange(v[0]))} className={cn("flex", !view && "flex-wrap gap-1.5", week && "grid grid-cols-4 @sm:grid-cols-7")}>
         {options.map((o) => (
           <Toggle

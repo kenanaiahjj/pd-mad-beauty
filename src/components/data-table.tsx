@@ -1,20 +1,40 @@
 "use client";
 
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/fluid/table";
 import { cn } from "@/lib/utils";
 
-// Below its width a table turns into one block per row, with each heading beside its value
+// Below its width a table turns into one block per row, with each heading beside its value.
+// The widths are measured: the narrowest room where the longest rows still fit. full 56rem, wide 48rem, middle 41rem, medium 36rem
 const STACK = {
-  wide: { hide: "@max-3xl:hidden", bare: "@max-3xl:empty:hidden", head: "@max-3xl:hidden", block: "@max-3xl:block", row: "@max-3xl:grid @max-3xl:gap-x-8 @max-3xl:border-b @max-3xl:py-3 @max-3xl:last:border-0 @lg:@max-3xl:grid-cols-2", cell: "@max-3xl:flex @max-3xl:min-h-8 @max-3xl:items-center @max-3xl:justify-between @max-3xl:gap-4 @max-3xl:border-0 @max-3xl:py-1 @max-3xl:text-right @max-3xl:whitespace-normal @max-3xl:before:shrink-0 @max-3xl:before:text-muted-foreground @max-3xl:before:content-[attr(data-label)]", full: "@max-3xl:col-span-full @max-3xl:justify-start @max-3xl:text-left @max-3xl:before:hidden" },
-  medium: { hide: "@max-xl:hidden", bare: "@max-xl:empty:hidden", head: "@max-xl:hidden", block: "@max-xl:block", row: "@max-xl:block @max-xl:border-b @max-xl:py-3 @max-xl:last:border-0", cell: "@max-xl:flex @max-xl:min-h-8 @max-xl:items-center @max-xl:justify-between @max-xl:gap-4 @max-xl:border-0 @max-xl:py-1 @max-xl:text-right @max-xl:whitespace-normal @max-xl:before:shrink-0 @max-xl:before:text-muted-foreground @max-xl:before:content-[attr(data-label)]", full: "@max-xl:justify-start @max-xl:text-left @max-xl:before:hidden" },
-  never: { hide: "", bare: "", head: "", block: "", row: "", cell: "", full: "" },
+  full: { hide: "@max-4xl:hidden", bare: "@max-4xl:empty:hidden", head: "@max-4xl:hidden", block: "@max-4xl:block", row: "@max-4xl:grid @max-4xl:gap-x-8 @max-4xl:border-b @max-4xl:py-3 @max-4xl:last:border-0 @lg:@max-4xl:grid-cols-2", cell: "@max-4xl:flex @max-4xl:min-h-8 @max-4xl:items-center @max-4xl:justify-between @max-4xl:gap-4 @max-4xl:border-0 @max-4xl:py-1 @max-4xl:text-right @max-4xl:whitespace-normal @max-4xl:before:shrink-0 @max-4xl:before:text-muted-foreground @max-4xl:before:content-[attr(data-label)]", full: "@max-4xl:col-span-full @max-4xl:justify-start @max-4xl:text-left @max-4xl:before:hidden", ghost: "@max-4xl:[&_[data-variant=ghost]]:-ml-4" },
+  wide: { hide: "@max-3xl:hidden", bare: "@max-3xl:empty:hidden", head: "@max-3xl:hidden", block: "@max-3xl:block", row: "@max-3xl:grid @max-3xl:gap-x-8 @max-3xl:border-b @max-3xl:py-3 @max-3xl:last:border-0 @lg:@max-3xl:grid-cols-2", cell: "@max-3xl:flex @max-3xl:min-h-8 @max-3xl:items-center @max-3xl:justify-between @max-3xl:gap-4 @max-3xl:border-0 @max-3xl:py-1 @max-3xl:text-right @max-3xl:whitespace-normal @max-3xl:before:shrink-0 @max-3xl:before:text-muted-foreground @max-3xl:before:content-[attr(data-label)]", full: "@max-3xl:col-span-full @max-3xl:justify-start @max-3xl:text-left @max-3xl:before:hidden", ghost: "@max-3xl:[&_[data-variant=ghost]]:-ml-4" },
+  middle: { hide: "@max-[41rem]:hidden", bare: "@max-[41rem]:empty:hidden", head: "@max-[41rem]:hidden", block: "@max-[41rem]:block", row: "@max-[41rem]:grid @max-[41rem]:gap-x-8 @max-[41rem]:border-b @max-[41rem]:py-3 @max-[41rem]:last:border-0 @lg:@max-[41rem]:grid-cols-2", cell: "@max-[41rem]:flex @max-[41rem]:min-h-8 @max-[41rem]:items-center @max-[41rem]:justify-between @max-[41rem]:gap-4 @max-[41rem]:border-0 @max-[41rem]:py-1 @max-[41rem]:text-right @max-[41rem]:whitespace-normal @max-[41rem]:before:shrink-0 @max-[41rem]:before:text-muted-foreground @max-[41rem]:before:content-[attr(data-label)]", full: "@max-[41rem]:col-span-full @max-[41rem]:justify-start @max-[41rem]:text-left @max-[41rem]:before:hidden", ghost: "@max-[41rem]:[&_[data-variant=ghost]]:-ml-4" },
+  medium: { hide: "@max-xl:hidden", bare: "@max-xl:empty:hidden", head: "@max-xl:hidden", block: "@max-xl:block", row: "@max-xl:block @max-xl:border-b @max-xl:py-3 @max-xl:last:border-0", cell: "@max-xl:flex @max-xl:min-h-8 @max-xl:items-center @max-xl:justify-between @max-xl:gap-4 @max-xl:border-0 @max-xl:py-1 @max-xl:text-right @max-xl:whitespace-normal @max-xl:before:shrink-0 @max-xl:before:text-muted-foreground @max-xl:before:content-[attr(data-label)]", full: "@max-xl:justify-start @max-xl:text-left @max-xl:before:hidden", ghost: "@max-xl:[&_[data-variant=ghost]]:-ml-4" },
+  never: { hide: "", bare: "", head: "", block: "", row: "", cell: "", full: "", ghost: "" },
 };
 
 /** `width` lines columns up between tables. When rows stack, `wideOnly` is left out, and so is `usual`, the value not worth a line. */
 type Column = { label: string; right?: boolean; width?: string; wideOnly?: boolean; usual?: string };
 
+type Sortable = string | number;
+type Row = { key: string; cells: React.ReactNode[]; /** What each column sorts by. Leave a gap for one that shouldn't sort. */ sort?: (Sortable | undefined)[]; /** What a click anywhere on the row does. Keep a button in the row for the keyboard. */ open?: () => void };
+
 /** A table whose row highlight follows the pointer. Numbers go in columns marked "right". Roles are spelled out because the stacked layout would drop them. */
-export function DataTable({ head, rows, empty = "Nothing here yet.", stack = head.length > 4 ? "wide" : head.length > 3 ? "medium" : "never" }: { head: Column[]; rows: { key: string; cells: React.ReactNode[] }[]; empty?: string; stack?: keyof typeof STACK }) {
+export function DataTable({ head, rows: given, total, empty = "Nothing here yet.", stack = head.length > 4 ? "wide" : head.length > 3 ? "medium" : "never" }: { head: Column[]; rows: Row[]; /** One last line that adds the rows up. */ total?: React.ReactNode[]; empty?: string; stack?: keyof typeof STACK }) {
+  const [order, setOrder] = useState<{ by: number; down: boolean } | null>(null);
+  const rows = order
+    ? [...given].sort((a, b) => {
+        const [x, y] = [a.sort?.[order.by] ?? "", b.sort?.[order.by] ?? ""];
+        return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * (order.down ? -1 : 1);
+      })
+    : given;
+  // Numbers start with the highest, names with A. A third click goes back to the page's own order.
+  const sortBy = (by: number) => setOrder((now) => {
+    const first = typeof given[0].sort?.[by] === "number";
+    return now?.by !== by ? { by, down: first } : now.down === first ? { by, down: !first } : null;
+  });
   if (!rows.length) return <p className="py-6 text-center text-muted-foreground">{empty}</p>;
   const as = STACK[stack];
   return (
@@ -22,10 +42,26 @@ export function DataTable({ head, rows, empty = "Nothing here yet.", stack = hea
     <div className="@container -mx-3 overflow-x-auto [--ring-offset:-2px]">
       <Table role="table" className={cn("tabular-nums", as.block)}>
         <TableHeader role="rowgroup" className={as.head}>
-          <TableRow role="row">{head.map((h, i) => <TableHead key={i} role="columnheader" className={cn("align-bottom font-normal text-muted-foreground", h.right && "text-right", h.width)}>{h.label || <span className="sr-only">Actions</span>}</TableHead>)}</TableRow>
+          <TableRow role="row">{head.map((h, i) => {
+            const sorted = order?.by === i;
+            const Arrow = sorted && !order.down ? ArrowUp : ArrowDown;
+            return (
+              <TableHead key={i} role="columnheader" aria-sort={sorted ? (order.down ? "descending" : "ascending") : undefined} className={cn("align-bottom font-normal text-muted-foreground", h.right && "text-right", h.width)}>
+                {given[0].sort?.[i] === undefined ? h.label || <span className="sr-only">Actions</span> : (
+                  <button type="button" onClick={() => sortBy(i)} className={cn("group/sort relative -my-2 cursor-pointer rounded-md py-2 align-bottom [text-align:inherit] hover:text-foreground", sorted && "font-medium text-foreground")}>
+                    {h.label}<Arrow aria-hidden className={cn("absolute bottom-2.5 size-3.5", h.right ? "right-full mr-0.5" : "left-full ml-0.5", !sorted && "opacity-0 group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60 pointer-coarse:opacity-40")} />
+                  </button>
+                )}
+              </TableHead>
+            );
+          })}</TableRow>
         </TableHeader>
         <TableBody role="rowgroup" className={as.block}>
-          {rows.map((r, n) => <TableRow key={r.key} role="row" index={n} className={cn(n === rows.length - 1 && "*:border-b-0", as.row)}>{r.cells.map((c, i) => <TableCell key={i} role="cell" data-label={head[i].label} className={cn(i ? "whitespace-nowrap" : "min-w-32", (!i || head[i].right) && "text-foreground", head[i].right && "text-right", !i && "font-medium", as.cell, (!i || !head[i].label) && as.full, !head[i].label && as.bare, !head[i].label && "text-right text-foreground [&_[data-variant=ghost]]:-mr-2", !head[i].label && stack !== "never" && (stack === "wide" ? "@max-3xl:[&_[data-variant=ghost]]:-ml-4" : "@max-xl:[&_[data-variant=ghost]]:-ml-4"), (head[i].wideOnly || (head[i].usual && c === head[i].usual)) && as.hide)}>{c}</TableCell>)}</TableRow>)}
+          {rows.map((r, n) => <TableRow key={r.key} role="row" index={n} className={cn(n === rows.length - 1 && !total && "*:border-b-0", r.open && "cursor-pointer", as.row)} onClick={r.open && ((e) => {
+            // Its own buttons do their own thing, and selecting text to copy isn't a click
+            if (!(e.target as Element).closest("a, button, input") && !getSelection()?.toString()) r.open!();
+          })}>{r.cells.map((c, i) => <TableCell key={i} role="cell" data-label={head[i].label} className={cn(i ? "whitespace-nowrap" : "min-w-32", (!i || head[i].right) && "text-foreground", head[i].right && "text-right", !i && "font-medium", as.cell, (!i || !head[i].label) && as.full, !head[i].label && as.bare, !head[i].label && "text-right text-foreground [&_[data-variant=ghost]]:-mr-2", !head[i].label && as.ghost, (head[i].wideOnly || (head[i].usual && c === head[i].usual)) && as.hide)}>{c}</TableCell>)}</TableRow>)}
+          {total && <TableRow role="row" className={cn("*:border-b-0", as.row)}>{total.map((c, i) => <TableCell key={i} role="cell" data-label={head[i].label} className={cn("font-medium text-foreground", head[i].right && "text-right", as.cell, !i && as.full)}>{c}</TableCell>)}</TableRow>}
         </TableBody>
       </Table>
     </div>

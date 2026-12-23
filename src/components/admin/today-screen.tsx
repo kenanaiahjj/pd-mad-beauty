@@ -37,11 +37,11 @@ export function TodayScreen() {
       <PageTitle title={`${longDay(s.day)},`} accent={fullDate(s.day)} note={next.length ? `${next.length} ${next.length === 1 ? "visit" : "visits"} still to arrive` : "No more arrivals today"}>
         <Figures>
           <Figure label="Checked in">{total("checkedIn")} <span className="text-base font-normal text-muted-foreground">of {total("bookings")}</span></Figure>
-          <Figure label="Net fees">{peso(total("fees"))}</Figure>
-          <Figure label="To deduct">{peso(total("toDeduct"))}</Figure>
+          <Figure label="Fees paid">{peso(total("fees"))}</Figure>
+          <Figure label="Deduct from bills">{peso(total("toDeduct"))}</Figure>
         </Figures>
       </PageTitle>
-      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="@container"><div className="grid min-w-0 gap-3 @min-[54rem]:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="min-w-0 gap-3">
           <CardHeader><CardTitle>Needs you {tasks > 0 && <span className="font-normal text-muted-foreground">{tasks}</span>}</CardTitle></CardHeader>
           <CardContent>
@@ -77,7 +77,7 @@ export function TodayScreen() {
           </CardContent>
         </Card>
         <DayTable lounges={lounges} staff={staff} />
-      </div>
+      </div></div>
     </>
   );
 }
@@ -88,10 +88,10 @@ type Row = ReturnType<typeof daily>["staff"][number];
 function DayTable({ lounges, staff }: { lounges: Row[]; staff: Row[] }) {
   const [tab, setTab] = useState(0);
   return (
-    <Card className="min-w-0 gap-3 xl:col-span-2">
+    <Card className="min-w-0 gap-3 @min-[54rem]:col-span-2">
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>Today by {tab ? "staff" : "lounge"}</CardTitle>
-        <Tabs aria-label="Group today by" idPrefix="today" selectedIndex={tab} onSelect={setTab} className="mx-0 my-0 rounded-full bg-fill-strong p-1">
+        <Tabs aria-label="Group today by" idPrefix="today" selectedIndex={tab} onSelect={setTab} className="mx-0 my-0 rounded-full bg-fill-strong p-1 [--muted-foreground:var(--foreground)]">
           <TabsItem index={0} label="Lounge" />
           <TabsItem index={1} label="Staff" />
         </Tabs>
@@ -100,7 +100,7 @@ function DayTable({ lounges, staff }: { lounges: Row[]; staff: Row[] }) {
         {[lounges, staff].map((rows, i) => (
           <TabsPanel key={i} idPrefix="today" index={i} selectedIndex={tab}>
             <DataTable
-              head={[{ label: i ? "Staff" : "Lounge" }, { label: "Checked in" }, { label: "Net fees", right: true }, { label: "To deduct", right: true }]}
+              head={[{ label: i ? "Staff" : "Lounge" }, { label: "Checked in" }, { label: "Fees paid", right: true }, { label: "Deduct from bills", right: true }]}
               rows={rows.map((r) => ({ key: r.name, cells: [<span key="n" className="block">{r.name}{r.group && <span className="block text-sm font-normal text-muted-foreground">{r.group}</span>}</span>, <Progress key="p" done={r.checkedIn} of={r.bookings} />, amount(r.fees), amount(r.toDeduct)] }))}
             />
             {i === 1 && <p className="pt-3 text-sm text-muted-foreground">A visit with two staff counts for both. Its fee appears under the first.</p>}

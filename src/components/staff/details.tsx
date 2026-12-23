@@ -24,6 +24,14 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
     return b.lines.filter((l) => l.staffId === me.id && !l.done).map((line) => ({ b, c, line, warnings }));
   }).sort((x, y) => x.b.day.localeCompare(y.b.day) || x.line.start - y.line.start);
 
+  /** Their next visit with this person, or else the last one. */
+  const seen = (id: string) => {
+    const lines = visits.filter((b) => b.customerId === id && b.status !== "no_show").flatMap((b) => b.lines.filter((l) => l.staffId === me.id).map((line) => ({ b, line }))).sort((x, y) => x.b.day.localeCompare(y.b.day) || x.line.start - y.line.start);
+    const next = lines.find(({ b }) => b.day >= s.day && b.status !== "completed");
+    const one = next ?? lines.at(-1);
+    return one && `${next ? "Next" : "Last"}: ${dateLabel(one.b.day)}, ${getService(s, one.line.serviceId).name}`;
+  };
+
   return (
     <main className="space-y-3">
       <h1 className="display px-2 pt-2 pb-3">{view}</h1>
@@ -40,7 +48,7 @@ export function StaffDetails({ view }: { view: "Clients" | "Alerts" | "Profile" 
       )}
       {view === "Clients" && (clients.length ? <ul className="rounded-3xl bg-card px-5 py-2">{clients.map((c) => (
         <li key={c.id} className="row flex items-start justify-between gap-3 wrap-anywhere">
-          <div className="min-w-0"><h2 className="font-medium">{c.name}</h2>{c.notes && <p className="text-sm text-muted-foreground">{c.notes}</p>}</div>
+          <div className="min-w-0"><h2 className="font-medium">{c.name}</h2><p className="text-sm">{seen(c.id)}</p>{c.notes && <p className="text-sm text-muted-foreground">{c.notes}</p>}</div>
           {c.allergy && <Badge variant="bad" className="shrink-0">Allergy: {c.allergy}</Badge>}
         </li>
       ))}</ul> : <Nothing>No clients yet</Nothing>)}

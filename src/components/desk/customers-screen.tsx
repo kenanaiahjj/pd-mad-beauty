@@ -75,7 +75,7 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
                 <p className="wrap-anywhere text-muted-foreground">{c.email}{c.mobile && <span className="block">{c.mobile}</span>}<span className="block tabular-nums">{memberNumber(c)}</span></p>
               </div>
               {c.allergy ? <Badge variant="bad">Allergy: {c.allergy}</Badge> : <Badge variant="secondary">No allergy noted</Badge>}
-              {!c.verified && <Badge variant="warn">Pending verification</Badge>}
+              {!c.verified && <Badge variant="warn">Email not verified</Badge>}
             </div>
             <p className="aura rounded-2xl px-5 py-4 text-white">
               <span className="aura-light" aria-hidden="true" />

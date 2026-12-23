@@ -38,7 +38,7 @@ export function CustomerSearch({ onPick, children }: { onPick: (id: string, how:
                   <span className="block font-medium">{c.name}</span>
                   <span className="block truncate text-sm text-muted-foreground">{c.email}</span>
                 </span>
-                {!c.verified && <Badge variant="warn">Pending verification</Badge>}
+                {!c.verified && <Badge variant="warn">Email not verified</Badge>}
               </button>
             </li>
           ))}

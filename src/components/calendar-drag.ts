@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { addDays } from "@/lib/demo/time";
 
-export const PX = 1.35;
+export const PX = 1.5;
 const SNAP = 15;
 const HOLD = 300;
 const EDGE = 48;
@@ -68,7 +68,7 @@ export function useCalendarDrag({ from, day, setDay, onDrop }: { from: number; d
       if (x > r.left && x < right && y > top && y < bottom) {
         const pull = (near: number) => Math.max(0, 1 - near / EDGE) * 14;
         // The names and the hours stay in place, so the edge starts after them
-        box.scrollBy(pull(right - x) - pull(Math.max(0, x - r.left - 76)), pull(bottom - y) - pull(Math.max(0, y - top - 56)));
+        box.scrollBy(pull(right - x) - pull(Math.max(0, x - r.left - 84)), pull(bottom - y) - pull(Math.max(0, y - top - 56)));
       }
     }
 

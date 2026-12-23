@@ -19,12 +19,12 @@ export function Arriving() {
   return (
     <>
       {due.length > 0 && (
-        <section aria-label="Arriving" className="mb-3 rounded-3xl bg-card px-5 py-3 lg:flex lg:items-start lg:gap-x-8 lg:py-1.5">
-          <div className="flex items-baseline gap-x-2 lg:min-h-14 lg:flex-col lg:justify-center">
+        <div className="@container"><section aria-label="Arriving" className="mb-3 rounded-3xl bg-card px-5 py-3 @min-[45rem]:flex @min-[45rem]:items-start @min-[45rem]:gap-x-8 @min-[45rem]:py-1.5">
+          <div className="flex items-baseline gap-x-2 @min-[45rem]:min-h-14 @min-[45rem]:flex-col @min-[45rem]:justify-center">
             <h2 className="font-heading text-lg leading-snug font-medium">Arriving</h2>
             {due.length > SHOWN && <p className="text-sm whitespace-nowrap text-muted-foreground">{due.length - SHOWN} more below</p>}
           </div>
-          <ul className="min-w-0 grow lg:grid lg:grid-cols-[repeat(auto-fill,minmax(270px,1fr))] lg:gap-x-8">
+          <ul className="min-w-0 grow @min-[45rem]:grid @min-[45rem]:grid-cols-[repeat(auto-fill,minmax(270px,1fr))] @min-[45rem]:gap-x-8">
             {due.slice(0, SHOWN).map((b) => {
               const name = getCustomer(s, b.customerId).name;
               const wait = startOf(b) - minute;
@@ -39,7 +39,7 @@ export function Arriving() {
               );
             })}
           </ul>
-        </section>
+        </section></div>
       )}
     </>
   );

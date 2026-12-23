@@ -18,13 +18,14 @@ import { dateLabel, stamp } from "@/lib/demo/time";
 
 export function FeesScreen() {
   const { state: s } = useDemo();
+  const [query, setQuery] = useState("");
   const [lounge, setLounge] = useState("");
   const [status, setStatus] = useState("");
   const [open, setOpen] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const rows = s.payments
-    .filter((p) => (!lounge || p.loungeId === lounge) && (!status || (status === "failed" ? p.status === "failed" : p.status === "paid" && getBooking(s, p.bookingId).feeStatus === status)))
+    .filter((p) => getCustomer(s, p.customerId).name.toLowerCase().includes(query.trim().toLowerCase()) && (!lounge || p.loungeId === lounge) && (!status || (status === "failed" ? p.status === "failed" : p.status === "paid" && getBooking(s, p.bookingId).feeStatus === status)))
     .sort((a, b) => b.at - a.at);
   const booking = s.bookings.find((b) => b.id === open);
   const refundable = (id: string) => {
@@ -40,12 +41,14 @@ export function FeesScreen() {
     <>
       <PageTitle title="Fees" accent="and refunds" />
       <Toolbar>
+            <TextField compact label="Search customers" placeholder="Search customers" type="search" value={query} onChange={setQuery} />
             <SelectField compact label="Lounge" value={lounge} onChange={setLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
             <SelectField compact label="Status" value={status} onChange={setStatus} options={[{ value: "", label: "All payments" }, ...(["paid", "credited", "forfeited", "partly_refunded", "refunded"] as const).map((k) => ({ value: k, label: FEE[k] })), { value: "failed", label: "Failed payment" }]} />
       </Toolbar>
       <Card>
         <CardContent>
           <DataTable
+            stack="full"
             empty="No payments match."
             head={[{ label: "Customer" }, { label: "Visit" }, { label: "Paid" }, { label: "Method" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}
             rows={rows.map((p) => {
@@ -53,6 +56,7 @@ export function FeesScreen() {
               const refunded = p.refunds.reduce((n, r) => n + r.amount, 0);
               return {
                 key: p.id,
+                sort: [getCustomer(s, p.customerId).name, b.day, p.at, p.method, p.amount],
                 cells: [
                   getCustomer(s, p.customerId).name, <span key="v" className="block min-w-44 whitespace-normal">{bookingName(s, b)}<span className="block text-sm text-muted-foreground">{getLounge(s, p.loungeId).name}, {dateLabel(b.day)}</span></span>, stamp(p.at), p.method,
                   <div key="amount">{peso(p.amount)}

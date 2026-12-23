@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CircleHelp, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleHelp, Link2, Plus } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 import { PX, useCalendarDrag, type Target } from "@/components/calendar-drag";
 import { NeedsMoving } from "@/components/needs-moving";
+import { DateInput } from "@/components/date-input";
 import { FEE, STATUS } from "@/components/booking-status";
 import { usePanels } from "@/components/panels";
 import { SelectField } from "@/components/select-field";
@@ -109,8 +110,9 @@ export function Calendar() {
     return toMs(day, start) > now && isFree(s, now, staffId, day, start, 15, 0) ? { staffId, start } : null;
   }
 
-  const showNow = useEffectEvent(() => { scroller.current?.scrollTo({ top: Math.max(0, (minute - from) * PX - 120) }); });
-  useEffect(() => { showNow(); }, []);
+  const showNow = () => scroller.current?.scrollTo({ top: Math.max(0, (minute - from) * PX - 120) });
+  const onOpen = useEffectEvent(showNow);
+  useEffect(() => { onOpen(); }, []);
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === "Escape" && plan) return setPlan(null);
@@ -137,10 +139,11 @@ export function Calendar() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 pb-3">
-        <div className="flex w-full items-center gap-1 sm:w-auto">
+        <div className="flex w-full items-center gap-1 sm:w-auto [&>span]:grow">
           <Button variant="outline" size="icon" aria-label="Previous day" title="Previous day (K)" data-day-step={-1} className={cn(drag && "ring-2 ring-primary/40")} onClick={() => setDay(addDays(day, -1))}><ChevronLeft /></Button>
-          <Button variant="outline" className="h-11 min-w-32 grow" title="Today (T)" onClick={() => setDay(s.day)}>{day === s.day ? "Today" : dateLabel(day)}</Button>
+          <DateInput aria-label="Day shown" value={day} text={dateLabel(day)} onChange={(e) => e.target.value && setDay(e.target.value)} className="h-11 rounded-full bg-card px-4 text-[15px] sm:w-40" />
           <Button variant="outline" size="icon" aria-label="Next day" title="Next day (J)" data-day-step={1} className={cn(drag && "ring-2 ring-primary/40")} onClick={() => setDay(addDays(day, 1))}><ChevronRight /></Button>
+          <Button variant="outline" className="h-11" title="Today (T)" onClick={() => { setDay(s.day); showNow(); }}>Today</Button>
         </div>
         <SelectField compact label="Lounge" className="min-w-28 flex-1 sm:w-44 sm:flex-none" value={lounge} onChange={chooseLounge} options={[{ value: "", label: "All lounges" }, ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
         <SelectField compact label="Staff" className="min-w-28 flex-1 sm:w-44 sm:flex-none" value={person} onChange={setPerson} options={[{ value: "", label: "All staff" }, ...s.staff.filter((x) => (!lounge || x.loungeId === lounge) && (!hasLeft(x, s.day) || x.id === person)).map((x) => ({ value: x.id, label: x.name }))]} />
@@ -149,13 +152,13 @@ export function Calendar() {
       <p id="calendar-help" hidden={!help} className="px-1 pb-3 text-sm text-muted-foreground">
         <span className="pointer-coarse:hidden">Drag a visit to move it, or click an empty time to book. </span>
         <span className="hidden pointer-coarse:inline">Hold a visit, then drag to move it. Tap an empty time to book. </span>
-        Dashed is pending. V1, V2 are visits with staff working at the same time.
+        White is still to come, pink is here now, grey is done, yellow is pending. Blocks with the same number, like V1, are one visit with two staff.
         <span className="pointer-coarse:hidden"> Keys: T today, J next day, K previous day, N new booking.</span>
       </p>
       <NeedsMoving loungeId={lounge} />
       {!shown.length && <p role="status" className="px-1 pb-3 font-medium">No bookings on this day.</p>}
       <div ref={scroller} className={cn("isolate max-h-[calc(100dvh-7rem)] overflow-auto overscroll-x-contain rounded-3xl bg-card pr-3 pb-4 sm:pr-4", drag && "cursor-grabbing select-none")} tabIndex={0} role="region" aria-label="Day calendar">
-        <div className="grid" style={{ gridTemplateColumns: `76px repeat(${staff.length}, minmax(136px, 1fr))` }}>
+        <div className="grid" style={{ gridTemplateColumns: `84px repeat(${staff.length}, minmax(140px, 1fr))` }}>
           <span className="sticky top-0 left-0 z-40 bg-card" />
           {staff.map((x) => {
             const l = s.lounges.find((y) => y.id === x.loungeId)!;
@@ -167,8 +170,8 @@ export function Calendar() {
             );
           })}
           <div className="sticky left-0 z-20 bg-card" style={{ height }} aria-hidden="true">
-            {marksAt.map((m) => <span key={m} className="absolute left-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums first:translate-y-0" style={{ top: (m - from) * PX }}>{clock(m)}</span>)}
-            {day === s.day && minute >= from && minute <= to && <span className="absolute left-2 -translate-y-1/2 rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary-foreground tabular-nums ring-2 ring-card" style={{ top: (minute - from) * PX }}>{clock(minute)}</span>}
+            {marksAt.filter((m) => day !== s.day || Math.abs(m - minute) > 12).map((m) => <span key={m} className="absolute left-3 -translate-y-1/2 text-[13px] text-muted-foreground tabular-nums first:translate-y-0" style={{ top: (m - from) * PX }}>{clock(m)}</span>)}
+            {day === s.day && minute >= from && minute <= to && <span className="absolute left-2 -translate-y-1/2 rounded-full bg-primary px-2 py-1 text-xs leading-none font-medium text-primary-foreground tabular-nums ring-2 ring-card" style={{ top: (minute - from) * PX }}>{clock(minute)}</span>}
           </div>
           {staff.map((x) => {
             const off = awayWhy(s, x, day);
@@ -199,7 +202,7 @@ export function Calendar() {
                   <>
                     <span className="pointer-events-none absolute inset-x-0 top-0 bg-muted/80" style={{ height: Math.max(0, begins - from) * PX }} />
                     <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-muted/80" style={{ height: Math.max(0, to - ends) * PX }} />
-                    <p className="pointer-events-none absolute inset-x-0 grid place-items-center bg-muted/80 text-xs text-muted-foreground" style={{ top: (shift.breakStarts - from) * PX, height: (shift.breakEnds - shift.breakStarts) * PX }}>Break</p>
+                    <p className="pointer-events-none absolute inset-x-0 grid place-items-center bg-muted/80 text-[13px] text-muted-foreground" style={{ top: (shift.breakStarts - from) * PX, height: (shift.breakEnds - shift.breakStarts) * PX }}>Break</p>
                   </>
                 )}
                 {able && !able.includes(x.id) && <span className="pointer-events-none absolute inset-0 z-10 bg-card/75" />}
@@ -207,31 +210,35 @@ export function Calendar() {
                   <span className="pointer-events-none absolute inset-x-1 flex items-center gap-1 rounded-xl bg-hover px-2.5 text-xs font-medium text-accent-foreground" style={{ top: (hover.start - from) * PX + 1, height: 30 * PX - 2 }}><Plus className="size-3.5" />{clock(hover.start)}</span>
                 )}
                 {drawn.flatMap((b) =>
-                  b.lines.filter((l) => l.staffId === x.id).map((l) => (
+                  b.lines.filter((l) => l.staffId === x.id).map((l) => {
+                    const mark = marks.has(b.id) && <span className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-muted-foreground"><Link2 aria-hidden className="size-3" />{marks.get(b.id)}</span>;
+                    return (
                     <button
                       key={l.id}
                       type="button"
                       onClick={() => show({ kind: "visit", id: b.id })}
                       onPointerDown={canMove(b) ? (e) => { setPlan(null); setHover(null); press(e, b.id, l.id); } : undefined}
                       onContextMenu={(e) => { if (held) e.preventDefault(); }}
+                      title={[getCustomer(s, b.customerId).name, getService(s, l.serviceId).name, `${clock(l.start)} to ${clock(l.start + l.minutes)}`, STATUS[b.status].label, marks.has(b.id) && `${marks.get(b.id)}, together with ${[...new Set(b.lines.filter((o) => o.staffId !== x.id).map((o) => getStaff(s, o.staffId).name))].join(" and ")}`].filter(Boolean).join("\n")}
                       aria-label={`${getCustomer(s, b.customerId).name}, ${getService(s, l.serviceId).name}${b.loungeId === x.loungeId ? "" : ` at ${getLounge(s, b.loungeId).name}`}, ${clock(l.start)}, ${STATUS[b.status].label}, ${annotation(b)}`}
                       className={cn(
-                        "absolute inset-x-1 z-10 flex cursor-pointer flex-col items-stretch overflow-hidden rounded-xl border focus-visible:z-20 px-2.5 py-2 text-left text-xs leading-tight select-none [-webkit-touch-callout:none]",
+                        "absolute inset-x-1 z-10 flex cursor-pointer flex-col items-stretch overflow-hidden rounded-xl border focus-visible:z-20 px-2.5 py-1.5 text-left text-[13px] leading-4 select-none [-webkit-touch-callout:none]",
                         look(b),
-                        l.minutes < 60 && "justify-center py-0 leading-[14px]",
-                        l.minutes < 40 && "text-[11px] leading-[12px]",
+                        l.minutes < 60 && "justify-center py-0",
+                        l.minutes < 40 && "text-xs leading-[15px]",
                         canMove(b) && "cursor-grab hover:border-primary/60",
                         landing?.bookingId === b.id && "opacity-40",
                         b.day !== day && "pointer-events-none opacity-0",
                       )}
                       style={{ top: (l.start - from) * PX + 1, height: l.minutes * PX - 2 }}
                     >
-                      <span className={cn("flex justify-between gap-1 font-medium", l.minutes >= 40 && "text-[13px]")}><span className="truncate">{getCustomer(s, b.customerId).name}</span>{marks.has(b.id) && <span>{marks.get(b.id)}</span>}</span>
+                      <span className={cn("flex justify-between gap-1 font-medium", l.minutes >= 40 && "pb-px text-sm leading-[18px]")}><span className="truncate">{getCustomer(s, b.customerId).name}</span>{l.minutes < 40 && mark}</span>
                       <span className="block truncate">{b.loungeId !== x.loungeId && `At ${getLounge(s, b.loungeId).short} · `}{getService(s, l.serviceId).name}{l.minutes < 40 && ` · ${annotation(b)}`}</span>
-                      {l.minutes >= 40 && <span className="block truncate font-medium" title={annotation(b)}>{annotation(b)}</span>}
+                      {l.minutes >= 40 && <span className="flex justify-between gap-1"><span className={cn("truncate", b.feeStatus !== "none" && "font-medium")}>{annotation(b)}</span>{mark}</span>}
                       {l.minutes >= 60 && <span className="block truncate">{STATUS[b.status].label}</span>}
                     </button>
-                  )),
+                    );
+                  }),
                 )}
                 {landingLines.filter((l) => l.staffId === x.id).map((l) => (
                   <span key={l.id} className={cn("pointer-events-none absolute inset-x-1 z-20 rounded-xl border-2 px-2 py-1 text-xs font-medium", problem ? "border-bad-foreground bg-bad/80 text-bad-foreground" : "border-primary bg-accent/80 text-accent-foreground")} style={{ top: (l.start - from) * PX, height: l.minutes * PX }}>{clock(l.start)}</span>

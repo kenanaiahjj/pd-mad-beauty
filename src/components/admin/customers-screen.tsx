@@ -38,7 +38,7 @@ export function AdminCustomersScreen() {
             <DataTable
               empty="No customer found."
               head={[{ label: "Name" }, { label: "Email" }, { label: "Visits", right: true }, { label: "No-shows", right: true }, { label: "Points", right: true }, { label: "Credit", right: true }, { label: "" }]}
-              rows={people.map((c) => ({ key: c.id, cells: [c.name, <span key="e" className="flex flex-wrap items-center gap-2">{c.email}{!c.verified && <Badge variant="warn">Pending verification</Badge>}</span>, visitCount(s, c.id), count(noShows(s, c.id)), balance(s, c.id).toLocaleString("en-PH"), amount(c.credit), <Button key="l" variant="ghost" aria-label={`Open ${c.name}`} onClick={() => show({ kind: "customer", id: c.id })}>Open</Button>] }))}
+              rows={people.map((c) => ({ key: c.id, open: () => show({ kind: "customer", id: c.id }), sort: [c.name, c.email, visitCount(s, c.id), noShows(s, c.id), balance(s, c.id), c.credit], cells: [c.name, <span key="e" className="flex flex-wrap items-center gap-2">{c.email}{!c.verified && <Badge variant="warn">Email not verified</Badge>}</span>, visitCount(s, c.id), count(noShows(s, c.id)), balance(s, c.id).toLocaleString("en-PH"), amount(c.credit), <Button key="l" variant="ghost" aria-label={`Open ${c.name}`} onClick={() => show({ kind: "customer", id: c.id })}>Open</Button>] }))}
             />
           </CardContent>
         </Card>

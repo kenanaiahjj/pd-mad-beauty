@@ -44,6 +44,8 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  /* The full side menu: 256px beside the 896px the widest table needs, plus padding and a little spare. Also in use-mobile.ts */
+  --breakpoint-menu: 76.75rem;
   --color-ring: var(--ring);
   --color-bad-line: var(--bad-line);
   --color-input: var(--input);

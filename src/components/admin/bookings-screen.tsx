@@ -9,7 +9,7 @@ export function BookingsScreen() {
   const { show } = usePanels();
   return (
     <>
-      <PageTitle title="All" accent="bookings"><Button onClick={() => show({ kind: "booking" })}>New booking</Button></PageTitle>
+      <PageTitle title="Bookings"><Button onClick={() => show({ kind: "booking" })}>New booking</Button></PageTitle>
       <Calendar />
     </>
   );
