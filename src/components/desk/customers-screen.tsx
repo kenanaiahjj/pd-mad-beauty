@@ -18,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { act } from "@/lib/demo/act";
-import { balance, bookingName, getCustomer, getLounge, noShows, peso, sendCode, startOf, toDeduct, visitCount, worth } from "@/lib/demo/rules";
+import { balance, bookingName, getCustomer, getLounge, memberNumber, noShows, peso, sendCode, startOf, toDeduct, visitCount, worth } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, stamp } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
@@ -72,9 +72,9 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
             <div className="flex flex-wrap items-start gap-2">
               <div className="min-w-0 grow">
                 <h2 className="flex items-center gap-1.5 font-heading text-2xl font-medium tracking-[-0.03em]">{c.name}{c.verified && <BadgeCheck role="img" aria-label="Verified" className="size-5 shrink-0 text-ok-foreground" strokeWidth={1.8} />}</h2>
-                <p className="wrap-anywhere text-muted-foreground">{c.email}{c.mobile && <span className="block">{c.mobile}</span>}</p>
+                <p className="wrap-anywhere text-muted-foreground">{c.email}{c.mobile && <span className="block">{c.mobile}</span>}<span className="block tabular-nums">{memberNumber(c)}</span></p>
               </div>
-              {c.allergy && <Badge variant="bad">Allergy: {c.allergy}</Badge>}
+              {c.allergy ? <Badge variant="bad">Allergy: {c.allergy}</Badge> : <Badge variant="secondary">No allergy noted</Badge>}
               {!c.verified && <Badge variant="warn">Pending verification</Badge>}
             </div>
             <p className="aura rounded-[24px] px-5 py-4 text-white">
@@ -99,7 +99,7 @@ export function CustomerCard({ id, how }: { id: string; how?: Found }) {
             {vouchers.map((v) => (
               <div key={v.code} className="row flex flex-wrap items-center gap-3">
                 <span className="grow"><span className="block font-medium">{peso(v.value)}</span><span className="block text-sm text-muted-foreground">{v.code}, {v.status === "active" ? `ends ${stamp(v.expires)}` : "at the counter"}</span></span>
-                <Button variant="outline" onClick={() => show({ kind: "voucher", code: v.code })}>Open</Button>
+                <Button variant="outline" onClick={() => show({ kind: "voucher", code: v.code })}>{v.status === "active" ? "Validate" : "Continue"}</Button>
               </div>
             ))}
           </CardContent>

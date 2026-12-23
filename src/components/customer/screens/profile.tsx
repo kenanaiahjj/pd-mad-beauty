@@ -1,84 +1,110 @@
 "use client";
 
+import { BadgeCheck, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { act } from "@/lib/demo/act";
-import { getCustomer, track } from "@/lib/demo/rules";
+import { getCustomer, saveProfile } from "@/lib/demo/rules";
 import { run } from "@/lib/demo/store";
 import type { Customer } from "@/lib/demo/types";
+import { cn } from "@/lib/utils";
 import { enablePush } from "../install-prompt";
 import { ChangeEmail } from "../change-email";
+import { Dock } from "../dock";
 import { Panel, Screen } from "../screen";
 import { useMe } from "../use-me";
+
+/** One detail as a line: its name on the left, the value typed on the right. */
+function FieldRow({ label, detail, className, ...props }: { label: string; detail?: string } & React.ComponentProps<"input">) {
+  return (
+    <label className="relative -mx-3 flex min-h-14 cursor-text items-center gap-4 rounded-[20px] px-3 transition-shadow duration-150 focus-within:ring-2 focus-within:ring-ring/50 focus-within:ring-inset not-first:before:absolute not-first:before:inset-x-3 not-first:before:top-0 not-first:before:h-px not-first:before:bg-border">
+      <span className="shrink-0">{label}{detail && <span className="block text-sm text-muted-foreground">{detail}</span>}</span>
+      <input className={cn("h-14 min-w-0 grow bg-transparent text-right text-base outline-none placeholder:text-muted-foreground", className)} {...props} />
+    </label>
+  );
+}
+
+const list = "py-2 *:min-h-14";
+const line = "flex items-center justify-between gap-4 border-border not-first:border-t";
 
 export function ProfileScreen() {
   const { me, s, t } = useMe();
   const router = useRouter();
   const [form, setForm] = useState({ name: me.name, birthday: me.birthday, mobile: me.mobile });
   const set = (change: Partial<Customer>) => run((s) => void Object.assign(getCustomer(s, me.id), change));
+  const changed = form.name !== me.name || form.birthday !== me.birthday || form.mobile !== me.mobile;
   const toggles = [
     ["push", t("Preview notifications", "Mga abiso sa demo"), (on: boolean) => (on ? enablePush("", t("Preview notifications are on", "Naka-on ang mga abiso sa demo")) : set({ push: false }))],
-    ["marketing", t("News and offers", "Balita at offers"), (on: boolean) => set({ marketing: on })],
+    ["marketing", t("Offers by email and Messenger", "Mga offer sa email at Messenger"), (on: boolean) => set({ marketing: on })],
   ] as const;
   return (
     <Screen back="/" backLabel="Home" title={t("Your", "Ang")} accent={t("details", "detalye mo")}>
       <div className="flex flex-col gap-2">
-        <Panel>
+        <Panel className="py-2">
           <form
+            id="profile"
             onSubmit={(e) => {
               e.preventDefault();
-              act((s, now) => {
-                const c = getCustomer(s, me.id);
-                if (!c.mobile && form.mobile.trim()) track(s, now, "Mobile Number Added", "pwa", { customer_id: me.id, via: "profile" });
-                Object.assign(c, { name: form.name.trim() || c.name, birthday: form.birthday, mobile: form.mobile.trim() });
-              }, t("Saved", "Na-save"));
+              const saved = act((s, now) => { saveProfile(s, now, me.id, form); const c = getCustomer(s, me.id); return { name: c.name, birthday: c.birthday, mobile: c.mobile }; }, t("Saved", "Na-save"));
+              if (saved.ok) setForm(saved.value);
             }}
           >
-            <FieldGroup>
-              <div className="flex items-center justify-between gap-4">
-              <p className="min-w-0"><span className="block pb-1.5 wrap-anywhere">{me.email}</span><Badge variant={me.verified ? "ok" : "warn"}>{me.verified ? t("Verified", "Verified") : t("Not verified", "Hindi pa verified")}</Badge></p>
-              <ChangeEmail short customerId={me.id} email={me.email} />
-              </div>
-              <TextField label={t("Name", "Pangalan")} required value={form.name} onChange={(name) => setForm({ ...form, name })} />
-              <TextField label={t("Birthday (optional)", "Kaarawan (opsyonal)")} type="date" value={form.birthday} onChange={(birthday) => setForm({ ...form, birthday })} />
-              <TextField label={t("Mobile number (optional)", "Mobile number (opsyonal)")} type="tel" value={form.mobile} onChange={(mobile) => setForm({ ...form, mobile })} hint={t("For backup reminders only", "Para lang sa backup na paalala")} />
-              <Button type="submit" className="mt-1 h-13 text-base">{t("Save", "I-save")}</Button>
-            </FieldGroup>
+            <FieldRow label={t("Name", "Pangalan")} required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            {/* The date field is only as wide as its text, so it sits right like the others */}
+            <FieldRow label={t("Birthday", "Kaarawan")} type="date" autoComplete="bday" max={s.day} value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} className={cn("ml-auto grow-0", !form.birthday && "text-muted-foreground")} />
+            <FieldRow label="Mobile" detail={t("For backup reminders only", "Para lang sa backup na paalala")} type="tel" autoComplete="tel" placeholder={t("Optional", "Opsyonal")} value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} />
           </form>
+          <div className="border-t">
+            <ChangeEmail
+              customerId={me.id}
+              email={me.email}
+              row={
+                <>
+                  Email
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate">{me.email}</span>
+                    {me.verified ? <BadgeCheck role="img" aria-label={t("Verified", "Beripikado")} className="size-4.5 text-ok-foreground" strokeWidth={1.8} /> : <Badge variant="warn">{t("Not verified", "Hindi pa beripikado")}</Badge>}
+                    <ChevronRight className="-mr-1 size-5 text-muted-foreground" strokeWidth={1.6} />
+                  </span>
+                </>
+              }
+            />
+          </div>
         </Panel>
-        <Panel className="divide-y pb-3 *:py-3.5">
-          <h2 className="title border-0 pt-0! pb-1!">{t("Messenger by lounge", "Messenger bawat lounge")}</h2>
-          {s.lounges.map(l => (
-            <label key={l.id} className="flex items-center justify-between gap-4">
+        <Panel className={list}>
+          {toggles.map(([key, label, change]) => (
+            <label key={key} className={cn(line, "cursor-pointer")}>{label}<Switch checked={me[key]} onCheckedChange={change} /></label>
+          ))}
+          <div className={cn(line, "py-2")}>
+            <span>{t("Language", "Wika")}</span>
+            <ToggleGroup aria-label={t("Language", "Wika")} variant="slot" value={[me.language]} onValueChange={(v) => v[0] && set({ language: v[0] as "en" | "fil" })}>
+              <ToggleGroupItem value="en">English</ToggleGroupItem>
+              <ToggleGroupItem value="fil">Filipino</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+        </Panel>
+        <h2 className="title px-5 pt-6 pb-2">Messenger</h2>
+        <Panel className={list}>
+          {s.lounges.map((l) => (
+            <label key={l.id} className={cn(line, "cursor-pointer")}>
               {l.name}
               <Switch checked={me.messengerPages ? !!me.messengerPages[l.id] : me.messenger} onCheckedChange={(on) => run((state, at) => {
                 const c = getCustomer(state, me.id);
-                const pages = c.messengerPages ?? Object.fromEntries(state.lounges.map(x => [x.id, c.messenger ? at : 0]));
+                const pages = c.messengerPages ?? Object.fromEntries(state.lounges.map((x) => [x.id, c.messenger ? at : 0]));
                 pages[l.id] = on ? at : 0;
                 c.messengerPages = pages;
                 c.messenger = Object.values(pages).some(Boolean);
               })} />
             </label>
           ))}
-          {toggles.map(([key, label, change]) => (
-            <label key={key} className="flex cursor-pointer items-center justify-between gap-4">{label}<Switch checked={me[key]} onCheckedChange={change} /></label>
-          ))}
-        </Panel>
-        <Panel className="flex items-center justify-between gap-4">
-          <span>{t("Language", "Wika")}</span>
-          <ToggleGroup aria-label={t("Language", "Wika")} variant="slot" value={[me.language]} onValueChange={(v) => v[0] && set({ language: v[0] as "en" | "fil" })}>
-            <ToggleGroupItem value="en">English</ToggleGroupItem>
-            <ToggleGroupItem value="fil">Filipino</ToggleGroupItem>
-          </ToggleGroup>
         </Panel>
         <Button
           variant="ghost"
+          className="mx-4 mt-2 h-13 text-base"
           onClick={() => {
             run((s) => {
               s.lang = getCustomer(s, me.id).language;
@@ -91,6 +117,9 @@ export function ProfileScreen() {
           {t("Sign out", "Mag-sign out")}
         </Button>
       </div>
+      <Dock open={changed}>
+        <Button size="cta" type="submit" form="profile" disabled={!form.name.trim()}>{t("Save", "I-save")}</Button>
+      </Dock>
     </Screen>
   );
 }

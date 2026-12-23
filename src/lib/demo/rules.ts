@@ -52,6 +52,14 @@ export const noShows = (s: State, customerId: string) =>
 
 export const pairKey = (a: Kind, b: Kind) => [a, b].sort().join("+");
 
+/** Where a visit happens. Staff from another lounge come to it, and a drip never leaves the lounge with the nurse. */
+export const hostLounge = (s: State, serviceIds: string[]) => {
+  const services = serviceIds.map((id) => getService(s, id));
+  return (services.find((x) => x.kind === "drip") ?? services[0]).loungeId;
+};
+/** True when the services belong to more than one lounge. Only the counter can book these. */
+export const isShared = (s: State, serviceIds: string[]) => new Set(serviceIds.map((id) => getService(s, id).loungeId)).size > 1;
+
 /** Different staff, and the manager allows every pair of services to run at once. */
 export function canRunTogether(s: State, picks: { serviceId: string; staffId?: string }[]) {
   if (picks.length < 2) return false;
@@ -105,11 +113,20 @@ export function works(s: State, x: Staff, day: string, start: number, minutes: n
   return !(start < shift.breakEnds && end > shift.breakStarts);
 }
 
+/** The lounge where the visit happens is open for all of it. */
+function hostOpen(s: State, loungeId: string, day: string, lines: { start: number; minutes: number }[]) {
+  const hours = hoursOn(getLounge(s, loungeId), day);
+  return !!hours && lines.every((l) => l.start >= hours.opens && l.start + l.minutes <= hours.closes);
+}
+
+/** A drip nobody reviewed before its time. It needs a new time, or a refund. */
+export const reviewMissed = (b: Booking, now: number) => b.status === "pending_review" && toMs(b.day, startOf(b)) <= now;
+
 /** Booked visits that a closure, new hours, a day off or a departure has left without anyone to do them. */
 export const needsMoving = (s: State, now: number) =>
   s.bookings
     .filter((b) => ["pending_review", "confirmed"].includes(b.status) && toMs(b.day, startOf(b)) > now)
-    .filter((b) => b.lines.some((l) => !works(s, getStaff(s, l.staffId), b.day, l.start, l.minutes)))
+    .filter((b) => !hostOpen(s, b.loungeId, b.day, b.lines) || b.lines.some((l) => !works(s, getStaff(s, l.staffId), b.day, l.start, l.minutes)))
     .sort((a, b) => a.day.localeCompare(b.day) || startOf(a) - startOf(b));
 
 function checkHours({ opens, closes }: Hours, on = "") {
@@ -227,16 +244,21 @@ const allFree = (s: State, now: number, day: string, lines: (Pick & { start: num
 /** Start times when every chosen staff member is free for their whole service. */
 export function openSlots(s: State, now: number, day: string, picks: Pick[], together: boolean, walkIn = false) {
   if (!picks.length) return [];
-  const hours = hoursOn(getLounge(s, getService(s, picks[0].serviceId).loungeId), day);
+  const host = hostLounge(s, picks.map((p) => p.serviceId));
+  const hours = hoursOn(getLounge(s, host), day);
   if (!hours) return [];
+  const fits = (start: number) => {
+    const lines = layout(s, picks, start, together);
+    return hostOpen(s, host, day, lines) && allFree(s, now, day, lines);
+  };
   const slots: number[] = [];
   for (let start = hours.opens; start < hours.closes; start += 30) {
     if (toMs(day, start) <= now) continue;
-    if (allFree(s, now, day, layout(s, picks, start, together))) slots.push(start);
+    if (fits(start)) slots.push(start);
   }
   if (walkIn && day === dayOf(now)) {
     const soon = Math.ceil((minuteOf(now) + 1) / 5) * 5;
-    if (soon >= hours.opens && !slots.includes(soon) && allFree(s, now, day, layout(s, picks, soon, together))) slots.unshift(soon);
+    if (soon >= hours.opens && !slots.includes(soon) && fits(soon)) slots.unshift(soon);
   }
   return slots;
 }
@@ -280,7 +302,7 @@ export function moveSlots(s: State, now: number, booking: Booking, day: string, 
   return [...starts].sort((a, b) => a - b).filter((start) => {
     if (toMs(day, start) <= now) return false;
     const lines = swapped(booking, swaps).map((l) => ({ ...l, start: l.start - first + start }));
-    return !doubled(lines) && allFree(s, now, day, lines, booking.id);
+    return !doubled(lines) && hostOpen(s, booking.loungeId, day, lines) && allFree(s, now, day, lines, booking.id);
   });
 }
 
@@ -323,8 +345,8 @@ export function createBooking(s: State, now: number, input: NewBooking) {
   getCustomer(s, customerId);
   if (!picks.length) fail("Choose a service.");
   if (source === "pwa" && picks.length > s.settings.onlineMax) fail(`Online bookings can have up to ${s.settings.onlineMax} services.`);
-  const loungeId = getService(s, picks[0].serviceId).loungeId;
-  if (picks.some((p) => getService(s, p.serviceId).loungeId !== loungeId)) fail("All services in a visit must be at one lounge.");
+  const loungeId = hostLounge(s, picks.map((p) => p.serviceId));
+  if (source === "pwa" && isShared(s, picks.map((p) => p.serviceId))) fail("Online bookings are for one lounge. Call us to combine lounges.");
   for (const p of picks) {
     if (!getService(s, p.serviceId).active) fail("That service is not offered right now.");
     if (!staffFor(s, p.serviceId).some((x) => x.id === p.staffId)) fail("That staff member doesn't do this service.");
@@ -334,7 +356,7 @@ export function createBooking(s: State, now: number, input: NewBooking) {
   // At the counter the customer fills in the form on their own phone, before the review.
   if (drip && source === "pwa" && !input.health?.consent) fail("Fill in the health form first.");
   const lines = layout(s, picks, start, together);
-  if (!allFree(s, now, day, lines)) fail("That time was just taken. Choose another.");
+  if (!hostOpen(s, loungeId, day, lines) || !allFree(s, now, day, lines)) fail("That time was just taken. Choose another.");
   const waived = source === "receptionist" && waivesFee(s, input.via, picks.map((p) => p.serviceId)) && !input.requestFee;
   const fee = waived ? 0 : feeFor(s, customerId, picks.map((p) => p.serviceId)).amount;
   const booking: Booking = {
@@ -448,6 +470,7 @@ export function reviewDrip(s: State, now: number, bookingId: string, staffId: st
   const reviewer = getStaff(s, staffId);
   if (reviewer.role !== "Nurse" && reviewer.role !== "Doctor") fail("Only a nurse or doctor can review this.");
   if (b.status !== "pending_review") fail("This booking is not waiting for review.");
+  if (outcome === "cleared" && reviewMissed(b, now)) fail("The visit time has passed. Reception has to move it first.");
   if (outcome === "cleared" && !b.health?.consent) fail("The customer hasn't filled in the health form yet.");
   if (outcome === "declined" && !note.trim()) fail("Add a reason.");
   b.review = { by: reviewer.name, outcome, note: note.trim(), at: now };
@@ -576,8 +599,6 @@ export function reschedule(s: State, now: number, bookingId: string, day: string
   const shift = start - startOf(b);
   b.day = day;
   b.lines.forEach((l) => (l.start += shift));
-  b.reminded = false;
-  b.remindedSoon = false;
   notifyBooking(s, now, b, "rescheduled");
 }
 
@@ -593,7 +614,7 @@ export function dropProblem(s: State, now: number, bookingId: string, lineId: st
   const staff = getStaff(s, staffId);
   if (b.status === "pending_fee") return "This visit can be moved after the fee is paid.";
   if (!["pending_review", "confirmed"].includes(b.status)) return "This visit can't be moved.";
-  if (staff.loungeId !== b.loungeId) return `${staff.name} works at ${getLounge(s, staff.loungeId).name}.`;
+  if (staff.loungeId !== getService(s, find(b.lines, (l) => l.id === lineId, "Service").serviceId).loungeId) return `${staff.name} works at ${getLounge(s, staff.loungeId).name}.`;
   const lines = linesAfter(b, lineId, start, staffId);
   const dragged = lines.find((l) => l.id === lineId)!;
   if (!staffFor(s, dragged.serviceId).some((x) => x.id === staffId)) return `${staff.name} doesn't do this service.`;
@@ -603,6 +624,7 @@ export function dropProblem(s: State, now: number, bookingId: string, lineId: st
     const hours = hoursOn(getLounge(s, b.loungeId), day);
     if (!hours) return "The lounge is closed that day.";
     if (first < hours.opens) return "The lounge isn't open yet.";
+    if (!hostOpen(s, b.loungeId, day, lines)) return `${getLounge(s, b.loungeId).name} closes before this visit ends.`;
   }
   const clash = doubled(lines);
   if (clash) return `${getStaff(s, clash.staffId).name} can't do both services at once.`;
@@ -627,8 +649,6 @@ export function moveVisit(s: State, now: number, bookingId: string, lineId: stri
   b.day = day;
   b.lines = lines;
   if (!newTime) return;
-  b.reminded = false;
-  b.remindedSoon = false;
   notifyBooking(s, now, b, "rescheduled");
 }
 
@@ -700,16 +720,26 @@ const clean = (receipt: string) => receipt.trim().toUpperCase();
 export const receiptUsed = (s: State, receipt: string, except = "") =>
   s.ledger.some((e) => e.kind === "earn" && e.id !== except && e.receipt === clean(receipt));
 
+/** One receipt is one customer's sale at one lounge, for points and vouchers alike. */
+function checkReceiptOwner(s: State, receipt: string, customerId: string, loungeId: string) {
+  const uses = [...s.ledger.filter((e) => e.kind === "earn" && e.receipt === receipt), ...s.vouchers.filter((v) => v.status === "used" && v.receipt === receipt)];
+  if (uses.some((x) => x.customerId !== customerId)) fail(`Receipt ${receipt} belongs to another customer.`);
+  const other = uses.find((x) => x.loungeId !== loungeId);
+  if (other) fail(`Receipt ${receipt} is from ${getLounge(s, other.loungeId).name}.`);
+}
+
 function addLedger(s: State, now: number, entry: Partial<State["ledger"][number]> & { customerId: string; points: number; kind: State["ledger"][number]["kind"] }) {
   s.ledger.push({ id: newId(s, "E"), loungeId: "", receipt: "", bill: 0, bookingId: "", voucherCode: "", note: "", at: now, ...entry });
 }
 
 /** Posts the POS sale. If there is a visit today, this completes it. */
-export function creditPoints(s: State, now: number, input: { customerId: string; loungeId: string; receipt: string; bill: number; bookingId?: string; method?: "qr" | "email_search" }) {
+export function creditPoints(s: State, now: number, input: { customerId: string; loungeId: string; receipt: string; bill: number; bookingId?: string; method?: "qr" | "email_search"; /** Taken off in the POS, apart from vouchers. The bill is already after it. */ discount?: number }) {
   const receipt = clean(input.receipt);
   if (!receipt) fail("Enter the POS receipt number.");
   if (!(input.bill > 0)) fail("Enter the bill total.");
+  if (input.discount !== undefined && !(input.discount >= 0)) fail("Enter the discount as an amount above zero.");
   if (receiptUsed(s, receipt)) fail(`Receipt ${receipt} has already earned points.`);
+  checkReceiptOwner(s, receipt, input.customerId, input.loungeId);
   if (input.bookingId) {
     const b = getBooking(s, input.bookingId);
     if (b.customerId !== input.customerId || b.loungeId !== input.loungeId) fail("That visit belongs to someone else.");
@@ -722,7 +752,7 @@ export function creditPoints(s: State, now: number, input: { customerId: string;
     track(s, now, "Visit Completed", "receptionist", { ...about(b), pos_receipt_no: receipt, pos_amount: input.bill });
   }
   const points = pointsFor(s, input.bill);
-  addLedger(s, now, { customerId: input.customerId, loungeId: input.loungeId, points, kind: "earn", postedBy: s.using.desk, basis: s.settings.pointsBasis, rate: s.settings.pesosPerPoint, receipt, bill: input.bill, bookingId: input.bookingId ?? "" });
+  addLedger(s, now, { customerId: input.customerId, loungeId: input.loungeId, points, kind: "earn", postedBy: s.using.desk, basis: s.settings.pointsBasis, rate: s.settings.pesosPerPoint, receipt, bill: input.bill, bookingId: input.bookingId ?? "", ...(input.discount ? { discount: input.discount } : {}) });
   track(s, now, "Points Earned", "receptionist", { customer_id: input.customerId, lounge_id: input.loungeId, points, pos_amount: input.bill, pos_receipt_no: receipt, credit_method: input.method ?? "email_search" });
   notify(s, now, input.customerId, "earned", { points: String(points) });
   return points;
@@ -738,8 +768,11 @@ export function salePoints(s: State, sale: LedgerEntry, bill: number) {
   return Math.floor(bill / (sale.rate ?? s.settings.pesosPerPoint));
 }
 
+/** What the customer would have after a correction. Below zero means they already spent those points. */
+export const balanceAfter = (s: State, sale: LedgerEntry, bill: number) => balance(s, sale.customerId) + salePoints(s, sale, bill) - postedPoints(s, sale);
+
 /** Managers never edit a posted entry's points: the difference is added as a new entry. */
-export function correctSale(s: State, now: number, entryId: string, receiptInput: string, bill: number, note: string) {
+export function correctSale(s: State, now: number, entryId: string, receiptInput: string, bill: number, note: string, belowZero = false) {
   const entry = find(s.ledger, (e) => e.id === entryId && e.kind === "earn", "Sale");
   const receipt = clean(receiptInput);
   if (!note.trim()) fail("Add a reason for the change.");
@@ -747,6 +780,7 @@ export function correctSale(s: State, now: number, entryId: string, receiptInput
   if (!(bill > 0)) fail("Enter the bill total.");
   if (receiptUsed(s, receipt, entryId)) fail(`Receipt ${receipt} has already earned points.`);
   const difference = salePoints(s, entry, bill) - postedPoints(s, entry);
+  if (difference < 0 && balanceAfter(s, entry, bill) < 0 && !belowZero) fail(`This leaves ${balanceAfter(s, entry, bill)} points. Confirm it first.`);
   addLedger(s, now, { customerId: entry.customerId, loungeId: entry.loungeId, points: difference, postedBy: s.using.admin, corrects: entry.id, bookingId: entry.bookingId, kind: "correction", note: `${note.trim()} (was ${entry.receipt}, ${peso(entry.bill)})` });
   entry.receipt = receipt;
   entry.bill = bill;
@@ -830,17 +864,32 @@ export function validateVoucher(s: State, now: number, code: string, loungeId: s
   return v.code;
 }
 
-export function decideVoucher(s: State, now: number, code: string, approve: boolean) {
+export function decideVoucher(s: State, now: number, code: string, approve: boolean, by = s.using.admin) {
   const v = getVoucher(s, code);
   if (v.status !== "awaiting_approval") fail("This voucher is not waiting for approval.");
   if (v.expires <= now) fail("This voucher has expired.");
   if (approve) {
     v.status = "locked";
-    v.approvedBy = s.using.admin;
+    v.approvedBy = by;
     v.approvedAt = now;
   } else {
     expire(s, now, v, "Not approved");
   }
+}
+
+export const PIN_TRIES = 5;
+/** A manager approves on the reception tablet. Returns the outcome instead of refusing, so that wrong tries are counted. */
+export function approveWithPin(s: State, now: number, code: string, pin: string): "ok" | "wrong" | "locked" {
+  const v = getVoucher(s, code);
+  if ((v.pinTries ?? 0) >= PIN_TRIES) return "locked";
+  const manager = s.accounts.find((a) => a.pin && a.pin === pin.trim() && a.status === "active" && (a.role === "admin" || (a.role === "manager" && a.loungeIds.includes(v.loungeId))));
+  if (!manager) {
+    v.pinTries = (v.pinTries ?? 0) + 1;
+    return v.pinTries >= PIN_TRIES ? "locked" : "wrong";
+  }
+  decideVoucher(s, now, code, true, manager.id);
+  v.approvedWithPin = true;
+  return "ok";
 }
 
 export function redeemVoucher(s: State, now: number, code: string, receipt: string) {
@@ -850,6 +899,7 @@ export function redeemVoucher(s: State, now: number, code: string, receipt: stri
   if (!clean(receipt)) fail("Enter the POS receipt number.");
   if (v.expires <= now) fail("This voucher has expired.");
   if (!getCustomer(s, v.customerId).verified) fail("Verify the email before redeeming.");
+  checkReceiptOwner(s, clean(receipt), v.customerId, v.loungeId);
   // Points come from the bill after vouchers, so a sale that was entered first is corrected here.
   const sale = s.ledger.find((e) => e.kind === "earn" && e.receipt === clean(receipt) && e.customerId === v.customerId && e.loungeId === v.loungeId);
   const net = sale && (sale.basis ?? s.settings.pointsBasis) === "net" ? money(sale.bill - v.value) : null;
@@ -963,13 +1013,30 @@ export function reconcile(s: State, day: string) {
 // Customers
 
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+/** Philippine mobiles only: the backup reminders go through a local SMS gateway. Empty is fine. */
+export function cleanMobile(input = "") {
+  if (!input.trim()) return "";
+  const [, digits] = /^(?:\+?63|0)?(9\d{9})$/.exec(input.replace(/[\s().-]/g, "")) ?? fail("Enter a mobile number like 0917 555 0101.");
+  return `0${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+}
+
+/** The number a customer can read out when their QR won't scan. */
+export const memberNumber = (c: Customer) => `MAD-${String(c.member).padStart(8, "0").replace(/(\d{4})$/, "-$1")}`;
+
+export function saveProfile(s: State, now: number, id: string, input: { name: string; birthday: string; mobile: string }) {
+  const c = getCustomer(s, id);
+  const mobile = cleanMobile(input.mobile);
+  if (!c.mobile && mobile) track(s, now, "Mobile Number Added", "pwa", { customer_id: id, via: "profile" });
+  Object.assign(c, { name: input.name.trim() || c.name, birthday: input.birthday, mobile });
+}
+
 export const findByEmail = (s: State, email: string) => s.customers.find((c) => c.email === email.trim().toLowerCase());
 
 export function searchCustomers(s: State, query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const id = q.startsWith("mad:") ? q.slice(4) : "";
-  return s.customers.filter((c) => (id ? c.id.toLowerCase() === id : `${c.name} ${c.email} ${c.mobile}`.toLowerCase().includes(q)));
+  return s.customers.filter((c) => (id ? c.id.toLowerCase() === id : `${c.name} ${c.email} ${c.mobile} ${memberNumber(c)}`.toLowerCase().includes(q)));
 }
 
 export function recordMemberQr(s: State, now: number, id: string) {
@@ -994,12 +1061,14 @@ export function register(s: State, now: number, input: Required2<Customer, "name
   const email = input.email.trim().toLowerCase();
   if (!validEmail(email)) fail("Enter a valid email.");
   if (!input.name.trim()) fail("Enter a name.");
+  const mobile = cleanMobile(input.mobile);
   if (findByEmail(s, email)) fail("This email already has an account.");
   const registration = s.registration?.email === email ? s.registration : undefined;
   const source = registration?.source ?? "pwa";
   const customer: Customer = {
-    mobile: "", birthday: "", notes: "", allergy: "", marketing: false, messenger: false, push: false, language: "en", credit: 0,
-    ...input, id: registration?.id ?? newId(s, "C"), name: input.name.trim(), email, joined: now,
+    birthday: "", notes: "", allergy: "", marketing: false, messenger: false, push: false, language: "en", credit: 0,
+    ...input, id: registration?.id ?? newId(s, "C"), name: input.name.trim(), email, mobile, joined: now,
+    member: Math.max(0, ...s.customers.map((c) => c.member)) + 1,
     ...(registration ? { privacy: { version: "demo-1", at: now, source } } : {}),
     ...(input.verified ? { verifiedAt: now } : {}),
   };
@@ -1172,6 +1241,12 @@ function processDelivery(s: State, now: number, m: Delivery) {
 }
 
 function notifyBooking(s: State, now: number, b: Booking, type: MessageType, extra: Record<string, string> = {}) {
+  // This message already gives the time, so a reminder that is due now would only repeat it.
+  if (type === "confirmed" || type === "rescheduled") {
+    const left = toMs(b.day, startOf(b)) - now;
+    b.reminded = left <= DAY;
+    b.remindedSoon = left <= 2 * HOUR;
+  }
   notify(s, now, b.customerId, type, { service: bookingName(s, b), lounge: getLounge(s, b.loungeId).name, when: `${dateLabel(b.day)}, ${clock(startOf(b))}`, ...extra }, b.id);
 }
 

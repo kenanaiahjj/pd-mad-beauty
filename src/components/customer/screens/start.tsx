@@ -10,6 +10,7 @@ import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldGroup } from "@/components/ui/field";
+import { PrivacyNotice } from "../privacy-notice";
 import { SheetHandle } from "@/components/ui/sheet-handle";
 import { act } from "@/lib/demo/act";
 import { checkCode, CODE, findByEmail, register, sendCode, startRegistration } from "@/lib/demo/rules";
@@ -86,7 +87,7 @@ export function StartScreen() {
 
   function finish() {
     const result = act((s, at) => {
-      const id = register(s, at, { email, verified: true, language: lang, name: form.name, birthday: form.birthday, mobile: form.mobile.trim(), marketing: form.marketing });
+      const id = register(s, at, { email, verified: true, language: lang, name: form.name, birthday: form.birthday, mobile: form.mobile, marketing: form.marketing });
       s.customerId = id;
     });
     if (result.ok) router.replace(`/welcome?next=${encodeURIComponent(next)}`);
@@ -144,13 +145,10 @@ export function StartScreen() {
                   <Checkbox checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: v === true })} />
                   <span>{t("I agree that MAD Beauty can keep my details for my visits and points.", "Pumapayag akong itago ng MAD Beauty ang detalye ko para sa mga visit at points ko.")}</span>
                 </label>
-                <details className="-mt-3 pl-10.5 text-sm">
-                  <summary className="w-fit cursor-pointer list-none py-2 text-muted-foreground underline underline-offset-4 [&::-webkit-details-marker]:hidden">{t("Privacy notice", "Paunawa sa privacy")}</summary>
-                  <p className="pt-2">{t("This preview stores your details, visits and points in this browser. Lounge staff use them for bookings and reminders. Marketing is optional. Use sample details only.", "Sa browser na ito naka-save ang detalye, mga pagbisita at puntos mo. Ginagamit ito ng staff para sa booking at paalala. Opsyonal ang mga alok. Gumamit lang ng halimbawang detalye.")}</p>
-                </details>
+                <PrivacyNotice lang={lang} className="-mt-3 pl-10.5" />
                 <label className="flex cursor-pointer items-start gap-3.5">
                   <Checkbox checked={form.marketing} onCheckedChange={(v) => setForm({ ...form, marketing: v === true })} />
-                  <span>{t("News and offers (optional)", "Balita at offers (opsyonal)")}</span>
+                  <span>{t("Offers by email and Messenger (optional)", "Mga offer sa email at Messenger (opsyonal)")}</span>
                 </label>
                 <Button size="cta" type="submit" className="mt-2" disabled={!form.name.trim() || !form.consent}>{t("Finish", "Tapusin")}</Button>
               </FieldGroup>

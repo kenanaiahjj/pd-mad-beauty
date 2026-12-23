@@ -9,7 +9,7 @@ import { TimePickerDays } from "@/components/time-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { act } from "@/lib/demo/act";
-import { awayWhy, checkIn, finishLine, getCustomer, getService, getStaff, peso, shiftOn, toDeduct, undoCheckIn } from "@/lib/demo/rules";
+import { awayWhy, checkIn, finishLine, getCustomer, getLounge, getService, getStaff, peso, shiftOn, toDeduct, undoCheckIn } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { addDays, dateLabel, clock, fullDate, longDay } from "@/lib/demo/time";
 
@@ -23,6 +23,8 @@ export function DayScreen() {
     .filter((b) => b.day === day)
     .flatMap((b) => b.lines.filter((l) => l.staffId === me.id).map((line) => ({ b, line })))
     .sort((x, y) => x.line.start - y.line.start);
+  // One main button on the page: the client in the chair, or else the next to arrive
+  const current = (rows.find(({ b, line }) => b.status === "checked_in" && !line.done) ?? rows.find(({ b }) => b.status === "confirmed"))?.line.id;
   const off = awayWhy(s, me, day);
   const shift = shiftOn(me, day);
   return (
@@ -52,6 +54,7 @@ export function DayScreen() {
         <ul className="flex flex-col gap-3">
           {rows.map(({ b, line }) => {
             const c = getCustomer(s, b.customerId);
+            const main = line.id === current ? { size: "cta" as const } : { variant: "secondary" as const, className: "h-13 text-base" };
             const others = b.lines.filter((l) => l.staffId !== me.id);
             return (
               <li key={line.id} className="flex flex-col gap-4 rounded-[28px] bg-card p-5">
@@ -59,16 +62,17 @@ export function DayScreen() {
                   <div><p className="title">{c.name}</p><p className="pt-0.5">{getService(s, line.serviceId).name}</p><p className="text-muted-foreground tabular-nums">{clock(line.start)} to {clock(line.start + line.minutes)}</p></div>
                   <BookingStatusBadge status={b.status} label={line.done && b.status === "checked_in" ? "Your part is done" : undefined} />
                 </div>
-                {(c.allergy || toDeduct(s, b) > 0) && (
+                {(c.allergy || toDeduct(s, b) > 0 || b.loungeId !== me.loungeId) && (
                   <div className="flex flex-wrap gap-2">
+                    {b.loungeId !== me.loungeId && <Badge variant="warn">At {getLounge(s, b.loungeId).name}</Badge>}
                     {c.allergy && <Badge variant="bad">Allergy: {c.allergy}</Badge>}
                     {toDeduct(s, b) > 0 && <Badge variant="soft">Fee paid, {peso(toDeduct(s, b))}</Badge>}
                   </div>
                 )}
                 {others.map((l) => <Line key={l.id} label={getService(s, l.serviceId).name} detail={`With ${getStaff(s, l.staffId).name}`}>{clock(l.start)}</Line>)}
                 {c.notes && <p className="text-muted-foreground">{c.notes}</p>}
-                {b.status === "confirmed" && b.day === s.day && <Button size="cta" onClick={() => act((st, now) => checkIn(st, now, b.id, "staff"), "Checked in", (st, at) => undoCheckIn(st, b.id, at))}>Check in</Button>}
-                {b.status === "checked_in" && !line.done && <Button size="cta" onClick={() => act((st) => finishLine(st, b.id, line.id), "Marked as done")}>Done</Button>}
+                {b.status === "confirmed" && b.day === s.day && <Button {...main} onClick={() => act((st, now) => checkIn(st, now, b.id, "staff"), "Checked in", (st, at) => undoCheckIn(st, b.id, at))}>Check in</Button>}
+                {b.status === "checked_in" && !line.done && <Button {...main} onClick={() => act((st) => finishLine(st, b.id, line.id), "Marked as done")}>Done</Button>}
               </li>
             );
           })}

@@ -33,9 +33,11 @@ export function seed(now: number): State {
   });
   // Placeholders until MAD Beauty sends the real details.
   const place = (n: number) => ({ address: `Sample address ${n}, Metro Manila`, phone: `0917 555 020${n}`, opens: 600, closes: 1140, closedDays: [], otherHours: {}, closures: [] });
+  let members = 0;
+  // Most joined just after the sample launch, so the Targets report has something to count.
   const customer = (id: string, name: string, extra: Partial<Customer> = {}): Customer => ({
-    id, name, email: `${name.toLowerCase().replace(/\W+/g, ".")}@example.com`, verified: true, mobile: "", birthday: "", notes: "", allergy: "",
-    marketing: false, messenger: false, push: true, language: "en", credit: 0, joined: now - 200 * DAY, ...extra,
+    id, member: ++members, name, email: `${name.toLowerCase().replace(/\W+/g, ".")}@example.com`, verified: true, mobile: "", birthday: "", notes: "", allergy: "",
+    marketing: false, messenger: false, push: true, language: "en", credit: 0, joined: now - (62 + members) * DAY, ...extra,
   });
 
   const s: State = {
@@ -85,7 +87,7 @@ export function seed(now: number): State {
     ],
     pairs: Object.fromEntries(KINDS.flatMap((a, i) => KINDS.slice(i + 1).map((b) => [pairKey(a, b), b === "nails" || a === "nails"]))),
     customers: [
-      customer("bea", "Bea Santos", { mobile: "0917 555 0101", messenger: true, notes: "Likes a quiet room.", allergy: "Latex" }),
+      customer("bea", "Bea Santos", { joined: now - 300 * DAY, mobile: "0917 555 0101", messenger: true, notes: "Likes a quiet room.", allergy: "Latex" }),
       customer("ana-c", "Ana Cruz"),
       customer("liza", "Liza Ramos", { messenger: true }),
       customer("mia", "Mia Tan", { push: false, mobile: "0917 555 0102" }),
@@ -227,9 +229,9 @@ export function seed(now: number): State {
     id: `A-${id}`, name, email: `${name.toLowerCase().replace(/\W+/g, ".")}@example.com`, role, loungeIds, staffId, status: "active", invited: now - 90 * DAY, seen: now - (id.length % 5) * HOUR - 600_000, ...extra,
   });
   s.accounts = [
-    account("sam", "Sam Villar", "admin", []),
-    account("marco", "Marco Reyes", "manager", ["mija", "asia", "nest"]),
-    account("tina", "Tina Bautista", "manager", ["nest"]),
+    account("sam", "Sam Villar", "admin", [], "", { pin: "1357" }),
+    account("marco", "Marco Reyes", "manager", ["mija", "asia", "nest"], "", { pin: "2468" }),
+    account("tina", "Tina Bautista", "manager", ["nest"], "", { pin: "8642" }),
     account("kaye", "Kaye Mendoza", "reception", ["mija", "asia", "nest"]),
     account("jun", "Jun Perez", "reception", ["asia"], "", { status: "invited", invited: now - 2 * DAY, seen: 0 }),
     account("rose", "Rose Domingo", "reception", ["nest"], "", { status: "off", seen: now - 40 * DAY }),

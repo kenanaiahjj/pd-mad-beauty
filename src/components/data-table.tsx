@@ -22,7 +22,7 @@ export function DataTable({ head, rows, empty = "Nothing here yet.", stack = hea
           <TableRow role="row">{head.map((h, i) => <TableHead key={i} role="columnheader" className={cn("align-bottom font-normal text-muted-foreground", h.right && "text-right")}>{h.label || <span className="sr-only">Actions</span>}</TableHead>)}</TableRow>
         </TableHeader>
         <TableBody role="rowgroup" className={as.block}>
-          {rows.map((r, n) => <TableRow key={r.key} role="row" index={n} className={as.row}>{r.cells.map((c, i) => <TableCell key={i} role="cell" data-label={head[i].label} className={cn(i ? "whitespace-nowrap" : "min-w-32", (!i || head[i].right) && "text-foreground", head[i].right && "text-right", !i && "font-medium", as.cell, (!i || !head[i].label) && as.full, !head[i].label && "text-right text-foreground empty:hidden [&_[data-slot=button]]:-mr-2", !head[i].label && stack !== "never" && (stack === "wide" ? "@max-3xl:[&_[data-slot=button]]:-ml-4" : "@max-xl:[&_[data-slot=button]]:-ml-4"))}>{c}</TableCell>)}</TableRow>)}
+          {rows.map((r, n) => <TableRow key={r.key} role="row" index={n} className={cn(n === rows.length - 1 && "*:border-b-0", as.row)}>{r.cells.map((c, i) => <TableCell key={i} role="cell" data-label={head[i].label} className={cn(i ? "whitespace-nowrap" : "min-w-32", (!i || head[i].right) && "text-foreground", head[i].right && "text-right", !i && "font-medium", as.cell, (!i || !head[i].label) && as.full, !head[i].label && "text-right text-foreground empty:hidden [&_[data-slot=button]]:-mr-2", !head[i].label && stack !== "never" && (stack === "wide" ? "@max-3xl:[&_[data-slot=button]]:-ml-4" : "@max-xl:[&_[data-slot=button]]:-ml-4"))}>{c}</TableCell>)}</TableRow>)}
         </TableBody>
       </Table>
     </div>

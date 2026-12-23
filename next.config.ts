@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // The badge sits on top of the tab bar and buttons. Errors still show.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   headers: async () => [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }],

@@ -4,6 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Logo } from "@/components/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { act } from "@/lib/demo/act";
 import { balance, makeVoucher, peso } from "@/lib/demo/rules";
@@ -30,16 +31,16 @@ export function VoucherScreen() {
         </Panel>
       ) : (
         <>
-          <div className="px-4 pb-3">
-            <div className="aura flex aspect-[1.6] flex-col justify-end rounded-(--radius-section) p-6 text-white">
+          <div className="px-4 pb-2">
+            <div className="aura flex aspect-[1.6] flex-col justify-between rounded-(--radius-section) p-6 text-white">
               <span className="aura-light" aria-hidden="true" />
+              <Logo className="w-18 self-end" />
               <p className="font-heading text-5xl leading-none font-medium tracking-[-0.03em] tabular-nums"><Swap value={value}>{peso(value)}</Swap></p>
-              <p className="pt-3 text-[15px] tabular-nums">{t(`${cost} of ${points.toLocaleString("en-PH")} points`, `${cost} sa ${points.toLocaleString("en-PH")} points`)}</p>
             </div>
           </div>
           <Panel className="flex items-center justify-between py-4" role="group" aria-label={t("Amount", "Halaga")}>
               <Button variant="secondary" size="icon" className="size-13" aria-label={t("Less", "Bawasan")} disabled={steps <= 1} onClick={() => setSteps(steps - 1)}><Minus strokeWidth={1.8} /></Button>
-              <span aria-live="polite" className="title tabular-nums">{peso(value)}</span>
+              <p aria-live="polite" className="text-center tabular-nums"><span className="sr-only">{peso(value)}, </span><span className="title block">{cost.toLocaleString("en-PH")} points</span><span className="block text-sm text-muted-foreground">{t(`You have ${points.toLocaleString("en-PH")}`, `May ${points.toLocaleString("en-PH")} ka`)}</span></p>
               <Button variant="secondary" size="icon" className="size-13" aria-label={t("More", "Dagdagan")} disabled={steps >= most} onClick={() => setSteps(steps + 1)}><Plus strokeWidth={1.8} /></Button>
           </Panel>
           <p className="px-5 pt-5 text-center text-[15px] text-muted-foreground">

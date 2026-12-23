@@ -48,7 +48,9 @@ function look(b: Booking) {
   if (b.status === "pending_fee" || b.status === "pending_review") return "border-dashed border-warn-foreground/60 bg-warn";
   if (b.status === "completed") return "bg-secondary text-muted-foreground";
   if (b.status === "no_show") return "bg-bad text-bad-foreground";
-  return "border-primary/20 bg-accent";
+  // In the lounge now is tinted, still to come is white
+  if (b.status === "checked_in") return "border-primary/25 bg-accent";
+  return "border-border bg-card shadow-(--shadow-soft)";
 }
 
 export function Calendar() {
@@ -166,6 +168,7 @@ export function Calendar() {
           })}
           <div className="sticky left-0 z-20 bg-card" style={{ height }} aria-hidden="true">
             {marksAt.map((m) => <span key={m} className="absolute left-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums first:translate-y-0" style={{ top: (m - from) * PX }}>{clock(m)}</span>)}
+            {day === s.day && minute >= from && minute <= to && <span className="absolute left-2 -translate-y-1/2 rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary-foreground tabular-nums ring-2 ring-card" style={{ top: (minute - from) * PX }}>{clock(minute)}</span>}
           </div>
           {staff.map((x) => {
             const off = awayWhy(s, x, day);
@@ -211,11 +214,11 @@ export function Calendar() {
                       onClick={() => show({ kind: "visit", id: b.id })}
                       onPointerDown={canMove(b) ? (e) => { setPlan(null); setHover(null); press(e, b.id, l.id); } : undefined}
                       onContextMenu={(e) => { if (held) e.preventDefault(); }}
-                      aria-label={`${getCustomer(s, b.customerId).name}, ${getService(s, l.serviceId).name}, ${clock(l.start)}, ${STATUS[b.status].label}, ${annotation(b)}`}
+                      aria-label={`${getCustomer(s, b.customerId).name}, ${getService(s, l.serviceId).name}${b.loungeId === x.loungeId ? "" : ` at ${getLounge(s, b.loungeId).name}`}, ${clock(l.start)}, ${STATUS[b.status].label}, ${annotation(b)}`}
                       className={cn(
-                        "absolute inset-x-1 z-10 cursor-pointer overflow-hidden rounded-xl border px-2.5 py-1.5 text-left text-xs leading-tight select-none [-webkit-touch-callout:none]",
+                        "absolute inset-x-1 z-10 flex cursor-pointer flex-col items-stretch overflow-hidden rounded-xl border px-2.5 py-2 text-left text-xs leading-tight select-none [-webkit-touch-callout:none]",
                         look(b),
-                        l.minutes < 60 && "py-0 leading-[14px]",
+                        l.minutes < 60 && "justify-center py-0 leading-[14px]",
                         l.minutes < 40 && "text-[11px] leading-[12px]",
                         canMove(b) && "cursor-grab hover:border-primary/60",
                         landing?.bookingId === b.id && "opacity-40",
@@ -224,8 +227,8 @@ export function Calendar() {
                       style={{ top: (l.start - from) * PX + 1, height: l.minutes * PX - 2 }}
                     >
                       <span className={cn("flex justify-between gap-1 font-medium", l.minutes >= 40 && "text-[13px]")}><span className="truncate">{getCustomer(s, b.customerId).name}</span>{marks.has(b.id) && <span>{marks.get(b.id)}</span>}</span>
-                      <span className="block truncate">{getService(s, l.serviceId).name}</span>
-                      <span className="block truncate font-medium" title={annotation(b)}>{annotation(b)}</span>
+                      <span className="block truncate">{b.loungeId !== x.loungeId && `At ${getLounge(s, b.loungeId).short} · `}{getService(s, l.serviceId).name}{l.minutes < 40 && ` · ${annotation(b)}`}</span>
+                      {l.minutes >= 40 && <span className="block truncate font-medium" title={annotation(b)}>{annotation(b)}</span>}
                       {l.minutes >= 60 && <span className="block truncate">{STATUS[b.status].label}</span>}
                     </button>
                   )),
@@ -233,7 +236,7 @@ export function Calendar() {
                 {landingLines.filter((l) => l.staffId === x.id).map((l) => (
                   <span key={l.id} className={cn("pointer-events-none absolute inset-x-1 z-20 rounded-xl border-2 px-2 py-1 text-xs font-medium", problem ? "border-bad-foreground bg-bad/80 text-bad-foreground" : "border-primary bg-accent/80 text-accent-foreground")} style={{ top: (l.start - from) * PX, height: l.minutes * PX }}>{clock(l.start)}</span>
                 ))}
-                {day === s.day && minute >= from && minute <= to && <span className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-primary" style={{ top: (minute - from) * PX }} />}
+                {day === s.day && minute >= from && minute <= to && <span className="pointer-events-none absolute inset-x-0 border-t border-primary" style={{ top: (minute - from) * PX }} />}
               </div>
             );
           })}

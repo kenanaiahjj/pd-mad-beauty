@@ -20,6 +20,19 @@ Checked 2026-12-22 against *MAD Beauty Developer Briefer v1.0*. Every screen run
 | Approvals, bookings, fees and refunds, customers, services, schedules, rules and pairs, lounge brands, messages | `/admin` and its pages |
 | Daily, weekly and monthly reports, success metrics, tracking | `/admin/reports` |
 
+## Brief gaps closed on 2026-12-23
+
+- A receipt belongs to one customer at one lounge, for points and vouchers.
+- A manager approves a large voucher at the counter with a PIN, five tries for each voucher. The page shows a preview PIN. Real PINs need the server.
+- Reception can put services from several lounges in one visit. It happens at the drip's lounge, or else at the first service's lounge. Customers still book one lounge at a time.
+- A drip can't be cleared after its time. It moves to the "needs a new time" list.
+- Moving a visit into the next 24 hours sends one message.
+- A correction that leaves points below zero needs a yes.
+- Philippine mobile numbers are checked. Customers have a member number, such as MAD-0000-0001.
+- Add points has a field for other POS discounts. The counter has the privacy notice.
+
+Not added: Reports in reception's menu. The mockups show it, but the brief's role table gives reports to managers. Still open: hair and facial services, which need MAD Beauty's real menu. Tests: `tests/brief.test.ts`.
+
 ## Added beyond the brief
 
 **Group admin** (`/group`), for whoever runs all three lounges:

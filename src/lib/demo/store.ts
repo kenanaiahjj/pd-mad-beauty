@@ -8,7 +8,7 @@ import { policyDefaults, seed } from "./seed";
 import { dayOf } from "./time";
 import type { State } from "./types";
 
-const KEY = "mad-beauty-demo-6";
+const KEY = "mad-beauty-demo-7";
 type Snapshot = { state: State; now: number };
 let current: Snapshot | null = null;
 const listeners = new Set<() => void>();

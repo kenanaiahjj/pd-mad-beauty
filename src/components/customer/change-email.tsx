@@ -12,14 +12,14 @@ import { useLang } from "./use-me";
 import { VerifyEmail } from "./verify-email";
 
 /** Asks for the new address, then for the code sent to it. Used by customers and at the counter. */
-export function ChangeEmail({ customerId, email, atCounter = false, short = false }: { customerId: string; email: string; atCounter?: boolean; short?: boolean }) {
+export function ChangeEmail({ customerId, email, atCounter = false, row }: { customerId: string; email: string; atCounter?: boolean; /** Shows as a line in a list, with this as its content. */ row?: React.ReactNode }) {
   const lang = useLang();
   const t = atCounter ? (en: string) => en : lang.t;
   const [step, setStep] = useState<"" | "email" | "code">("");
   const [next, setNext] = useState("");
   return (
     <>
-      <Button type="button" variant={short ? "secondary" : "outline"} className={short ? "h-11" : "self-start"} aria-label={t("Change email", "Palitan ang email")} onClick={() => { setNext(""); setStep("email"); }}>{short ? t("Change", "Palitan") : t("Change email", "Palitan ang email")}</Button>
+      <Button type="button" variant={row ? "ghost" : "outline"} className={row ? "-mx-px h-14 w-[calc(100%+2px)] justify-between gap-4 rounded-none px-0 text-base font-normal hover:bg-transparent active:scale-100" : "self-start"} aria-label={row ? `${t("Change email", "Palitan ang email")}, ${email}` : undefined} onClick={() => { setNext(""); setStep("email"); }}>{row ?? t("Change email", "Palitan ang email")}</Button>
       <Dialog open={step === "email"} onOpenChange={(open) => !open && setStep("")}>
         <DialogContent>
           <DialogHeader>

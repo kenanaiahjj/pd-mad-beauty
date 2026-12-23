@@ -1,5 +1,7 @@
 # MAD Beauty independent verification
 
+> Update, 2026-12-23: P2-5 to P2-8 below are fixed. See "Brief gaps closed" in [COVERAGE.md](COVERAGE.md).
+
 22 December 2026. Checked against *MAD Beauty Developer Briefer v1.0* (10 December 2026). The two earlier reports, [BRIEF-AUDIT.md](BRIEF-AUDIT.md) and [BRIEF-FIX-REPORT.md](BRIEF-FIX-REPORT.md), were treated as claims to test. No source code was changed.
 
 > **Fixed since, 22 December 2026.** The six issues P0-1 and P1-1 to P1-5 are fixed, each with a test, and were rechecked in a browser by the same agent that wrote this report. The findings below are left as they were first written.

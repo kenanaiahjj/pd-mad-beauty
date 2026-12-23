@@ -33,6 +33,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
   const [lounge, setLounge] = useState(s.lounges[0].id);
   const [receipt, setReceipt] = useState("");
   const [bill, setBill] = useState("");
+  const [other, setOther] = useState("");
   const [points, setPoints] = useState("");
   const [discount, setDiscount] = useState("");
   const [manual, setManual] = useState(false);
@@ -43,10 +44,11 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
   const vouchers = s.vouchers.filter((v) => v.status === "used" && v.receipt && v.receipt === receipt.trim().toUpperCase());
   const mismatch = vouchers.some((v) => v.customerId !== customerId || v.loungeId !== loungeId);
   const savings = vouchers.reduce((sum, v) => sum + v.value, 0);
-  const net = Math.round((gross - savings) * 100) / 100;
+  const off = Number(other) || 0;
+  const net = Math.round((gross - savings - off) * 100) / 100;
   const fee = visit ? toDeduct(s, visit) : 0;
   const total = s.settings.pointsBasis === "net" ? net : gross;
-  const invalid = !!mismatch || net < 0 || !(total > 0);
+  const invalid = !!mismatch || off < 0 || net < 0 || !(total > 0);
   const used = receipt.trim() !== "" && receiptUsed(s, receipt);
   const waiting = s.vouchers.find((v) => v.code === discount);
   const unfinished = s.vouchers.filter((v) => v.customerId === customerId && v.loungeId === loungeId && ["locked", "awaiting_approval"].includes(v.status));
@@ -70,7 +72,7 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
             onSubmit={(e) => {
               e.preventDefault();
               if (invalid || used) return;
-              const result = act((st, now) => creditPoints(st, now, { customerId, loungeId, receipt, bill: total, bookingId: visit?.id, method: how }));
+              const result = act((st, now) => creditPoints(st, now, { customerId, loungeId, receipt, bill: total, bookingId: visit?.id, method: how, discount: off }));
               if (result.ok) setAdded(result.value);
             }}
           >
@@ -93,12 +95,14 @@ function SaleForm({ customerId, how, first, onChange, onDone }: { customerId: st
                 </p>
               ))}
               <TextField label="POS receipt number" required autoComplete="off" value={receipt} onChange={setReceipt} error={used ? "This receipt has already earned points." : undefined} />
-              <TextField label="Bill total" required inputMode="decimal" type="number" min="1" step="0.01" value={bill} onChange={setBill} hint="Before any voucher or reservation fee" />
+              <TextField label="Bill total" required inputMode="decimal" type="number" min="1" step="0.01" value={bill} onChange={setBill} hint="Before any discount or reservation fee" />
+              <TextField label="Other discount (optional)" inputMode="decimal" type="number" min="0" step="0.01" value={other} onChange={setOther} hint="Given in the POS, not a voucher" />
               {mismatch ? <p role="alert" className="text-bad-foreground">This voucher receipt belongs to another customer or lounge.</p> : (
                 <div className="flex flex-col gap-3 empty:hidden" aria-live="polite">
                   {vouchers.length > 0 && <Line label="Voucher" detail={vouchers.map((v) => v.code).join(", ")}>−{peso(savings)}</Line>}
+                  {off > 0 && <Line label="Other discount">−{peso(off)}</Line>}
                   {fee > 0 && <Line label="Reservation fee" detail="Already paid">−{peso(fee)}</Line>}
-                  {gross > 0 && (net < 0 ? <p role="alert" className="text-bad-foreground">The voucher is more than the bill.</p> : (
+                  {gross > 0 && (net < 0 ? <p role="alert" className="text-bad-foreground">The discounts are more than the bill.</p> : (
                     <Line className="border-t pt-4 text-lg font-medium" label={net >= fee ? "To pay" : "Excess fee"} detail={`Points count on ${peso(total)}, ${s.settings.pointsBasis === "net" ? "after" : "before"} discounts`}>{peso(Math.abs(net - fee))}</Line>
                   ))}
                 </div>

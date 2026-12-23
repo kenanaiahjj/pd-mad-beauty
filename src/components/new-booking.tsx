@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/fluid/switch";
 import { Choices } from "@/components/fluid/choices";
 import { act } from "@/lib/demo/act";
-import { canRunTogether, closureOn, createBooking, feeFor, getCustomer, getLounge, getService, hoursOn, isDrip, layout, openSlots, peso, type Pick, staffFor, waivesFee } from "@/lib/demo/rules";
+import { canRunTogether, closureOn, createBooking, feeFor, getCustomer, getLounge, getService, hostLounge, hoursOn, isDrip, isShared, layout, openSlots, peso, type Pick, staffFor, waivesFee } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
@@ -46,7 +46,13 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
   const total = ids.reduce((sum, id) => sum + getService(s, id).price, 0);
   const due = canWaive && !requestFee ? 0 : fee?.amount ?? 0;
   const minutes = picks.length ? Math.max(...layout(s, picks, 0, together).map((l) => l.start + l.minutes)) : 0;
-  const menu = s.services.filter((x) => x.loungeId === loungeId && x.active);
+  const host = ids.length ? hostLounge(s, ids) : loungeId;
+  const shut = closureOn(getLounge(s, host), day);
+  // The first service sets the lounge. At the counter, more can come from the other two.
+  const menu = (i: number) => [...s.services]
+    .filter((x) => x.active && (x.loungeId === loungeId || (i > 0 && !fixed)))
+    .sort((a, b) => Number(b.loungeId === loungeId) - Number(a.loungeId === loungeId))
+    .map((x) => ({ value: x.id, label: `${x.name}, ${x.minutes} min${x.loungeId === loungeId ? "" : `, ${getLounge(s, x.loungeId).short}`}` }));
 
   const change = (i: number, line: Pick) => setLines(lines.map((l, j) => (i === j ? line : l)));
   function choose(i: number, serviceId: string) {
@@ -88,7 +94,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
             )}
             {lines.map((line, i) => (
               <div key={i} className="flex flex-wrap items-end gap-2">
-                <SelectField className="min-w-36 flex-1" label={`Service ${i + 1}`} value={line.serviceId} onChange={(v) => choose(i, v)} options={[{ value: "", label: "Choose" }, ...menu.map((x) => ({ value: x.id, label: `${x.name}, ${x.minutes} min` }))]} />
+                <SelectField className="min-w-36 flex-1" label={`Service ${i + 1}`} value={line.serviceId} onChange={(v) => choose(i, v)} options={[{ value: "", label: "Choose" }, ...menu(i)]} />
                 <SelectField className="min-w-36 flex-1" label="Staff" value={line.staffId} onChange={(staffId) => change(i, { ...line, staffId })} options={line.serviceId ? staffFor(s, line.serviceId).map((x) => ({ value: x.id, label: x.name })) : [{ value: "", label: "Service first" }]} />
                 {lines.length > 1 && <Button variant="ghost" size="icon" aria-label={`Remove service ${i + 1}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}><X /></Button>}
               </div>
@@ -112,7 +118,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
       {picks.length > 0 && <Card>
         <CardHeader><CardTitle>Time</CardTitle></CardHeader>
         <CardContent>
-            <TimePicker from={s.day} day={day} onDay={setDay} slots={slots} start={chosen} onStart={setStart} empty={hoursOn(getLounge(s, loungeId), day) ? "No time when everyone is free. Try another day or person." : `Closed on this day${closureOn(getLounge(s, loungeId), day) ? ` (${closureOn(getLounge(s, loungeId), day)!.reason})` : ""}. Try another.`} />
+            <TimePicker from={s.day} day={day} onDay={setDay} slots={slots} start={chosen} onStart={setStart} empty={hoursOn(getLounge(s, host), day) ? "No time when everyone is free. Try another day or person." : `Closed on this day${shut ? ` (${shut.reason})` : ""}. Try another.`} />
         </CardContent>
       </Card>}
       <Card>
@@ -124,6 +130,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
                 return <Line key={i} label={service.name}>{peso(service.price)}</Line>;
               })}
               <Line className={picks.length > 1 ? "border-t pt-4 text-lg font-medium" : "text-lg font-medium"} label="Total" detail={`${minutes} min`}>{peso(total)}</Line>
+              {isShared(s, ids) && <Line label="Everything happens at">{getLounge(s, host).name}</Line>}
               {fee && canWaive && fee.amount > 0 && (
                 <Switch className="flex-row-reverse justify-between px-0" checked={requestFee} onToggle={() => setRequestFee(!requestFee)} label="Ask for the fee" />
               )}

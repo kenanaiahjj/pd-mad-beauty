@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
 import { act } from "@/lib/demo/act";
-import { cancelVoucher, getCustomer, getLounge, peso, redeemVoucher, validateVoucher } from "@/lib/demo/rules";
+import { approveWithPin, cancelVoucher, getCustomer, getLounge, peso, redeemVoucher, validateVoucher } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { stamp } from "@/lib/demo/time";
 
@@ -43,8 +43,22 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
   const [loungeId, setLounge] = useState(s.lounges[0].id);
   const [open, setOpen] = useState(() => (s.vouchers.some((v) => v.code === code && v.status !== "active") ? code : ""));
   const [receipt, setReceipt] = useState("");
+  const [pin, setPin] = useState("");
+  const [pinError, setPinError] = useState("");
   const v = s.vouchers.find((x) => x.code === open);
   const waiting = s.vouchers.filter((x) => ["locked", "awaiting_approval", "awaiting_customer"].includes(x.status));
+
+  // Another voucher, another try
+  function clearPin() {
+    setPin("");
+    setPinError("");
+  }
+  function approve() {
+    const result = act((st, now) => approveWithPin(st, now, open, pin));
+    setPin("");
+    if (!result.ok) return;
+    setPinError({ ok: "", wrong: "That PIN isn’t right.", locked: "Too many tries. Approve it in the manager view." }[result.value]);
+  }
 
   function validate(value: string) {
     const result = act((st, now) => validateVoucher(st, now, value, loungeId), "Valid. The code is now locked.");
@@ -52,6 +66,7 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
       setOpen(result.value);
       setCode("");
       setReceipt("");
+      clearPin();
     }
   }
 
@@ -87,6 +102,12 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
                 {v.status === "awaiting_approval" && <Line label="Needs a manager">{v.scenario === "a" ? "Manual discount" : `Over ${peso(s.settings.approvalAbove)}`}</Line>}
               </div>
               {v.status === "awaiting_customer" && <div className="border-t pt-5"><p className="text-muted-foreground">Code for the customer’s app</p><p className="font-heading text-4xl font-medium tracking-[0.08em] tabular-nums">{v.confirmCode}</p></div>}
+              {v.status === "awaiting_approval" && (
+                <form className="flex flex-col gap-4 border-t pt-5" onSubmit={(e) => { e.preventDefault(); approve(); }}>
+                  <TextField label="Manager PIN" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(value) => { setPin(value.replace(/\D/g, "")); setPinError(""); }} error={pinError || undefined} hint={`Preview PIN ${s.accounts.find((a) => a.role === "manager" && a.pin && a.loungeIds.includes(v.loungeId))?.pin ?? "not set"}`} />
+                  <Button size="cta" type="submit" disabled={pin.length < 4}>Approve</Button>
+                </form>
+              )}
               {v.status === "locked" && (
                 <form className="flex flex-col gap-4 border-t pt-5" onSubmit={(e) => { e.preventDefault(); act((st, now) => redeemVoucher(st, now, v.code, receipt), (change) => change ? `Marked as used. ${Math.abs(change)} points taken off this sale.` : "Marked as used"); }}>
                   <p className="font-medium">Take {peso(v.value)} off in the POS first</p>
@@ -110,7 +131,7 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
           <CardHeader><CardTitle>Not finished {waiting.length > 0 && <span className="font-normal text-muted-foreground">{waiting.length}</span>}</CardTitle></CardHeader>
           <CardContent className="flex flex-col">
             <Glide className="flex flex-col">{waiting.map((x) => (
-              <button key={x.code} data-glide type="button" onClick={() => { setOpen(x.code); setReceipt(""); }} className="row flex min-h-14 cursor-pointer flex-wrap items-center gap-3 text-left">
+              <button key={x.code} data-glide type="button" onClick={() => { setOpen(x.code); setReceipt(""); clearPin(); }} className="row flex min-h-14 cursor-pointer flex-wrap items-center gap-3 text-left">
                 <span className="grow"><span className="block font-medium">{peso(x.value)}, {getCustomer(s, x.customerId).name}</span><span className="block text-sm text-muted-foreground">{x.code}, {stamp(x.validated)}</span></span>
                 <Badge variant={VOUCHER_STATUS[x.status].variant}>{VOUCHER_STATUS[x.status].label}</Badge>
               </button>

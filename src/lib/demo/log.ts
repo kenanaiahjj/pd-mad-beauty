@@ -64,7 +64,7 @@ export function changes(before: State, after: State): Change[] {
 
   for (const e of after.ledger) {
     if (before.ledger.some((x) => x.id === e.id)) continue;
-    if (e.kind === "earn") add("Points", e.loungeId, `Added ${e.points} points to ${who(e.customerId)} for receipt ${e.receipt}, ${peso(e.bill)}`);
+    if (e.kind === "earn") add("Points", e.loungeId, `Added ${e.points} points to ${who(e.customerId)} for receipt ${e.receipt}, ${peso(e.bill)}${e.discount ? ` after a ${peso(e.discount)} POS discount` : ""}`);
     if (e.kind === "correction") add("Points", e.loungeId, `Corrected a sale for ${who(e.customerId)}: ${e.note}`);
   }
 
@@ -75,7 +75,7 @@ export function changes(before: State, after: State): Change[] {
     else if (old.status !== v.status) {
       if (v.status === "used") add("Points", v.loungeId, `Used a ${what} on receipt ${v.receipt}`);
       else if (v.status === "expired") add("Points", v.loungeId, `${v.endReason ?? "Cancelled"} · ${what}`);
-      else if (old.status === "awaiting_approval") add("Points", v.loungeId, `Approved a ${what}`);
+      else if (old.status === "awaiting_approval") add("Points", v.loungeId, `Approved a ${what}${v.approvedWithPin ? `, with the PIN of ${after.accounts.find((a) => a.id === v.approvedBy)?.name}` : ""}`);
       else if (old.status === "active") add("Points", v.loungeId, `Checked a ${what}`);
     }
   }

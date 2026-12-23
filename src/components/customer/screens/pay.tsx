@@ -12,7 +12,7 @@ import { clock, countdown, dateLabel } from "@/lib/demo/time";
 import type { Method } from "@/lib/demo/types";
 import { feeOutcome } from "../fee-outcome";
 import { Dock } from "../dock";
-import { rebookHref } from "../book-again";
+import { canRebook, rebookHref } from "../book-again";
 import { Line, Panel, Screen } from "../screen";
 import { useMe } from "../use-me";
 import { NotFound } from "./not-found";
@@ -35,7 +35,7 @@ export function PayScreen() {
       <Screen back="/visits" backLabel={t("Visits", "Mga visit")} title={lapsed ? t("That time was", "Ang oras ay") : t("Nothing left", "Wala nang")} accent={lapsed ? t("released", "na-release na") : t("to pay", "babayaran")}>
         <Panel>{lapsed ? t(`The ${s.settings.holdMinutes} minutes to pay ran out. You were not charged.`, `Naubos ang ${s.settings.holdMinutes} minuto para magbayad. Wala kang binayaran.`) : bookingName(s, b)}</Panel>
         <Dock>
-          <Link href={lapsed ? rebookHref(b) : `/visit?id=${b.id}`} className={buttonVariants({ size: "cta" })}>{lapsed ? t("Choose a new time", "Pumili ng bagong oras") : t("See this visit", "Tingnan ang visit")}</Link>
+          <Link href={lapsed ? (canRebook(s, b) ? rebookHref(b) : "/book") : `/visit?id=${b.id}`} className={buttonVariants({ size: "cta" })}>{lapsed ? t("Choose a new time", "Pumili ng bagong oras") : t("See this visit", "Tingnan ang visit")}</Link>
         </Dock>
       </Screen>
     );

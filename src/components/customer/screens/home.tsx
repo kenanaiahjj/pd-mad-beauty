@@ -7,11 +7,13 @@ import { ProductImage } from "@/components/product-image";
 import { BookingStatusBadge } from "@/components/booking-status";
 import { peso, bookingImage, bookingName, getLounge, isUpcoming, startOf } from "@/lib/demo/rules";
 import { clock, dateLabel, minuteOf } from "@/lib/demo/time";
+import type { Kind } from "@/lib/demo/types";
 import { BookAgain } from "../book-again";
 import { MemberCard } from "../member-card";
 import { TabBar } from "../tab-bar";
 import { useMe } from "../use-me";
 
+const KIND: Record<Kind, [string, string]> = { lashes: ["lashes", "pilikmata"], nails: ["nails", "kuko"], brows: ["brows", "kilay"], drip: ["drips", "drip"] };
 const step = (i: number) => ({ "--i": i }) as React.CSSProperties;
 const round = "relative grid size-11 shrink-0 place-items-center rounded-full bg-card transition-[scale] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] [&_svg]:size-5.5";
 
@@ -68,9 +70,10 @@ export function HomeScreen() {
       <nav aria-labelledby="lounges" className={`${rise} grid grid-cols-3 gap-2 px-4 pt-8`} style={step(2)}>
         <h2 id="lounges" className="title col-span-full px-1 pb-1">{t("Our lounges", "Mga lounge namin")}</h2>
         {s.lounges.map((l) => (
-          <Link key={l.id} href={`/book?lounge=${l.id}`} className="relative isolate flex min-h-42 overflow-hidden rounded-[22px] bg-card p-3.5 text-[15px] leading-tight tracking-[-0.02em] font-medium transition-[scale] duration-150 active:scale-[0.97]">
+          <Link key={l.id} href={`/book?lounge=${l.id}`} className="relative isolate flex min-h-48 flex-col overflow-hidden rounded-[22px] bg-card p-3.5 text-[15px] leading-tight tracking-[-0.02em] font-medium transition-[scale] duration-150 active:scale-[0.97]">
             {/* eslint-disable-next-line @next/next/no-img-element -- lounge logos are uploaded by the manager */}
-            {l.logo ? <img src={l.logo} alt={l.name} className="h-6 max-w-full object-contain object-left" /> : <span className="line-clamp-2 self-start">{l.name}</span>}
+            {l.logo ? <img src={l.logo} alt={l.name} className="h-6 max-w-full object-contain object-left" /> : <span className="line-clamp-2">{l.name}</span>}
+            <span className="block pt-1 text-xs font-normal text-muted-foreground first-letter:uppercase">{[...new Set(s.services.filter((x) => x.active && x.loungeId === l.id).map((x) => x.kind))].map((k) => t(...KIND[k])).join(", ")}</span>
             <ProductImage name={l.image} sizes="130px" className="absolute inset-x-2 bottom-2 -z-10 aspect-square h-auto w-[calc(100%-1rem)] rounded-[14px]" />
           </Link>
         ))}

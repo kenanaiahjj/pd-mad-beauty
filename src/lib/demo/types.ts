@@ -61,6 +61,8 @@ export type Customer = {
   privacy?: { version: string; at: number; source: "pwa" | "receptionist" };
   messengerPages?: Record<string, number>;
   id: string;
+  /** Counts up from 1. Shown as MAD-0000-0001. */
+  member: number;
   name: string;
   email: string;
   verified: boolean;
@@ -156,6 +158,8 @@ export type LedgerEntry = {
   corrects?: string;
   postedBy?: string;
   basis?: Settings["pointsBasis"];
+  /** Taken off in the POS apart from vouchers, in pesos. */
+  discount?: number;
   /** Pesos per point when the sale was posted. */
   rate?: number;
   id: string;
@@ -177,6 +181,9 @@ export type Voucher = {
   endedAt?: number;
   endReason?: string;
   approvedAt?: number;
+  /** A manager typed their PIN on the reception tablet. */
+  approvedWithPin?: boolean;
+  pinTries?: number;
   replacementFor?: string;
   settlementRate?: number;
   confirmedAt?: number;
@@ -292,6 +299,8 @@ export type Account = {
   staffId: string;
   status: "active" | "invited" | "off";
   invited: number;
+  /** Managers approve large vouchers at the counter with this. */
+  pin?: string;
   /** Last time they used the app, 0 for never. */
   seen: number;
 };

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { memberCode, Qr } from "@/components/qr";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { bookingName, getLounge, peso, sendCode } from "@/lib/demo/rules";
+import { bookingName, getLounge, memberNumber, peso, sendCode } from "@/lib/demo/rules";
 import { act } from "@/lib/demo/act";
 import { fullDate, dayOf, stamp } from "@/lib/demo/time";
 import type { LedgerEntry } from "@/lib/demo/types";
@@ -37,14 +37,15 @@ export function WalletScreen() {
       <h1 className="display px-5 pb-5">Wallet</h1>
       <div className="px-4 pb-2"><MemberCard /></div>
       <Panel className="flex flex-col items-center text-center">
-        <Qr value={memberCode(me.id)} label={t("Your member QR code", "Ang member QR code mo")} className="size-56" />
-        <p className="pt-4 text-sm text-balance text-muted-foreground">{t("Show at the counter to earn", "Ipakita sa counter para makaipon")}</p>
+        <Qr value={memberCode(me.id)} label={t("Your member QR code", "Ang member QR code mo")} className="size-44" />
+        <p className="pt-5 font-medium tabular-nums">{memberNumber(me)}</p>
+        <p className="pt-0.5 text-sm text-balance text-muted-foreground">{t("Show at the counter to earn", "Ipakita sa counter para makaipon")}</p>
       </Panel>
       <div className="flex flex-col gap-2 pt-2">
         {!me.verified ? (
           <Panel className="flex flex-col gap-4">
             <p>{t("Verify your email to use points", "I-verify ang email para magamit ang points")}</p>
-            <Button onClick={() => act((st, at) => sendCode(st, at, me.email)).ok && setVerifying(true)}>{t("Send code", "Ipadala ang code")}</Button>
+            <Button size="cta" onClick={() => act((st, at) => sendCode(st, at, me.email)).ok && setVerifying(true)}>{t("Send code", "Ipadala ang code")}</Button>
             <VerifyEmail open={verifying} onOpenChange={setVerifying} />
           </Panel>
         ) : (

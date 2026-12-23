@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { act } from "@/lib/demo/act";
-import { canRunTogether, createBooking, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, isDrip, layout, openSlots, peso, serviceImage, staffFor } from "@/lib/demo/rules";
+import { canRunTogether, createBooking, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, isDrip, isShared, layout, openSlots, peso, serviceImage, staffFor } from "@/lib/demo/rules";
 import { addDays, clock, dateLabel, longDay, stamp, toMs, HOUR } from "@/lib/demo/time";
 import type { Health, Kind } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ export function BookScreen() {
   const [again] = useState(() => {
     const b = s.bookings.find((x) => x.id === query.get("rebook") && x.customerId === me.id);
     const usable = b?.lines.every((l) => getService(s, l.serviceId).active && staffFor(s, l.serviceId).some((x) => x.id === l.staffId));
-    return usable ? b : undefined;
+    return usable && !isShared(s, b!.lines.map((l) => l.serviceId)) ? b : undefined;
   });
   const [step, setStep] = useState<Step>(again ? (again.health || isDrip(s, again.lines.map((l) => l.serviceId)) ? "health" : "time") : "services");
   const [turn, setTurn] = useState<Turn>();
@@ -189,7 +189,7 @@ export function BookScreen() {
         <div className="flex flex-col gap-2">
           {picked.map((id) => (
             <section key={id} className="mx-4 rounded-(--radius-section) bg-card px-5 pt-6 pb-4">
-              <h2 className="title pb-3">{getService(s, id).name}</h2>
+              <h2 className="title flex items-center gap-4 pb-3"><ProductImage name={serviceImage(getService(s, id))} sizes="56px" className="size-14 shrink-0 rounded-[16px]" />{getService(s, id).name}</h2>
               <ToggleGroup aria-label={getService(s, id).name} variant="slot" value={[staff[id] ?? "any"]} onValueChange={(v) => v[0] && setStaff({ ...staff, [id]: v[0] })} spacing={1} className="-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-1 rounded-none">
                 {[{ id: "any", name: t("Anyone", "Kahit sino") }, ...staffFor(s, id)].map((x) => (
                   <ToggleGroupItem key={x.id} value={x.id} className="h-auto justify-between gap-4 rounded-[20px] border-transparent px-3 py-2.5 text-left text-base whitespace-normal aria-pressed:border-transparent aria-pressed:text-foreground">

@@ -5,12 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BookingStatusBadge, FEE, FIL_FEE } from "@/components/booking-status";
 import { TimePicker } from "@/components/time-picker";
+import { ProductImage } from "@/components/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { act } from "@/lib/demo/act";
-import { bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, moveSlots, paidLeft, peso, reschedule, startOf, submitHealth } from "@/lib/demo/rules";
+import { bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, moveSlots, paidLeft, peso, reschedule, serviceImage, startOf, submitHealth } from "@/lib/demo/rules";
 import { clock, dateLabel, HOUR, stamp, toMs } from "@/lib/demo/time";
-import { rebookHref } from "../book-again";
+import { canRebook, rebookHref } from "../book-again";
 import { Dock } from "../dock";
 import { feeOutcome } from "../fee-outcome";
 import { HealthForm } from "../health-form";
@@ -72,7 +73,12 @@ export function VisitScreen() {
             <BookingStatusBadge lang={lang} status={b.status} />
           </div>
           <div className="flex flex-col gap-3">
-          {b.lines.map((l) => <Line key={l.id} label={<span className="font-medium">{getService(s, l.serviceId).name}</span>} detail={getStaff(s, l.staffId).name}>{clock(l.start)}</Line>)}
+          {b.lines.map((l) => (
+            <div key={l.id} className="flex items-center gap-4">
+              <ProductImage name={serviceImage(getService(s, l.serviceId))} sizes="56px" className="size-14 shrink-0 rounded-[16px]" />
+              <Line className="grow" label={<span className="font-medium">{getService(s, l.serviceId).name}</span>} detail={getStaff(s, l.staffId).name}>{clock(l.start)}</Line>
+            </div>
+          ))}
           </div>
           <Line label={t("Estimated total", "Tinatayang kabuuan")} detail={b.id} className="mt-5 border-t pt-5">{peso(b.lines.reduce((sum, l) => sum + l.price, 0))}</Line>
         </Panel>
@@ -112,7 +118,7 @@ export function VisitScreen() {
         )}
       </div>
       {b.status === "pending_fee" && <Dock><Link href={`/pay?id=${b.id}`} className={buttonVariants({ size: "cta" })}>{t(`Pay the ${peso(b.fee)} fee`, `Bayaran ang ${peso(b.fee)} fee`)}</Link></Dock>}
-      {!canChange && b.status !== "checked_in" && b.lines.length <= s.settings.onlineMax && <Dock><Link href={rebookHref(b)} className={buttonVariants({ size: "cta" })}>{t("Rebook", "I-book ulit")}</Link></Dock>}
+      {!canChange && b.status !== "checked_in" && canRebook(s, b) && <Dock><Link href={rebookHref(b)} className={buttonVariants({ size: "cta" })}>{t("Rebook", "I-book ulit")}</Link></Dock>}
       <Dialog open={cancelling} onOpenChange={setCancelling}>
         <DialogContent>
           <DialogHeader>

@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { ProductImage } from "@/components/product-image";
-import { bookingImage, bookingName, getLounge, getService, getStaff, peso } from "@/lib/demo/rules";
-import type { Booking } from "@/lib/demo/types";
+import { bookingImage, bookingName, getLounge, getService, getStaff, isShared, peso } from "@/lib/demo/rules";
+import type { Booking, State } from "@/lib/demo/types";
 import { useMe } from "./use-me";
 
 /** Same services, same staff. Only the time is left to choose. */
 export const rebookHref = (b: Booking) => `/book?rebook=${b.id}`;
 
+/** Online bookings have a size limit and stay in one lounge. */
+export const canRebook = (s: State, b: Booking) => b.lines.length <= s.settings.onlineMax && !isShared(s, b.lines.map((l) => l.serviceId));
+
 export function BookAgain() {
   const { s, me, t } = useMe();
   const seen = new Set<string>();
   const past = s.bookings
-    .filter((b) => b.customerId === me.id && b.status === "completed" && b.lines.length <= s.settings.onlineMax)
+    .filter((b) => b.customerId === me.id && b.status === "completed" && canRebook(s, b))
     .sort((a, b) => b.day.localeCompare(a.day))
     .filter((b) => {
       const key = b.lines.map((l) => l.serviceId + l.staffId).join();

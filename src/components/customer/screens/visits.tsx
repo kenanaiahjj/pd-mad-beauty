@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { bookingImage, bookingName, getLounge, isUpcoming, startOf } from "@/lib/demo/rules";
 import { clock, dateLabel } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
-import { rebookHref } from "../book-again";
+import { canRebook, rebookHref } from "../book-again";
 import { Panel, SectionTitle } from "../screen";
 import { TabBar } from "../tab-bar";
 import { useMe } from "../use-me";
@@ -48,7 +48,7 @@ export function VisitsScreen() {
             {past.map((b) => (
               <li key={b.id} className="flex items-center gap-3">
                 {row(b)}
-                {b.lines.length <= s.settings.onlineMax && <Link href={rebookHref(b)} className={buttonVariants({ variant: "secondary", className: "h-11" })}>{t("Rebook", "I-book ulit")}</Link>}
+                {canRebook(s, b) && <Link href={rebookHref(b)} className={buttonVariants({ variant: "secondary", className: "h-11" })}>{t("Rebook", "I-book ulit")}</Link>}
               </li>
             ))}
           </ul>

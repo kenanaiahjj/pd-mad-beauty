@@ -39,6 +39,7 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 | Lists (settings) | One white group, hairlines, black line icons, grey chevron | Inbox, profile, points history |
 | Product lists | Photo, name, grey detail line, round tick | Book, Visits |
 | Choices | White capsule for the current filter; a thin blue outline for a chosen plan; round tick for multi-select | White capsule for filters, rose outline with a faint tint for times and payment, rose tick on a tinted row for services and staff |
+| Details and settings | Name left, value right, hairline, grey chevron | Same in Profile. You type in the row, and Save appears only after a change |
 | Tab bar | Thin black icons, the current one solid pink | Same, in rose |
 | Colour behind a page | A faint sky on Today, almost nothing elsewhere | A faint blush on Home only |
 | Badges | Small solid pills | Soft tints, because ours sit on more rows |
@@ -48,7 +49,9 @@ From about 35 Lovi screens on Mobbin. Colours were sampled from the pictures, so
 
 | Element | Rule |
 |---|---|
-| Main button | `Button size="cta"`, 60px pill. One per screen or section |
+| Main button | `Button size="cta"`, 60px pill. One per screen or section. In a list of cards, only the current one gets it |
+| Chosen option | Rose outline with a faint tint, in every view. Never a solid rose pill, which is for buttons |
+| Service | Always shown with its picture: booking, staff choice, visit |
 | Other buttons | `variant="secondary"`: neutral fill, dark text. `ghost` for the least important |
 | Round buttons | White, 44px, dark icon, soft neutral shadow (`--shadow-orb`) |
 | Close button in a sheet | Small grey circle, 28px, inside a 44px touch area |
@@ -115,6 +118,7 @@ Headings are one colour. We tried a second pink tone on part of a heading and re
 - We changed its grey to our pink, its sharp corners to 14px or full pills, and its 36px controls to 44px for tablets and phones.
 - Reception calendar: keep what sits above the grid short, so staff see the day at once. Arrivals are one strip, filters are 44px with no visible label (`compact` on `SelectField`), and the instructions open from the help button.
 - Calendar: drag a visit to a new time, person or day (hold it over the day arrows). On touch, hold first, then drag. All services in a visit move together. A new time asks for a yes, because the customer gets a message. A new person saves at once, with Undo. Click or tap an empty time to book it.
+- Calendar blocks: white is still to come, tinted is in the lounge now, grey is done, dashed is pending. Text starts at the top. The time line runs behind the blocks, with the time beside it.
 - Keys: Cmd K or Ctrl K finds a customer or page. On the calendar, T is today, J next day, K previous day, N new booking.
 - Below 1024px the side menu opens from a button. Tables that don't fit turn into stacked rows (`src/components/data-table.tsx`).
 - To update a part, copy it by hand. `shadcn add` would write over `src/components/ui`.

@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { act } from "@/lib/demo/act";
-import { balance, correctSale, getCustomer, getLounge, noShows, peso, postedPoints, salePoints, visitCount } from "@/lib/demo/rules";
+import { balance, balanceAfter, correctSale, getCustomer, getLounge, noShows, peso, postedPoints, salePoints, visitCount } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { stamp } from "@/lib/demo/time";
 
@@ -27,6 +27,7 @@ export function AdminCustomersScreen() {
   const sales = s.ledger.filter((e) => e.kind === "earn" && `${e.receipt} ${getCustomer(s, e.customerId).name}`.toLowerCase().includes(receipt.trim().toLowerCase())).sort((a, b) => b.at - a.at);
   const sale = s.ledger.find((e) => e.id === open);
   const bill = Number(form.bill);
+  const after = sale && bill > 0 && bill < sale.bill ? balanceAfter(s, sale, bill) : 0;
   return (
     <>
       <PageTitle title="Customers" />
@@ -60,12 +61,13 @@ export function AdminCustomersScreen() {
         {sale && (
           <DialogContent>
             <DialogHeader><DialogTitle>Edit sale</DialogTitle><DialogDescription>{getCustomer(s, sale.customerId).name}, {peso(sale.bill)}</DialogDescription></DialogHeader>
-            <form onSubmit={(e) => { e.preventDefault(); if (act((st, now) => correctSale(st, now, sale.id, form.receipt, bill, form.note), "Sale corrected").ok) setOpen(""); }}>
+            <form onSubmit={(e) => { e.preventDefault(); if (act((st, now) => correctSale(st, now, sale.id, form.receipt, bill, form.note, after < 0), "Sale corrected").ok) setOpen(""); }}>
               <FieldGroup>
                 <TextField label="Receipt number" required value={form.receipt} onChange={(v) => setForm({ ...form, receipt: v })} />
                 <TextField label="Bill total" required type="number" min="1" step="0.01" value={form.bill} onChange={(v) => setForm({ ...form, bill: v })} hint={bill > 0 ? `Points change by ${salePoints(s, sale, bill) - postedPoints(s, sale)}` : undefined} />
                 <TextField label="Reason" required value={form.note} onChange={(v) => setForm({ ...form, note: v })} />
-                <Button size="cta" type="submit" disabled={!form.note.trim() || !form.receipt.trim() || !(bill > 0)}>Save</Button>
+                {after < 0 && <p role="alert" className="rounded-2xl bg-warn p-4 text-warn-foreground">They already used these points. This leaves {after.toLocaleString("en-PH")}, taken from what they earn next.</p>}
+                <Button size="cta" type="submit" disabled={!form.note.trim() || !form.receipt.trim() || !(bill > 0)}>{after < 0 ? "Save anyway" : "Save"}</Button>
               </FieldGroup>
             </form>
           </DialogContent>

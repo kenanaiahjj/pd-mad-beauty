@@ -9,6 +9,7 @@ import { useState } from "react";
 import { usePanels } from "@/components/panels";
 import { VerifyEmail } from "@/components/customer/verify-email";
 import { Line } from "@/components/customer/screen";
+import { PrivacyNotice } from "@/components/customer/privacy-notice";
 import { Qr, memberCode } from "@/components/qr";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/fluid/checkbox";
 import { FieldGroup } from "@/components/ui/field";
 import { act } from "@/lib/demo/act";
-import { findByEmail, register, RuleError, sendCode, startRegistration } from "@/lib/demo/rules";
+import { cleanMobile, findByEmail, register, RuleError, sendCode, startRegistration } from "@/lib/demo/rules";
 
 /** Shown in a panel. With `onDone`, another panel is waiting for the new customer. */
 export function Register({ onDone }: { onDone?: (id: string) => void }) {
@@ -38,7 +39,7 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
     const result = act(
       (s, now) => {
         startRegistration(s, now, form.email, "receptionist", began || now);
-        const id = register(s, now, { name: form.name, email: form.email, mobile: form.mobile.trim(), birthday: form.birthday, marketing: form.marketing, verified });
+        const id = register(s, now, { name: form.name, email: form.email, mobile: form.mobile, birthday: form.birthday, marketing: form.marketing, verified });
         return id;
       },
       verified ? "Registered and verified" : "Saved as pending verification",
@@ -92,6 +93,7 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
               onSubmit={(e) => {
                 e.preventDefault();
                 const sent = act((s, now) => {
+                  cleanMobile(form.mobile); // Before the code is used up
                   if (findByEmail(s, form.email)) throw new RuleError("This email already has an account.");
                   startRegistration(s, now, form.email, "receptionist", began || now);
                   sendCode(s, now, form.email, "receptionist");
@@ -107,7 +109,8 @@ export function Register({ onDone }: { onDone?: (id: string) => void }) {
                   <TextField label="Mobile number (optional)" type="tel" autoComplete="off" value={form.mobile} onChange={(mobile) => setForm({ ...form, mobile })} />
                 </div>
                 <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: v })} />The customer agrees that MAD Beauty can keep their details</label>
-                <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.marketing} onCheckedChange={(v) => setForm({ ...form, marketing: v })} />Send news and offers (optional)</label>
+                <PrivacyNotice className="-mt-3 pl-8" />
+                <label className="flex cursor-pointer items-start gap-3"><Checkbox checked={form.marketing} onCheckedChange={(v) => setForm({ ...form, marketing: v })} />Offers by email and Messenger (optional)</label>
                 <div className="flex flex-col gap-2">
                   <Button type="submit" size="cta" disabled={!ready}>Send code</Button>
                   <Button type="button" variant="ghost" className="h-12" disabled={!ready} onClick={() => save(false)}>Save without a code</Button>

@@ -7,7 +7,7 @@ import { TextField } from "@/components/text-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { act } from "@/lib/demo/act";
-import { bookingName, getCustomer, getStaff, reviewDrip, startOf } from "@/lib/demo/rules";
+import { bookingName, getCustomer, getStaff, reviewDrip, reviewMissed, startOf } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, dateLabel, stamp } from "@/lib/demo/time";
 import type { Booking } from "@/lib/demo/types";
@@ -37,7 +37,8 @@ export function ClinicalScreen() {
 }
 
 function Review({ b }: { b: Booking }) {
-  const { state: s } = useDemo();
+  const { state: s, now } = useDemo();
+  const late = reviewMissed(b, now);
   const [note, setNote] = useState("");
   const c = getCustomer(s, b.customerId);
   const decide = (outcome: "cleared" | "declined") => act((st, now) => reviewDrip(st, now, b.id, st.staffId, outcome, note), outcome === "cleared" ? "Cleared. The visit is confirmed." : "Not cleared. The fee is refunded in full.");
@@ -56,9 +57,10 @@ function Review({ b }: { b: Booking }) {
       ) : (
         <p className="text-muted-foreground">Health form not filled in yet</p>
       )}
+      {late && <p role="status" className="rounded-2xl bg-warn p-4 text-warn-foreground">This time has passed. Reception has to move the visit before you can clear it.</p>}
       <TextField label="Note" hint="Required if you don’t clear it" value={note} onChange={setNote} />
       <div className="flex gap-2 *:h-12 *:flex-1">
-        <Button disabled={!b.health} onClick={() => decide("cleared")}>Clear</Button>
+        <Button disabled={!b.health || late} onClick={() => decide("cleared")}>Clear</Button>
         <Button variant="destructive" disabled={!note.trim()} onClick={() => decide("declined")}>Don’t clear</Button>
       </div>
     </li>

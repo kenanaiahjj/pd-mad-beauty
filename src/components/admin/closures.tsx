@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldTitle } from "@/components/ui/field";
 import { act } from "@/lib/demo/act";
-import { addClosure, getLounge, needsMoving, removeClosure } from "@/lib/demo/rules";
+import { addClosure, getLounge, getStaff, needsMoving, removeClosure } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { dateLabel } from "@/lib/demo/time";
 import type { State } from "@/lib/demo/types";
@@ -19,7 +19,7 @@ const blank = { from: "", to: "", reason: "" };
 function hits(s: State, now: number, loungeIds: string[], from: string, to: string) {
   const shut = (id: string) => loungeIds.includes(id);
   const lounges = s.lounges.map((l) => (shut(l.id) ? { ...l, closures: [...l.closures, { id: "new", from, to, reason: "" }] } : l));
-  return needsMoving({ ...s, lounges }, now).filter((b) => shut(b.loungeId) && b.day >= from && b.day <= to).length;
+  return needsMoving({ ...s, lounges }, now).filter((b) => (shut(b.loungeId) || b.lines.some((l) => shut(getStaff(s, l.staffId).loungeId))) && b.day >= from && b.day <= to).length;
 }
 
 export function Closures() {

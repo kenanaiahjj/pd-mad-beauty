@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { act } from "@/lib/demo/act";
-import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, markNoShow, moveSlots, needsMoving, peso, reschedule, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
+import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, markNoShow, moveSlots, needsMoving, peso, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, countdown, dateLabel, toMs } from "@/lib/demo/time";
 
@@ -35,7 +35,7 @@ export function BookingDetails({ id }: { id: string }) {
   const deduct = toDeduct(s, b);
   const open = ["pending_fee", "pending_review", "confirmed"].includes(b.status);
 
-  const stuck = needsMoving(s, now).some((x) => x.id === id);
+  const stuck = reviewMissed(b, now) || needsMoving(s, now).some((x) => x.id === id);
   const total = b.lines.reduce((sum, l) => sum + l.price, 0);
 
   return (
