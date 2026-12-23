@@ -420,8 +420,42 @@
   box-shadow: inset 0 0 0 1px rgb(255 206 220 / 0.13), 0 2px 6px -3px rgb(58 18 35 / 0.3);
 }
 
+/* A soft spring: goes a little past, then settles */
+@utility spill-spring {
+  --spring: linear(0, 0.19 7%, 0.62 18%, 0.94 28%, 1.09 38%, 1.12 45%, 1.07 57%, 1.01 69%, 0.985 79%, 1);
+}
+
+/* The card behind. It fans out when the banner arrives, and a little more under a mouse or once chosen */
+@utility spill-back {
+  rotate: -7deg;
+  translate: calc(var(--x, 0) * -3px - 2px) calc(var(--y, 0) * -2px);
+  background: linear-gradient(176deg, #8a3162, #b03a6c 45%, #dc6f96);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 214 226 / 0.35),
+    0 4px 10px -3px rgb(12 2 7 / 0.5);
+  transition:
+    rotate 600ms var(--spring),
+    translate 400ms var(--curve-out);
+  animation: fan 700ms var(--spring) 120ms backwards;
+
+  [aria-pressed="true"] & {
+    rotate: -11deg;
+  }
+
+  @media (hover: hover) {
+    button:not(:disabled):hover & {
+      rotate: -11deg;
+    }
+  }
+}
+
+@keyframes fan {
+  from {
+    rotate: 0deg;
+  }
+}
+
 @utility spill-card {
-  rotate: 2.5deg;
   translate: calc(var(--x, 0) * 6px) calc(var(--y, 0) * 4px);
   transition: translate 400ms var(--curve-out);
   background:
@@ -672,6 +706,7 @@
   .aura-alive > *,
   .aura-alive > *::before,
   .aura-dust > span,
+  .spill-back,
   .drift,
   .drift-glass,
   .drift-foil,

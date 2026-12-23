@@ -22,9 +22,12 @@ export function ServiceBanner({ service: x, on, disabled, onToggle }: { service:
       {...lean}
       className="spill mx-4 flex min-h-25 w-[calc(100%-2rem)] cursor-pointer items-center gap-4 rounded-3xl py-3.5 pr-4 pl-5 text-left text-white outline-none transition-[scale] duration-150 active:scale-[0.98] disabled:cursor-default disabled:opacity-60"
     >
-      <span className="spill-card relative h-17 w-24 shrink-0 overflow-clip rounded-[0.8rem]">
-        {/* A lounge's own photo fills the card as it is */}
-        {isOurs(picture) ? <ServiceGlyph name={picture} /> : <ProductImage name={picture} sizes="96px" className="size-full rounded-[inherit]" />}
+      <span className="spill-spring relative h-17 w-24 shrink-0 *:absolute *:inset-0 *:rounded-[0.8rem]">
+        <span className="spill-back" />
+        <span className="spill-card overflow-clip">
+          {/* A lounge's own photo fills the card as it is */}
+          {isOurs(picture) ? <ServiceGlyph name={picture} /> : <ProductImage name={picture} sizes="96px" className="size-full rounded-[inherit]" />}
+        </span>
       </span>
       <span className="min-w-0 grow">
         <span className="block text-[17px] leading-snug font-medium text-balance">{x.name}</span>
