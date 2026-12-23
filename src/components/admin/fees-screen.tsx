@@ -59,7 +59,7 @@ export function FeesScreen() {
                 key: p.id,
                 sort: [getCustomer(s, p.customerId).name, b.day, p.at, p.method, p.amount],
                 cells: [
-                  getCustomer(s, p.customerId).name, <span key="v" className="block min-w-44 whitespace-normal">{bookingName(s, b)}<span className="block text-sm text-muted-foreground">{getLounge(s, p.loungeId).name}, {dateLabel(b.day)}</span></span>, stamp(p.at), p.method,
+                  getCustomer(s, p.customerId).name, <span key="v" className="block min-w-36 whitespace-normal">{bookingName(s, b)}<span className="block text-sm text-muted-foreground">{getLounge(s, p.loungeId).name}, {dateLabel(b.day)}</span></span>, stamp(p.at), p.method,
                   <div key="amount">{peso(p.amount)}
                     {p.providerFee != null && <p className="text-sm text-muted-foreground">Charge {peso(p.providerFee)}</p>}
                     {p.settlementDay && <p className="text-sm text-muted-foreground">Expected {dateLabel(p.settlementDay)}</p>}

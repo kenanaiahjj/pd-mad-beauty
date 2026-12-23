@@ -94,5 +94,6 @@
 75. ✓ [PD] Add service order, descriptions and moving staff between lounges
 76. ✓ [PD] Redesign the booking page: one lounge at a time, with a banner managers choose
 77. ✓ [PD] Make every staff task reachable from My day, and label the tablet menu
+78. ✓ [PD] Pass over all four views: proper tables and a full manager menu on tablets
 
 Done means built and polished on sample data; the visual sign-off is task 1.

@@ -58,17 +58,17 @@ function Rail({ items }: { items: NavItem[] }) {
   const { isMobile, openMobile } = useSidebar();
   const { show } = usePanels();
   return (
-    <div className="no-scrollbar sticky top-0 hidden h-dvh w-[calc(5.75rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-1 overflow-y-auto pt-8 pb-6 pl-[env(safe-area-inset-left)] md:flex menu:hidden">
+    <div className="no-scrollbar sticky top-0 hidden h-dvh w-[calc(5.75rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-1 overflow-y-auto pt-8 pb-6 [@media(max-height:820px)]:pb-2 pl-[env(safe-area-inset-left)] md:flex menu:hidden">
       <SidebarTrigger variant="outline" className="mb-3 shrink-0" />
       {/* One at a time, so the shortcut opens one window */}
       {isMobile && !openMobile ? <QuickFind compact items={items} onGo={() => {}} className="shrink-0" /> : <span className="size-11 shrink-0" />}
       <nav aria-label="Pages">
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1 [@media(max-height:820px)]:gap-0.5">
           {items.map(({ href, panel, label, icon: Icon, count }) => {
             const active = path === href;
             const props = {
               "aria-label": count ? `${label}, ${count}` : label,
-              className: buttonVariants({ variant: "ghost", className: cn("relative h-auto min-h-14 w-21 flex-col gap-1 rounded-2xl px-1 py-2 text-[11.5px] leading-tight whitespace-normal [&_svg]:size-5.5!", active && "bg-card text-primary shadow-(--shadow-soft) hover:bg-card") }),
+              className: buttonVariants({ variant: "ghost", className: cn("relative h-auto min-h-14 w-21 flex-col gap-1 rounded-2xl px-1 py-2 [@media(max-height:820px)]:min-h-12 [@media(max-height:820px)]:gap-0.5 [@media(max-height:820px)]:py-1 text-[11.5px] leading-tight whitespace-normal [&_svg]:size-5.5!", active && "bg-card text-primary shadow-(--shadow-soft) hover:bg-card") }),
               children: <><Icon strokeWidth={1.6} /><span className="text-center">{label}</span>{!!count && <span aria-hidden className="absolute top-1.5 right-6 size-2 rounded-full bg-primary ring-2 ring-background" />}</>,
             };
             return (

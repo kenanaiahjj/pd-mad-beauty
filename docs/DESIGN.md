@@ -166,7 +166,7 @@ Follows the `responsive-strategy` skill: a layout changes where its content stop
 | Part | Rule |
 |---|---|
 | Menu | Full from 76.75rem (`menu:`): 256px beside the widest table. Icons from 48rem, with a button on top for the full menu. Below that, only the button. The width is in `globals.css` and `use-mobile.ts`; change both |
-| Tables | `DataTable` turns into stacked rows by the room it has. Pick `stack` by the narrowest width where the longest row fits: `full` 56rem, `wide` 48rem, `middle` 41rem, `medium` 36rem |
+| Tables | `DataTable` turns into stacked rows by the room it has. Pick `stack` by the narrowest width where the longest row fits: `full` 54rem (an iPad on its side still gets the table), `wide` 48rem, `middle` 41rem, `medium` 36rem |
 | Side by side sections | Ask their container (`@container`), never the window |
 | Page edge and title | Grow smoothly from a 360px to a 1280px window: edge 12 to 24px, title 26 to 32px. Controls and rows stay the same size |
 | Notch | Page edges and panels use `env(safe-area-inset-*)` |

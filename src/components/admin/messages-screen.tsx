@@ -51,7 +51,7 @@ export function MessagesScreen() {
                   {m.failureReason && <p className="text-sm text-muted-foreground first-letter:uppercase">{m.failureReason.replaceAll("_", " ")}</p>}
                 </div>,
                 m.clickedAt ? `Clicked ${stamp(m.clickedAt)}` : ["delivered", "opened"].includes(m.status) &&
-                  <Button key="open" variant="ghost" className="-ml-4 @max-4xl:-mr-3 @max-4xl:ml-0 @max-4xl:pr-3" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
+                  <Button key="open" variant="ghost" className="-ml-4 @max-[54rem]:-mr-3 @max-[54rem]:ml-0 @max-[54rem]:pr-3" onClick={() => act((st, now) => simulateOpen(st, now, m.id, m.status === "opened"))}>
                     {m.status === "opened" ? "Simulate click" : "Simulate open"}
                   </Button>,
               ] };

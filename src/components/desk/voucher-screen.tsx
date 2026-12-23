@@ -84,7 +84,7 @@ export function VoucherCounter({ code: given = "" }: { code?: string }) {
                   <ScanButton label="Scan" onScan={validate} />
                 </div>
                 <SelectField label="Lounge" value={loungeId} onChange={setLounge} options={[...(loungeId ? [] : [{ value: "", label: "Choose" }]), ...s.lounges.map((l) => ({ value: l.id, label: l.name }))]} />
-                <Button size="cta" type="submit" disabled={!code.trim() || !loungeId}>{loungeId ? "Validate" : "Choose a lounge"}</Button>
+                <Button size="cta" type="submit" disabled={!code.trim() || !loungeId}>{!code.trim() ? "Enter a code" : loungeId ? "Validate" : "Choose a lounge"}</Button>
               </FieldGroup>
             </form>
           </CardContent>
