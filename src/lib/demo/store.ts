@@ -4,7 +4,7 @@
 // Replaced by server queries and actions when the database exists.
 import { useSyncExternalStore } from "react";
 import { RuleError, sweep } from "./rules";
-import { addBanners, policyDefaults, seed, seedKinds } from "./seed";
+import { addBanners, policyDefaults, seed, seedKinds, seedLoungePairs } from "./seed";
 import { dayOf } from "./time";
 import type { Lounge, State } from "./types";
 
@@ -35,6 +35,7 @@ function read(): State | null {
     for (const l of saved.lounges) l.mark ??= seedMarks[l.id] ?? "";
     saved.kinds ??= seedKinds();
     saved.wording ??= {};
+    saved.loungePairs ??= seedLoungePairs();
     addBanners(saved);
     saved.day = dayOf(Date.now());
     return saved;

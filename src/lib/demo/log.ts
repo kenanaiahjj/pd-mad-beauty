@@ -101,6 +101,7 @@ export function changes(before: State, after: State): Change[] {
     if (before.settings[k] !== after.settings[k]) add("Settings", "", `Changed ${SETTING[k]} from ${before.settings[k]} to ${after.settings[k]}`);
   }
   for (const [pair, on] of Object.entries(after.pairs)) if (before.pairs[pair] !== on) add("Settings", "", `${on ? "Allowed" : "Stopped"} ${pair.split("+").map((k) => kindName(after, k).toLowerCase()).join(" and ")} at the same time`);
+  for (const [pair, on] of Object.entries(after.loungePairs)) if (!!before.loungePairs[pair] !== on) add("Settings", "", `${on ? "Allowed" : "Stopped"} ${pair.split("+").map((id) => getLounge(after, id).name).join(" and ")} in one online booking`);
   for (const x of after.services) {
     const old = before.services.find((y) => y.id === x.id);
     if (!old) { add("Settings", x.loungeId, `Added the service ${x.name}`); continue; }

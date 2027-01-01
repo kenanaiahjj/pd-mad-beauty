@@ -348,6 +348,8 @@ export type State = {
   staff: Staff[];
   /** Which kinds of service can run at the same time, keyed "lashes+nails". */
   pairs: Record<string, boolean>;
+  /** Lounges customers can combine in one visit, by pairKey of their ids. */
+  loungePairs: Record<string, boolean>;
   customers: Customer[];
   bookings: Booking[];
   payments: Payment[];

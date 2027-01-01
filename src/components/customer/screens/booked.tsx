@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BookingStatusBadge } from "@/components/booking-status";
 import { buttonVariants } from "@/components/ui/button";
-import { bookingName, endOf, getLounge, getService, getStaff, isFreeToChange, paidLeft, peso, startOf } from "@/lib/demo/rules";
+import { bookingName, endOf, getLounge, getService, isFreeToChange, paidLeft, peso, startOf, whoDoes } from "@/lib/demo/rules";
 import { clock, DAY, longDay, HOUR, stamp, toMs } from "@/lib/demo/time";
 import { AppointmentCard } from "../appointment-card";
 import { BookedMoment, useMoment } from "../booked-moment";
@@ -84,7 +84,7 @@ function Booked({ id }: { id: string }) {
           {b.lines.map((l) => (
             <p key={l.id} className="flex justify-between gap-3 py-1.5">
               <span className="font-medium">{getService(s, l.serviceId).name}<span className="block text-[15px] font-normal text-muted-foreground tabular-nums">{clock(l.start)}, {l.minutes} min</span></span>
-              <span className="shrink-0 text-muted-foreground">{getStaff(s, l.staffId).name}</span>
+              <span className="max-w-1/2 text-right text-pretty text-muted-foreground">{whoDoes(s, b.loungeId, l.staffId)}</span>
             </p>
           ))}
           {paid > 0 && (

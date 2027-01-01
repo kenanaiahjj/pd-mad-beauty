@@ -10,7 +10,7 @@ import { ProductImage } from "@/components/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { act } from "@/lib/demo/act";
-import { bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, milestones, moveSlots, paidLeft, peso, reschedule, serviceImage, startOf, submitHealth } from "@/lib/demo/rules";
+import { bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, milestones, moveSlots, paidLeft, peso, reschedule, serviceImage, startOf, submitHealth, whoDoes } from "@/lib/demo/rules";
 import { clock, dateLabel, HOUR, stamp, toMs } from "@/lib/demo/time";
 import { canRebook, rebookHref } from "../book-again";
 import { Dock } from "../dock";
@@ -86,7 +86,7 @@ export function VisitScreen() {
           {b.lines.map((l) => (
             <div key={l.id} className="flex items-center gap-4">
               <ProductImage name={serviceImage(getService(s, l.serviceId))} sizes="56px" className="size-14 shrink-0 rounded-lg" />
-              <Line className="grow" label={<span className="font-medium">{getService(s, l.serviceId).name}</span>} detail={getStaff(s, l.staffId).name}>{clock(l.start)}</Line>
+              <Line className="grow" label={<span className="font-medium">{getService(s, l.serviceId).name}</span>} detail={whoDoes(s, b.loungeId, l.staffId)}>{clock(l.start)}</Line>
             </div>
           ))}
           </div>

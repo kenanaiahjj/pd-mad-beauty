@@ -68,7 +68,7 @@ export const hostLounge = (s: State, serviceIds: string[]) => {
   const services = serviceIds.map((id) => getService(s, id));
   return (services.find((x) => x.kind === "drip") ?? services[0]).loungeId;
 };
-/** True when the services belong to more than one lounge. Only the counter can book these. */
+/** True when the services belong to more than one lounge. */
 export const isShared = (s: State, serviceIds: string[]) => new Set(serviceIds.map((id) => getService(s, id).loungeId)).size > 1;
 
 /** Different staff, and the manager allows every pair of services to run at once. */
@@ -80,6 +80,19 @@ export function canRunTogether(s: State, picks: { serviceId: string; staffId?: s
       return s.pairs[pairKey(getService(s, a.serviceId).kind, getService(s, b.serviceId).kind)] === true;
     }),
   );
+}
+
+/** Whether customers can book these in one visit. From different lounges, the manager has to allow those lounges together, and everything runs at the same time. The counter can mix any. */
+export function canCombine(s: State, serviceIds: string[]) {
+  const lounges = [...new Set(serviceIds.map((id) => getService(s, id).loungeId))];
+  if (lounges.length < 2) return true;
+  return lounges.every((a, i) => lounges.slice(i + 1).every((b) => s.loungePairs[pairKey(a, b)])) && canRunTogether(s, serviceIds.map((serviceId) => ({ serviceId })));
+}
+
+/** Who does a service, with their lounge when they come over from another one. */
+export function whoDoes(s: State, hostId: string, staffId: string) {
+  const x = getStaff(s, staffId);
+  return x.loungeId === hostId ? x.name : `${x.name}, ${getLounge(s, x.loungeId).name}`;
 }
 
 export const staffFor = (s: State, serviceId: string) => {
@@ -422,7 +435,7 @@ export function createBooking(s: State, now: number, input: NewBooking) {
   if (!picks.length) fail("Choose a service.");
   if (source === "pwa" && picks.length > s.settings.onlineMax) fail(`Online bookings can have up to ${s.settings.onlineMax} services.`);
   const loungeId = hostLounge(s, picks.map((p) => p.serviceId));
-  if (source === "pwa" && isShared(s, picks.map((p) => p.serviceId))) fail("Online bookings are for one lounge. Call us to combine lounges.");
+  if (source === "pwa" && isShared(s, picks.map((p) => p.serviceId)) && !(together && canCombine(s, picks.map((p) => p.serviceId)))) fail("These can't be booked online in one visit. Call us to combine them.");
   for (const p of picks) {
     if (!getService(s, p.serviceId).active) fail("That service is not offered right now.");
     if (!staffFor(s, p.serviceId).some((x) => x.id === p.staffId)) fail("That staff member doesn't do this service.");
@@ -1146,9 +1159,10 @@ export function resolveMismatch(s: State, key: string, note: string) {
   else delete s.resolved[key];
 }
 
-export function saveRules(s: State, settings: Partial<State["settings"]>, pairs: State["pairs"]) {
+export function saveRules(s: State, settings: Partial<State["settings"]>, pairs: State["pairs"], loungePairs: State["loungePairs"] = s.loungePairs) {
   Object.assign(s.settings, settings);
   s.pairs = { ...pairs };
+  s.loungePairs = { ...loungePairs };
 }
 
 /** Corrects the email of someone just registered, and sends the code there. */

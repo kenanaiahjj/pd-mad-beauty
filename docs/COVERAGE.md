@@ -24,7 +24,7 @@ Checked 2026-12-22 against *MAD Beauty Developer Briefer v1.0*. Every screen run
 
 - A receipt belongs to one customer at one lounge, for points and vouchers.
 - A manager approves a large voucher at the counter with a PIN, five tries for each voucher. The page shows a preview PIN. Real PINs need the server.
-- Reception can put services from several lounges in one visit. It happens at the drip's lounge, or else at the first service's lounge. Customers still book one lounge at a time.
+- Reception can put services from several lounges in one visit. It happens at the drip's lounge, or else at the first service's lounge. Customers can do this too, for the lounges a manager allows under Rules (now only Mija Studio and Asia's Lashes), and only for services that can run at the same time.
 - A drip can't be cleared after its time. It moves to the "needs a new time" list.
 - Moving a visit into the next 24 hours sends one message.
 - A correction that leaves points below zero needs a yes.

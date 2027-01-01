@@ -9,6 +9,8 @@ export const seedKinds = (): ServiceKind[] => [
   { id: "brows", name: "Brows", fil: "Kilay", tip: "Skip brow makeup that day.", tipFil: "Huwag munang maglagay ng makeup sa kilay." },
   { id: "drip", name: "Drips", fil: "Drip", tip: "", tipFil: "" },
 ];
+/** Lounges customers can combine in one visit. Also used for sample data saved before this existed. */
+export const seedLoungePairs = (): State["loungePairs"] => ({ [pairKey("mija", "asia")]: true });
 const KINDS: Kind[] = seedKinds().map((k) => k.id);
 
 /** Our draft wording. No doctor has approved it, so the app shows it as a draft. */
@@ -112,6 +114,7 @@ export function seed(now: number): State {
       staff("lia", "nest", "Lia Gomez", "Technician", ["nails"], 780, 3),
     ],
     pairs: Object.fromEntries(KINDS.flatMap((a, i) => KINDS.slice(i + 1).map((b) => [pairKey(a, b), b === "nails" || a === "nails"]))),
+    loungePairs: seedLoungePairs(),
     customers: [
       customer("bea", "Bea Santos", { joined: now - 300 * DAY, mobile: "0917 555 0101", messenger: true, notes: "Likes a quiet room.", allergy: "Latex" }),
       customer("ana-c", "Ana Cruz"),

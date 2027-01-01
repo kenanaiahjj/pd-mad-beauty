@@ -62,7 +62,9 @@ export function RulesScreen() {
   const [pairs, setPairs] = useState(s.pairs);
   const kinds = s.kinds.map((k) => k.id);
   const pairKeys = kinds.flatMap((a, i) => kinds.slice(i).map((b) => pairKey(a, b)));
-  const dirty = changed.length > 0 || pairKeys.some((k) => !!pairs[k] !== !!s.pairs[k]);
+  const [loungePairs, setLoungePairs] = useState(s.loungePairs);
+  const lounges = s.lounges.flatMap((a, i) => s.lounges.slice(i + 1).map((b) => ({ key: pairKey(a.id, b.id), label: `${a.name} and ${b.name}` })));
+  const dirty = changed.length > 0 || lounges.some(({ key }) => !!loungePairs[key] !== !!s.loungePairs[key]) || pairKeys.some((k) => !!pairs[k] !== !!s.pairs[k]);
   useUnsaved(dirty);
   function invalid(k: keyof Settings) {
     if (optional.includes(k) && !form[k]) return false;
@@ -78,12 +80,13 @@ export function RulesScreen() {
   function save() {
     act((st) => {
       if (changed.some(invalid)) throw new RuleError("Check the highlighted numbers.");
-      saveRules(st, Object.fromEntries(changed.map((k) => [k, value(k)])), pairs);
+      saveRules(st, Object.fromEntries(changed.map((k) => [k, value(k)])), pairs, loungePairs);
     }, "Saved. New bookings use these rules.");
   }
   function discard() {
     setForm(asForm(s.settings));
     setPairs(s.pairs);
+    setLoungePairs(s.loungePairs);
   }
   return (
     <>
@@ -134,6 +137,12 @@ export function RulesScreen() {
             }))}
           </CardContent>
         </Card>
+        {lounges.length > 0 && <Card className="gap-3">
+          <CardHeader><CardTitle>Lounges customers can combine</CardTitle><CardDescription>One visit, at the same time</CardDescription></CardHeader>
+          <CardContent className="grid gap-y-1">
+            {lounges.map(({ key, label }) => <Switch key={key} className="-mx-3 flex-row-reverse justify-between rounded-lg px-3" label={label} checked={!!loungePairs[key]} onToggle={() => setLoungePairs({ ...loungePairs, [key]: !loungePairs[key] })} />)}
+          </CardContent>
+        </Card>}
       </div></div>
       {/* The page is long, so saving follows the changes */}
       {dirty && (

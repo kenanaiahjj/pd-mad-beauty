@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { act } from "@/lib/demo/act";
-import { canRunTogether, createBooking, earliestTime, enoughPeople, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, isDrip, isShared, layout, openTimes, peso, type Pick, serviceImage, staffFor } from "@/lib/demo/rules";
+import { canCombine, canRunTogether, createBooking, earliestTime, enoughPeople, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, hostLounge, isDrip, isShared, layout, openTimes, peso, type Pick, serviceImage, staffFor, whoDoes } from "@/lib/demo/rules";
 import { addDays, clock, dateLabel, longDay, stamp, toMs, HOUR } from "@/lib/demo/time";
 import type { Health, Kind, Service } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
@@ -50,11 +50,11 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   const [again] = useState(() => {
     const b = s.bookings.find((x) => x.id === params.get("rebook") && x.customerId === me.id);
     const usable = b?.lines.every((l) => getService(s, l.serviceId).active && staffFor(s, l.serviceId).some((x) => x.id === l.staffId));
-    return usable && !isShared(s, b!.lines.map((l) => l.serviceId)) ? b : undefined;
+    return usable && canCombine(s, b!.lines.map((l) => l.serviceId)) ? b : undefined;
   });
   const [step, setStep] = useState<Step>(again ? (again.health || isDrip(s, again.lines.map((l) => l.serviceId)) ? "health" : "time") : "services");
   const [turn, setTurn] = useState<Turn>();
-  // One visit is at one lounge, so one menu shows at a time: the lounge opened from Home, or else the one they last booked
+  // One menu shows at a time: the lounge opened from Home, or else the one they last booked
   const [at, setAt] = useState(() => {
     const last = s.bookings.filter((b) => b.customerId === me.id).sort((a, b) => b.day.localeCompare(a.day))[0]?.loungeId;
     return [params.get("lounge"), again?.loungeId, last].find((id) => s.services.some((x) => x.loungeId === id && isOffered(s, x))) ?? "";
@@ -79,16 +79,21 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   // Anyone who could do each service. Who it is gets settled with the time
   const wants = picked.map((serviceId) => ({ serviceId, staffIds: staffFor(s, serviceId).map((x) => x.id).filter((id) => !staff[serviceId] || staff[serviceId] === "any" || id === staff[serviceId]) }));
   const possible = canRunTogether(s, picked.map((serviceId) => ({ serviceId }))) && enoughPeople(wants);
-  const together = wantTogether && possible;
+  // Lounges only join up to work side by side, at the lounge of the first service
+  const shared = isShared(s, picked);
+  const host = picked.length ? getLounge(s, hostLounge(s, picked)) : undefined;
+  const together = (wantTogether || shared) && possible;
+  const where = shared && <Line label={t("Everything at", "Lahat sa")}><span className="font-medium">{host!.name}</span></Line>;
   function timeline(choice: Pick[], at: number) {
     return layout(s, choice, at, together).map((line) => (
-      <Line key={line.serviceId} label={<span className="font-medium">{getService(s, line.serviceId).name}</span>} detail={getStaff(s, line.staffId).name}>
+      <Line key={line.serviceId} label={<span className="font-medium">{getService(s, line.serviceId).name}</span>} detail={whoDoes(s, host!.id, line.staffId)}>
         <span className="text-[15px]">{clock(line.start)} – {clock(line.start + line.minutes)}</span>
       </Line>
     ));
   }
   const minutes = (side: boolean) => (picked.length ? Math.max(...layout(s, picked.map((serviceId) => ({ serviceId, staffId: "" })), 0, side).map((l) => l.start + l.minutes)) : 0);
   const max = s.settings.onlineMax;
+  const pickedAt = picked.map((id) => getService(s, id).loungeId);
 
   function go(next: Step, way: Turn = "forward") {
     setTurn(way);
@@ -96,19 +101,20 @@ function Booking({ onBooked }: { onBooked: () => void }) {
     window.scrollTo(0, 0);
   }
 
-  /** One visit is at one lounge, so picking from another lounge starts over there. */
+  /** Adds a service from the same lounge, or one that another lounge can do at the same time. Anything else starts a new visit there. */
   function toggle(id: string) {
     if (picked.includes(id)) return setPicked(picked.filter((x) => x !== id));
     const lounge = getService(s, id).loungeId;
-    if (picked.length && getService(s, picked[0]).loungeId !== lounge) {
+    const room = picked.length < max;
+    if (!pickedAt.includes(lounge) && !(room && canCombine(s, [...picked, id])) && picked.length) {
       const before = picked;
       toast(t(`Your visit is now at ${getLounge(s, lounge).name}`, `Sa ${getLounge(s, lounge).name} na ang visit mo`), {
-        description: t("One booking is for one lounge.", "Isang lounge lang sa bawat booking."),
+        description: room ? t("Those can’t be done at the same time.", "Hindi puwedeng sabay ang mga iyon.") : t(`${max} services max online.`, `Hanggang ${max} serbisyo online.`),
         action: { label: t("Undo", "Ibalik"), onClick: () => setPicked(before) },
       });
       return setPicked([id]);
     }
-    if (picked.length < max) setPicked([...picked, id]);
+    if (room && canCombine(s, [...picked, id])) setPicked([...picked, id]);
   }
 
   /** Opens on the first day that has room, not an empty one. */
@@ -143,13 +149,14 @@ function Booking({ onBooked }: { onBooked: () => void }) {
     const cutoff = chosen === null ? null : toMs(day, chosen) - HOUR * s.settings.freeCancelHours;
     return (
       <Screen step={step} turn={turn} back={() => go(drip ? "health" : "staff", "back")} backLabel={t("Back", "Bumalik")} title={`${longDay(day, lang)}${chosen === null ? "" : ","}`} accent={chosen === null ? undefined : clock(chosen)}>
-        <div className="px-4"><TimePicker daysClassName="-mx-4 w-[calc(100%+2rem)] px-4" from={s.day} day={day} onDay={(d) => { setDay(d); setStart(null); }} slots={slots} start={chosen} onStart={setStart} lang={lang} empty={noTimes(getLounge(s, getService(s, picked[0]).loungeId), day, t)} /></div>
+        <div className="px-4"><TimePicker daysClassName="-mx-4 w-[calc(100%+2rem)] px-4" from={s.day} day={day} onDay={(d) => { setDay(d); setStart(null); }} slots={slots} start={chosen} onStart={setStart} lang={lang} empty={noTimes(host!, day, t)} /></div>
         <Panel className="mt-7 flex flex-col gap-3">
           {chosen !== null ? timeline(available.get(chosen)!, chosen) : picked.map((serviceId) => (
             <Line key={serviceId} label={<span className="font-medium">{getService(s, serviceId).name}</span>} detail={staff[serviceId] && staff[serviceId] !== "any" ? getStaff(s, staff[serviceId]).name : t("Anyone", "Kahit sino")}>
               <span className="text-[15px]">{getService(s, serviceId).minutes} min</span>
             </Line>
           ))}
+          {where}
           {(fee.amount > 0 || cutoff !== null) && (
             <div className="mt-2 flex flex-col gap-3 border-t pt-5">
               {fee.amount > 0 && <Line label={t("Reservation fee", "Reservation fee")} detail={t("Comes off your bill", "Ibabawas sa bill mo")}><span className="font-medium">{peso(fee.amount)}</span></Line>}
@@ -206,10 +213,10 @@ function Booking({ onBooked }: { onBooked: () => void }) {
             {preview ? (
               <>
                 <h2 className="title flex flex-wrap items-baseline justify-between gap-x-4 pb-4">{t("Earliest visit", "Pinakamaagang visit")}<span className="text-base tabular-nums">{dateLabel(preview.day, lang)}</span></h2>
-                <div className="flex flex-col gap-3">{timeline(preview.picks, preview.start)}</div>
+                <div className="flex flex-col gap-3">{timeline(preview.picks, preview.start)}{where}</div>
               </>
             ) : t("Fully booked for 2 weeks. Try someone else.", "Puno sa loob ng 2 linggo. Subukan ang iba.")}
-            {possible && (
+            {possible && !shared && (
               <label className="mt-5 flex cursor-pointer items-center justify-between gap-4 border-t pt-5">
                 <span>
                   <span className="block">{t("At the same time", "Sabay")}</span>
@@ -247,10 +254,14 @@ function Booking({ onBooked }: { onBooked: () => void }) {
     setAt(id);
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView();
   }
-  const pickedAt = picked.length ? getService(s, picked[0]).loungeId : "";
   const full = picked.length >= max;
   const trayFee = feeFor(s, me.id, tray).amount;
-  const phone = pickedAt && getLounge(s, pickedAt).phone;
+  const trayShared = isShared(s, tray);
+  const trayHost = tray.length ? getLounge(s, hostLounge(s, tray)) : undefined;
+  /** From another lounge, and it can join what is chosen. */
+  const joins = (x: Service) => picked.length > 0 && !full && !pickedAt.includes(x.loungeId) && canCombine(s, [...picked, x.id]);
+  const partners = searching ? [] : open.filter((g) => g.lounge.id !== here?.lounge.id && g.menu.some(joins)).map((g) => g.lounge);
+  const phone = trayHost?.phone;
   const callForMore = <>{t(`${max} max online. For more, call`, `Hanggang ${max} online. Tawagan ang`)} {phone ? <a href={telHref(phone)} className="font-medium text-accent-foreground">{phone}</a> : t("the lounge", "lounge")}.</>;
 
   return (
@@ -264,10 +275,10 @@ function Booking({ onBooked }: { onBooked: () => void }) {
         <div ref={top} />
         {open.length > 1 && (
           <div data-still className="sticky top-0 z-10 bg-background px-4 pt-[max(env(safe-area-inset-top),8px)] pb-3">
-            <LoungeSwitch lounges={open.map((g) => g.lounge)} value={here.lounge.id} picked={{ loungeId: picked.length ? getService(s, picked[0]).loungeId : "", count: picked.length }} onChange={visitLounge} />
+            <LoungeSwitch lounges={open.map((g) => g.lounge)} value={here.lounge.id} picked={pickedAt} onChange={visitLounge} />
           </div>
         )}
-        {banner && <div key={banner.id} className="pb-2"><ServiceBanner service={banner} on={picked.includes(banner.id)} disabled={full && !picked.includes(banner.id) && pickedAt === banner.loungeId} onToggle={() => toggle(banner.id)} /></div>}
+        {banner && <div key={banner.id} className="pb-2"><ServiceBanner service={banner} on={picked.includes(banner.id)} disabled={full && !picked.includes(banner.id) && pickedAt.includes(banner.loungeId)} onToggle={() => toggle(banner.id)} /></div>}
       </>}
       <div className="flex flex-col gap-2">
         {groups.map(({ lounge, menu }) => (
@@ -289,7 +300,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
                 <button
                   type="button"
                   aria-pressed={on}
-                  disabled={full && !on && pickedAt === lounge.id}
+                  disabled={!on && pickedAt.includes(lounge.id) && (full || !canCombine(s, [...picked, x.id]))}
                   onClick={() => toggle(x.id)}
                   className="group flex w-full cursor-pointer items-center gap-4 rounded-[20px] p-3 text-left transition-[background-color,scale,opacity] duration-150 outline-none active:scale-[0.98] disabled:cursor-default disabled:opacity-45 aria-pressed:bg-accent"
                 >
@@ -299,9 +310,10 @@ function Booking({ onBooked }: { onBooked: () => void }) {
                     {x.about && <span className="block pt-0.5 text-[15px] leading-snug text-pretty text-muted-foreground">{t(x.about, x.aboutFil!)}</span>}
                     <span className="block pt-1 text-[15px] tabular-nums">{t("From", "Mula")} {peso(x.price)}<span className="text-muted-foreground">, {x.minutes} min</span></span>
                     <span className="block pt-0.5 text-sm text-muted-foreground tabular-nums">{when(soonest[x.id])}</span>
-                    {(x.kind === "drip" || cost > s.settings.flatFee) && (
+                    {(x.kind === "drip" || cost > s.settings.flatFee || joins(x)) && (
                       <span className="flex flex-wrap gap-1.5 pt-2">
-                        {cost > 0 && <Badge variant="secondary" className="tabular-nums">{peso(cost)} fee</Badge>}
+                        {joins(x) && <Badge variant="soft">{t("Same time", "Sabay")}</Badge>}
+                        {(x.kind === "drip" || cost > s.settings.flatFee) && cost > 0 && <Badge variant="secondary" className="tabular-nums">{peso(cost)} fee</Badge>}
                         {x.kind === "drip" && <Badge variant="soft">{"Health check"}</Badge>}
                       </span>
                     )}
@@ -329,14 +341,16 @@ function Booking({ onBooked }: { onBooked: () => void }) {
           <section aria-label={t("Your visit", "Ang visit mo")} className="rounded-3xl bg-card p-3 shadow-(--shadow-float) transition-[translate,opacity] duration-300 ease-drawer motion-reduce:translate-y-0! starting:translate-y-6 starting:opacity-0 in-inert:translate-y-6 in-inert:opacity-0 in-inert:duration-200">
             <div aria-live="polite" className="px-2 pt-1 pb-3">
               <p className="flex justify-between gap-4 font-medium"><span className="min-w-0">{tray.map((id) => getService(s, id).name).join(" + ")}</span><span className="shrink-0 tabular-nums">{t("From", "Mula")} {peso(tray.reduce((n, id) => n + getService(s, id).price, 0))}</span></p>
+              {trayShared && <p className="text-sm text-muted-foreground">{t(`At the same time, at ${trayHost!.name}`, `Sabay, sa ${trayHost!.name}`)}</p>}
               <p className="text-sm text-muted-foreground tabular-nums">
                 {trayFee > 0
                   ? t(`${peso(trayFee)} fee to book`, `${peso(trayFee)} fee para mag-book`)
                   : tray.length >= max
                     ? callForMore
-                    : getLounge(s, getService(s, tray[0]).loungeId).name}
+                    : trayHost!.name}
               </p>
             </div>
+            {partners.map((l) => <Button key={l.id} variant="secondary" className="mb-2 h-11 w-full" onClick={() => visitLounge(l.id)}><Plus data-icon="inline-start" />{t(`Add from ${l.name}`, `Magdagdag mula sa ${l.name}`)}</Button>)}
             <Button size="cta" onClick={() => go("staff")}>{t("Continue", "Magpatuloy")}</Button>
           </section>
         </Dock>

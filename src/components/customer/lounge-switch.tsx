@@ -6,13 +6,13 @@ import { cn } from "@/lib/utils";
 import { useMe } from "./use-me";
 
 /** Every lounge side by side at the same size, so none sits below another. Scrolls sideways once there are more than fit. */
-export function LoungeSwitch({ lounges, value, picked, onChange }: { lounges: Lounge[]; value: string; /** Where the chosen services are, and how many. */ picked: { loungeId: string; count: number }; onChange: (id: string) => void }) {
+export function LoungeSwitch({ lounges, value, picked, onChange }: { lounges: Lounge[]; value: string; /** The lounge of each chosen service. */ picked: string[]; onChange: (id: string) => void }) {
   const { t } = useMe();
   return (
     <div role="group" aria-label="Lounge" className="overflow-x-auto rounded-full bg-fill-strong p-1 [scrollbar-width:none]">
       <Glide axis="x" radius="rounded-full" marked={lounges.findIndex((l) => l.id === value)} markClassName="bg-card shadow-(--shadow-soft)" className="grid min-w-full grid-flow-col auto-cols-[minmax(max-content,1fr)]">
         {lounges.map((l) => {
-          const count = l.id === picked.loungeId ? picked.count : 0;
+          const count = picked.filter((id) => id === l.id).length;
           return (
             <button
               key={l.id}

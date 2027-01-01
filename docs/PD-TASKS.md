@@ -1,6 +1,6 @@
 # MAD Beauty: product design tasks
 
-2026-12-23. All 81 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 64 done, 2 in progress, 15 to do. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
+2027-01-01. Tasks 1 to 81 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 64 done, 2 in progress, 15 to do. Task 82 is done but not on the board yet. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
 
 ## Foundations
 1. [PD] Review and sign off the new look (neutral, with rose accents)
@@ -96,5 +96,6 @@
 79. [PD] Get stakeholder approval for the prototype
 80. [PD] Get stakeholder answers: drip notice, visits with no receipt, booking further ahead, cancelling discount requests, fee when services change
 81. [PD] Get the original Asia's Lashes logo file
+82. ✓ [PD] Let customers book Mija Studio and Asia's Lashes together, at the same time
 
 Done means built and polished on sample data; the visual sign-off is task 1.

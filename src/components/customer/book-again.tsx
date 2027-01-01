@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { ProductImage } from "@/components/product-image";
-import { bookingImage, bookingName, getLounge, getService, getStaff, isShared, peso } from "@/lib/demo/rules";
+import { bookingImage, bookingName, getLounge, getService, getStaff, canCombine, peso } from "@/lib/demo/rules";
 import type { Booking, State } from "@/lib/demo/types";
 import { useMe } from "./use-me";
 
 /** Same services, same staff. Only the time is left to choose. */
 export const rebookHref = (b: Booking) => `/book?rebook=${b.id}`;
 
-/** Online bookings have a size limit and stay in one lounge. */
-export const canRebook = (s: State, b: Booking) => b.lines.length <= s.settings.onlineMax && !isShared(s, b.lines.map((l) => l.serviceId));
+/** Online bookings have a size limit, and only some lounges go together. */
+export const canRebook = (s: State, b: Booking) => b.lines.length <= s.settings.onlineMax && canCombine(s, b.lines.map((l) => l.serviceId));
 
 export function BookAgain() {
   const { s, me, t } = useMe();

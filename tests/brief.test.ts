@@ -46,7 +46,7 @@ test("moving a visit into the next 24 hours sends one message, not two", () => {
   assert.ok(types().includes("reminder"), "the 2 hour reminder still goes out");
 });
 
-test("the counter can book two lounges in one visit, customers can't", () => {
+test("the counter can book any two lounges in one visit, customers only the allowed ones", () => {
   const s = fresh();
   const picks = [{ serviceId: s.services.find((x) => x.kind === "drip" && x.active)!.id, staffId: "" }, ...nails];
   picks[0].staffId = r.staffFor(s, picks[0].serviceId)[0].id;
@@ -54,13 +54,29 @@ test("the counter can book two lounges in one visit, customers can't", () => {
   const start = r.openSlots(s, now, later, picks, together, true)[0];
   assert.ok(start > 0);
   const input = { ...bookingInput, picks, start, together, health: undefined };
-  assert.throws(() => r.createBooking(s, now, { ...input, source: "pwa" }), /one lounge/);
+  assert.throws(() => r.createBooking(s, now, { ...input, source: "pwa" }), /Call us to combine/);
   const id = r.createBooking(s, now, { ...input, source: "receptionist" });
   assert.equal(r.getBooking(s, id).loungeId, "nest");
   // Closing the lounge they come to affects the visit, even though Carla's own lounge is open
   r.getLounge(s, "nest").closures.push({ id: "c", from: later, to: later, reason: "Repairs" });
   r.getBooking(s, id).status = "confirmed";
   assert.ok(r.needsMoving(s, now).some((b) => b.id === id));
+});
+
+test("customers can have Mija and Asia's at the same time", () => {
+  const s = fresh();
+  const picks = [nails[0], { serviceId: "asia-classic", staffId: "rina" }];
+  const start = r.openSlots(s, now, later, picks, true)[0];
+  const input = { ...bookingInput, picks, start, together: true, health: undefined, source: "pwa" as const };
+  assert.throws(() => r.createBooking(s, now, { ...input, together: false }), /Call us to combine/, "lounges only join up side by side");
+  assert.ok(!r.canCombine(s, ["mija-classic", "asia-brow"]), "lashes and brows can't run at once");
+  assert.ok(!r.canCombine(s, ["mija-gel", "nest-hydration"]), "Lovely Nest isn't allowed yet");
+  const b = r.getBooking(s, r.createBooking(s, now, input));
+  assert.equal(b.loungeId, "mija", "it happens where the first service is");
+  assert.deepEqual(b.lines.map((l) => l.start), [start, start]);
+  assert.ok(!r.isFree(s, now, "rina", later, start, 60, 5), "Rina is taken at Asia's too");
+  r.saveRules(s, {}, s.pairs, { ...s.loungePairs, [r.pairKey("mija", "asia")]: false });
+  assert.throws(() => r.createBooking(s, now, { ...input, start: start + 120 }), /Call us to combine/);
 });
 
 test("a manager's PIN approves a large voucher, with five tries", () => {

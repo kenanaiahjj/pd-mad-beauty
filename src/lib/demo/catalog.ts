@@ -155,6 +155,7 @@ export function loungeInUse(s: State, id: string) {
 export function removeLounge(s: State, id: string) {
   const why = loungeInUse(s, id);
   if (why) fail(why);
+  for (const l of s.lounges) delete s.loungePairs[pairKey(l.id, id)];
   s.lounges = s.lounges.filter((l) => l.id !== id);
 }
 
