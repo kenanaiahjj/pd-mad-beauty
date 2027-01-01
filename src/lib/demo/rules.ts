@@ -273,6 +273,11 @@ export function isFree(s: State, now: number, staffId: string, day: string, star
   );
 }
 
+/** A visit this customer already has during these services. Nobody can be in two places at once. */
+export const clashes = (s: State, now: number, customerId: string, day: string, lines: { start: number; minutes: number }[], ignore = "") =>
+  s.bookings.find((b) => b.customerId === customerId && b.id !== ignore && b.day === day && b.status !== "completed" && blocks(b, now) &&
+    b.lines.some((x) => lines.some((l) => l.start < x.start + x.minutes && x.start < l.start + l.minutes)));
+
 export type Pick = { serviceId: string; staffId: string };
 
 /** Lay out the services from a start time: side by side, or one after the other. */
@@ -301,9 +306,9 @@ export function enoughPeople(wants: Want[], taken: string[] = []): boolean {
 /**
  * Open times on a day when any of several people would do, with who takes each service.
  * It asks who is free at each time instead of trying every combination of staff, so a large team stays quick.
- * `firstOnly` stops at the earliest. `walkIn` adds a start in the next few minutes.
+ * `firstOnly` stops at the earliest. `walkIn` adds a start in the next few minutes. `customerId` leaves out times they already have a visit.
  */
-export function openTimes(s: State, now: number, day: string, wants: Want[], together: boolean, { firstOnly = false, walkIn = false } = {}) {
+export function openTimes(s: State, now: number, day: string, wants: Want[], together: boolean, { firstOnly = false, walkIn = false, customerId = "" } = {}) {
   const times = new Map<number, Pick[]>();
   if (!wants.length) return times;
   const host = hostLounge(s, wants.map((w) => w.serviceId));
@@ -318,7 +323,7 @@ export function openTimes(s: State, now: number, day: string, wants: Want[], tog
   }
   for (const start of starts) {
     const lines = layout(s, blank, start, together);
-    if (!hostOpen(s, host, day, lines)) continue;
+    if (!hostOpen(s, host, day, lines) || (customerId && clashes(s, now, customerId, day, lines))) continue;
     const buffers = lines.map((l) => getService(s, l.serviceId).buffer);
     // Side by side needs a different person for each service
     const fill = (i: number, taken: string[]): string[] | null => {
@@ -341,31 +346,31 @@ export function openTimes(s: State, now: number, day: string, wants: Want[], tog
 }
 
 /** Start times when every chosen staff member is free for their whole service. */
-export const openSlots = (s: State, now: number, day: string, picks: Pick[], together: boolean, walkIn = false) =>
-  [...openTimes(s, now, day, picks.map((p) => ({ serviceId: p.serviceId, staffIds: [p.staffId] })), together, { walkIn }).keys()];
+export const openSlots = (s: State, now: number, day: string, picks: Pick[], together: boolean, walkIn = false, customerId = "") =>
+  [...openTimes(s, now, day, picks.map((p) => ({ serviceId: p.serviceId, staffIds: [p.staffId] })), together, { walkIn, customerId }).keys()];
 
 /** The earliest of those times in the next two weeks. */
-export function earliestTime(s: State, now: number, wants: Want[], together: boolean) {
+export function earliestTime(s: State, now: number, wants: Want[], together: boolean, customerId = "") {
   for (let i = 0; i < 14; i++) {
     const day = addDays(s.day, i);
-    for (const [start, picks] of openTimes(s, now, day, wants, together, { firstOnly: true })) return { day, start, picks };
+    for (const [start, picks] of openTimes(s, now, day, wants, together, { firstOnly: true, customerId })) return { day, start, picks };
   }
   return null;
 }
 
 /** The first open time in the next two weeks. */
-export function firstOpen(s: State, now: number, picks: Pick[], together = false) {
+export function firstOpen(s: State, now: number, picks: Pick[], together = false, customerId = "") {
   for (let i = 0; i < 14; i++) {
     const day = addDays(s.day, i);
-    const [start] = openSlots(s, now, day, picks, together);
+    const [start] = openSlots(s, now, day, picks, together, false, customerId);
     if (start !== undefined) return { day, start };
   }
   return null;
 }
 
 /** The first open time for a service, with anyone who does it. */
-export function firstOpenFor(s: State, now: number, serviceId: string) {
-  return earliestTime(s, now, [{ serviceId, staffIds: staffFor(s, serviceId).map((x) => x.id) }], false);
+export function firstOpenFor(s: State, now: number, serviceId: string, customerId = "") {
+  return earliestTime(s, now, [{ serviceId, staffIds: staffFor(s, serviceId).map((x) => x.id) }], false, customerId);
 }
 
 /** New staff for some of a visit's services, by line id. */
@@ -376,8 +381,8 @@ const samePeople = (b: Booking, swaps: Swaps) => b.lines.every((l) => (swaps[l.i
 const doubled = (lines: Line[]) =>
   lines.find((l) => lines.some((o) => o.id !== l.id && o.staffId === l.staffId && l.start < o.start + o.minutes && o.start < l.start + l.minutes));
 
-/** Times a booking can move to. All its services move together. With new staff, the time it has now counts too. */
-export function moveSlots(s: State, now: number, booking: Booking, day: string, swaps: Swaps = {}) {
+/** Times a booking can move to. All its services move together. With new staff, the time it has now counts too. For `customerId`, times they already have another visit are left out. */
+export function moveSlots(s: State, now: number, booking: Booking, day: string, swaps: Swaps = {}, customerId = "") {
   const hours = hoursOn(getLounge(s, booking.loungeId), day);
   if (!hours) return [];
   const first = startOf(booking);
@@ -391,7 +396,7 @@ export function moveSlots(s: State, now: number, booking: Booking, day: string, 
   return [...starts].sort((a, b) => a - b).filter((start) => {
     if (toMs(day, start) <= now) return false;
     const lines = swapped(booking, swaps).map((l) => ({ ...l, start: l.start - first + start }));
-    return !doubled(lines) && hostOpen(s, booking.loungeId, day, lines) && allFree(s, now, day, lines, booking.id);
+    return !doubled(lines) && !(customerId && clashes(s, now, customerId, day, lines, booking.id)) && hostOpen(s, booking.loungeId, day, lines) && allFree(s, now, day, lines, booking.id);
   });
 }
 
@@ -446,6 +451,7 @@ export function createBooking(s: State, now: number, input: NewBooking) {
   if (drip && source === "pwa" && !input.health?.consent) fail("Fill in the health form first.");
   const lines = layout(s, picks, start, together);
   if (!hostOpen(s, loungeId, day, lines) || !allFree(s, now, day, lines)) fail("That time was just taken. Choose another.");
+  if (source === "pwa" && clashes(s, now, customerId, day, lines)) fail("You already have a visit at that time. Choose another.");
   const waived = source === "receptionist" && waivesFee(s, input.via, picks.map((p) => p.serviceId)) && !input.requestFee;
   const fee = waived ? 0 : feeFor(s, customerId, picks.map((p) => p.serviceId)).amount;
   const booking: Booking = {
@@ -682,7 +688,7 @@ export function reschedule(s: State, now: number, bookingId: string, day: string
   if (by === "customer" && !isFreeToChange(s, now, b)) fail(`Visits can be moved up to ${s.settings.freeCancelHours} hours before.`);
   if (by === "customer" && !samePeople(b, swaps)) fail("Only the lounge can change who does a visit.");
   for (const l of b.lines) if (swaps[l.id] && !staffFor(s, l.serviceId).some((x) => x.id === swaps[l.id])) fail("That staff member doesn't do this service.");
-  if (!moveSlots(s, now, b, day, swaps).includes(start)) fail("That time was just taken. Choose another.");
+  if (!moveSlots(s, now, b, day, swaps, by === "customer" ? b.customerId : "").includes(start)) fail("That time was just taken. Choose another.");
   b.lines = swapped(b, swaps);
   // The customer is told only when the time changes.
   if (day === b.day && start === startOf(b)) return;
@@ -897,7 +903,8 @@ export function creditPoints(s: State, now: number, input: { customerId: string;
   checkReceiptOwner(s, receipt, input.customerId, input.loungeId);
   if (input.bookingId) {
     const b = getBooking(s, input.bookingId);
-    if (b.customerId !== input.customerId || b.loungeId !== input.loungeId) fail("That visit belongs to someone else.");
+    if (b.customerId !== input.customerId) fail("That visit belongs to someone else.");
+    if (b.loungeId !== input.loungeId) fail(`That visit is at ${getLounge(s, b.loungeId).name}.`);
     if (b.status !== "checked_in") fail("Check the customer in first.");
     b.status = "completed";
     b.completedAt = now;

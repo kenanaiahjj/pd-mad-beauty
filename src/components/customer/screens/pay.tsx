@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { run } from "@/lib/demo/store";
 import { act } from "@/lib/demo/act";
-import { bookingName, cancelBooking, getLounge, getStaff, getService, recordPrompt, payFee, peso } from "@/lib/demo/rules";
+import { bookingName, cancelBooking, getLounge, getService, recordPrompt, payFee, peso, whoDoes } from "@/lib/demo/rules";
 import { clock, countdown, dateLabel } from "@/lib/demo/time";
 import type { Method } from "@/lib/demo/types";
 import { feeOutcome } from "../fee-outcome";
@@ -61,8 +61,8 @@ export function PayScreen() {
             </span>
           </div>
           <div className="flex flex-col gap-3 border-t pt-5">
-            {b.lines.map((line) => <Line key={line.id} label={<span className="font-medium">{getService(s, line.serviceId).name}</span>} detail={getStaff(s, line.staffId).name}>{clock(line.start)}</Line>)}
-            <p className="text-sm text-muted-foreground">{getLounge(s, b.loungeId).name}, {dateLabel(b.day, lang)}</p>
+            <h2 className="title">{getLounge(s, b.loungeId).name}<span className="block pt-0.5 text-[15px] font-normal tracking-normal text-muted-foreground">{dateLabel(b.day, lang)}</span></h2>
+            {b.lines.map((line) => <Line key={line.id} label={<span className="font-medium">{getService(s, line.serviceId).name}</span>} detail={whoDoes(s, b.loungeId, line.staffId)}>{clock(line.start)}</Line>)}
           </div>
           <div className="mt-5 flex flex-col gap-2 border-t pt-5">
             <Line label={t("Estimated total", "Tinatayang kabuuan")}>{peso(total)}</Line>

@@ -63,8 +63,8 @@ export function Calendar({ top }: { top?: (loungeId: string) => React.ReactNode 
   const marks = linked(shown);
   // Someone who left keeps a column on days they still have visits
   const placed = (x: { loungeId: string }) => s.lounges.findIndex((l) => l.id === x.loungeId);
-  // Someone who moved lounges still did that day's visits at the old one
-  const didHere = (id: string) => shown.some((b) => b.lines.some((l) => l.staffId === id && getService(s, l.serviceId).loungeId === lounge));
+  // Someone from another lounge who comes over, or who moved and still did that day's visits at the old one
+  const didHere = (id: string) => shown.some((b) => b.lines.some((l) => l.staffId === id && (b.loungeId === lounge || getService(s, l.serviceId).loungeId === lounge)));
   const everyone = s.staff.filter((x) => (!lounge || x.loungeId === lounge || didHere(x.id)) && (!person || x.id === person) && (!hasLeft(x, day) || shown.some((b) => b.lines.some((l) => l.staffId === x.id)))).sort((a, b) => placed(a) - placed(b));
   // The longest day of the week, so the grid keeps its height as days change. A visit outside new hours still shows.
   const opening = s.lounges.flatMap((l) => [l, ...Object.values(l.otherHours)]);

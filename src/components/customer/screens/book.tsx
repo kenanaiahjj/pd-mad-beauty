@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { act } from "@/lib/demo/act";
-import { canCombine, canRunTogether, createBooking, earliestTime, enoughPeople, feeFor, firstOpen, firstOpenFor, getLounge, getService, getStaff, hostLounge, isDrip, isShared, layout, openTimes, peso, type Pick, serviceImage, staffFor, whoDoes } from "@/lib/demo/rules";
+import { canCombine, canRunTogether, createBooking, earliestTime, enoughPeople, feeFor, firstOpen, firstOpenFor, getLounge, getService, hostLounge, isDrip, isShared, layout, openTimes, peso, type Pick, serviceImage, staffFor, whoDoes } from "@/lib/demo/rules";
 import { addDays, clock, dateLabel, longDay, stamp, toMs, HOUR } from "@/lib/demo/time";
 import type { Health, Kind, Service } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   const [staff, setStaff] = useState<Record<string, string>>(Object.fromEntries(again?.lines.map((l) => [l.serviceId, l.staffId]) ?? []));
   const [wantTogether, setTogether] = useState(true);
   const [health, setHealth] = useState<Health | null>(null);
-  const [day, setDay] = useState(() => (again && firstOpen(s, now, again.lines, canRunTogether(s, again.lines))?.day) || addDays(s.day, 1));
+  const [day, setDay] = useState(() => (again && firstOpen(s, now, again.lines, canRunTogether(s, again.lines), me.id)?.day) || addDays(s.day, 1));
   const [start, setStart] = useState<number | null>(null);
   // The tray keeps its last words while it slides away.
   const [tray, setTray] = useState(picked);
@@ -119,7 +119,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
 
   /** Opens on the first day that has room, not an empty one. */
   function chooseTime() {
-    const first = earliestTime(s, now, wants, together);
+    const first = earliestTime(s, now, wants, together, me.id);
     if (first) setDay(first.day);
     setStart(null);
     go("time");
@@ -127,13 +127,13 @@ function Booking({ onBooked }: { onBooked: () => void }) {
 
   const minute = Math.floor(now / 60_000);
   const soonest = useMemo(
-    () => Object.fromEntries(s.services.filter((x) => x.active).map((x) => [x.id, firstOpenFor(s, minute * 60_000, x.id)])),
-    [s, minute],
+    () => Object.fromEntries(s.services.filter((x) => x.active).map((x) => [x.id, firstOpenFor(s, minute * 60_000, x.id, me.id)])),
+    [s, minute, me.id],
   );
 
   const people = useMemo(
-    () => (step === "staff" ? Object.fromEntries(picked.map((id) => [id, staffFor(s, id).map((x) => ({ id: x.id, name: x.name, next: firstOpen(s, minute * 60_000, [{ serviceId: id, staffId: x.id }]) }))])) : {}),
-    [s, minute, step, picked],
+    () => (step === "staff" ? Object.fromEntries(picked.map((id) => [id, staffFor(s, id).map((x) => ({ id: x.id, name: x.name, next: firstOpen(s, minute * 60_000, [{ serviceId: id, staffId: x.id }], false, me.id) }))])) : {}),
+    [s, minute, step, picked, me.id],
   );
 
   const when = (first?: { day: string; start: number } | null) => {
@@ -143,7 +143,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   };
 
   if (step === "time") {
-    const available = openTimes(s, now, day, wants, together);
+    const available = openTimes(s, now, day, wants, together, { customerId: me.id });
     const slots = [...available.keys()];
     const chosen = start !== null && slots.includes(start) ? start : null;
     const cutoff = chosen === null ? null : toMs(day, chosen) - HOUR * s.settings.freeCancelHours;
@@ -152,7 +152,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
         <div className="px-4"><TimePicker daysClassName="-mx-4 w-[calc(100%+2rem)] px-4" from={s.day} day={day} onDay={(d) => { setDay(d); setStart(null); }} slots={slots} start={chosen} onStart={setStart} lang={lang} empty={noTimes(host!, day, t)} /></div>
         <Panel className="mt-7 flex flex-col gap-3">
           {chosen !== null ? timeline(available.get(chosen)!, chosen) : picked.map((serviceId) => (
-            <Line key={serviceId} label={<span className="font-medium">{getService(s, serviceId).name}</span>} detail={staff[serviceId] && staff[serviceId] !== "any" ? getStaff(s, staff[serviceId]).name : t("Anyone", "Kahit sino")}>
+            <Line key={serviceId} label={<span className="font-medium">{getService(s, serviceId).name}</span>} detail={staff[serviceId] && staff[serviceId] !== "any" ? whoDoes(s, host!.id, staff[serviceId]) : t("Anyone", "Kahit sino")}>
               <span className="text-[15px]">{getService(s, serviceId).minutes} min</span>
             </Line>
           ))}
@@ -202,7 +202,7 @@ function Booking({ onBooked }: { onBooked: () => void }) {
   }
 
   if (step === "staff") {
-    const preview = earliestTime(s, now, wants, together);
+    const preview = earliestTime(s, now, wants, together, me.id);
     return (
       <Screen step={step} turn={turn} back={() => go("services", "back")} backLabel={t("Back", "Bumalik")} title={t("Who would you", "Sino ang")} accent={t("like?", "gusto mo?")}>
         <div className="flex flex-col gap-2">

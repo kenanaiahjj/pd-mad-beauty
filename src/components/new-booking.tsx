@@ -15,7 +15,7 @@ import { Switch } from "@/components/fluid/switch";
 import { Choices } from "@/components/fluid/choices";
 import { useUnsaved } from "@/components/unsaved";
 import { act } from "@/lib/demo/act";
-import { canRunTogether, closureOn, createBooking, enoughPeople, feeFor, getCustomer, getLounge, getService, getStaff, hostLounge, hoursOn, isDrip, isShared, layout, openTimes, peso, type Pick, staffFor, waivesFee } from "@/lib/demo/rules";
+import { bookingName, canRunTogether, clashes, closureOn, createBooking, enoughPeople, feeFor, getCustomer, getLounge, getService, getStaff, hostLounge, hoursOn, isDrip, isShared, layout, openTimes, peso, type Pick, staffFor, startOf, waivesFee } from "@/lib/demo/rules";
 import { deskLounge } from "@/lib/desk-lounge";
 import { useDemo } from "@/lib/demo/store";
 import { clock } from "@/lib/demo/time";
@@ -58,6 +58,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
   const due = canWaive && !requestFee ? 0 : fee?.amount ?? 0;
   const minutes = picks.length ? Math.max(...layout(s, picks, 0, together).map((l) => l.start + l.minutes)) : 0;
   const host = ids.length ? hostLounge(s, ids) : loungeId;
+  const other = customer && chosen !== null && clashes(s, now, customerId, day, layout(s, picks, chosen, together));
   const shut = closureOn(getLounge(s, host), day);
   // The first service sets the lounge. At the counter, more can come from the other two.
   const menu = (i: number) => [...s.services]
@@ -69,7 +70,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
   const chooseLounge = (id: string) => { setLounge(id); setLines([{ serviceId: "", staffId: "" }]); };
   function choose(i: number, serviceId: string) {
     const used = lines.filter((_, j) => j !== i).map((l) => l.staffId);
-    const people = staffFor(s, serviceId);
+    const people = serviceId ? staffFor(s, serviceId) : [];
     change(i, { serviceId, staffId: (people.find((x) => x.id === (slot?.staffId || (source === "staff" && s.staffId)) && !used.includes(x.id)) ?? (people.length > 1 ? { id: "any" } : people[0]))?.id ?? "" });
   }
 
@@ -157,6 +158,7 @@ export function NewBooking({ source, loungeId: fixed, customerId: given = "", sl
               {isDrip(s, ids) && <Line label="Health form">On their phone, then reviewed</Line>}
             </div>
           )}
+          {other && <p role="status" className="rounded-2xl bg-warn p-4 text-warn-foreground">{customer.name} already has a visit then: {bookingName(s, other)}, {clock(startOf(other))}.</p>}
           <Button
             size="cta"
             disabled={!customer || chosen === null || picks.length !== lines.length}

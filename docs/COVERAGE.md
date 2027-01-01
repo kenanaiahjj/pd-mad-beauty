@@ -25,6 +25,7 @@ Checked 2026-12-22 against *MAD Beauty Developer Briefer v1.0*. Every screen run
 - A receipt belongs to one customer at one lounge, for points and vouchers.
 - A manager approves a large voucher at the counter with a PIN, five tries for each voucher. The page shows a preview PIN. Real PINs need the server.
 - Reception can put services from several lounges in one visit. It happens at the drip's lounge, or else at the first service's lounge. Customers can do this too, for the lounges a manager allows under Rules (now only Mija Studio and Asia's Lashes), and only for services that can run at the same time.
+- A customer can't book or move a visit onto a time they already have one, at any lounge. Reception sees a note and can still book it.
 - A drip can't be cleared after its time. It moves to the "needs a new time" list.
 - Moving a visit into the next 24 hours sends one message.
 - A correction that leaves points below zero needs a yes.
@@ -88,14 +89,8 @@ Not added: Reports in reception's menu. The mockups show it, but the brief's rol
 - MAD Beauty: every fee, points and voucher amount. All are settings in `/admin/rules`.
 - Baseline no-show rate, for the "half of baseline" target.
 
-### Questions for the stakeholders
+### Questions for the PM and stakeholders
 
-Open since 2026-12-23. The app keeps today's behaviour until they answer.
-
-1. **Last-minute drips:** customers can book a drip about 20 minutes ahead, though a nurse must review it first. Should there be a minimum notice?
-2. **Visits with no receipt:** a free redo can't be completed, because completing a visit needs a sale. Should that be allowed?
-3. **Booking further ahead:** reception's day list stops at two weeks unless they start from the calendar. Should it go further?
-4. **Discount requests:** neither the customer nor reception can cancel one. It runs out after 10 minutes. Should they be able to?
-5. **Changing a visit's services:** when reception adds or swaps a service, should the reservation fee change too? It stays the same for now.
+All of them, with what the app does now: [QUESTIONS.md](QUESTIONS.md).
 
 Phase 2 in the brief, so not built: tiers, Cebuano, rewards catalog (C), points on fees (D).

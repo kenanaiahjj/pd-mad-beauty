@@ -10,7 +10,7 @@ import { ProductImage } from "@/components/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { act } from "@/lib/demo/act";
-import { bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, milestones, moveSlots, paidLeft, peso, reschedule, serviceImage, startOf, submitHealth, whoDoes } from "@/lib/demo/rules";
+import { awayWhy, bookingName, cancelBooking, getLounge, getService, getStaff, hasLeft, isDrip, isFreeToChange, milestones, moveSlots, paidLeft, peso, reschedule, serviceImage, startOf, submitHealth, whoDoes } from "@/lib/demo/rules";
 import { clock, dateLabel, HOUR, stamp, toMs } from "@/lib/demo/time";
 import { canRebook, rebookHref } from "../book-again";
 import { Dock } from "../dock";
@@ -61,11 +61,13 @@ export function VisitScreen() {
     );
 
   if (mode === "move" && canChange && free && b.status !== "pending_fee") {
-    const slots = moveSlots(s, now, b, day);
+    const slots = moveSlots(s, now, b, day, {}, me.id);
     const chosen = start !== null && slots.includes(start) ? start : null;
+    // The same people come along, so say who is missing
+    const off = [...new Set(b.lines.map((l) => getStaff(s, l.staffId)).filter((x) => awayWhy(s, x, day) === "Day off").map((x) => x.name.split(" ")[0]))];
     return (
       <Screen step={mode} turn={turn} back={() => go("view")} backLabel={t("Back", "Bumalik")} title={t("Move to", "Ilipat sa")} accent={chosen === null ? dateLabel(day, lang) : `${dateLabel(day, lang)}, ${clock(chosen)}`}>
-        <div className="px-4"><TimePicker daysClassName="-mx-4 w-[calc(100%+2rem)] px-4" from={s.day} day={day} onDay={setDay} slots={slots} start={chosen} onStart={setStart} lang={lang} empty={b.lines.some((l) => hasLeft(getStaff(s, l.staffId), day)) ? t("Call the lounge to move this visit. Your staff member is not available.", "Tawagan ang lounge para ilipat ang visit. Hindi available ang staff mo.") : noTimes(getLounge(s, b.loungeId), day, t)} /></div>
+        <div className="px-4"><TimePicker daysClassName="-mx-4 w-[calc(100%+2rem)] px-4" from={s.day} day={day} onDay={setDay} slots={slots} start={chosen} onStart={setStart} lang={lang} empty={b.lines.some((l) => hasLeft(getStaff(s, l.staffId), day)) ? t("Call the lounge to move this visit. Your staff member is not available.", "Tawagan ang lounge para ilipat ang visit. Hindi available ang staff mo.") : off.length ? t(`${off.join(" and ")} ${off.length > 1 ? "are" : "is"} off on this day. Try another.`, `Day off ni ${off.join(" at ni ")} sa araw na ito. Subukan ang iba.`) : noTimes(getLounge(s, b.loungeId), day, t)} /></div>
         <Dock>
           <Button size="cta" disabled={chosen === null} onClick={() => act((st, at) => reschedule(st, at, b.id, day, chosen!, "customer"), t("Your visit has moved", "Nailipat na ang visit mo")).ok && go("view")}>{t("Move my visit", "Ilipat ang visit")}</Button>
         </Dock>

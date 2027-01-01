@@ -16,7 +16,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { VisitServices } from "@/components/visit-services";
 import { act } from "@/lib/demo/act";
-import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, isFreeToChange, markNoShow, moveSlots, needsMoving, paidLeft, peso, readyToPay, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow } from "@/lib/demo/rules";
+import { cancelBooking, checkIn, getBooking, getCustomer, getLounge, getService, getStaff, isDrip, isFreeToChange, markNoShow, moveSlots, needsMoving, paidLeft, peso, readyToPay, reschedule, reviewMissed, staffFor, startOf, type Swaps, toDeduct, undoCheckIn, undoNoShow, whoDoes } from "@/lib/demo/rules";
 import { useDemo } from "@/lib/demo/store";
 import { clock, countdown, dateLabel, toMs } from "@/lib/demo/time";
 
@@ -64,7 +64,7 @@ export function BookingDetails({ id, own = false }: { id: string; own?: boolean 
         </div>
         {!own && customer.mobile && <a href={`tel:${customer.mobile.replace(/\s/g, "")}`} className={buttonVariants({ variant: "outline", className: "self-start" })}><Phone data-icon="inline-start" />{customer.mobile}</a>}
         {mode === "services" ? <VisitServices id={id} onDone={() => setMode("view")} /> : b.lines.map((l) => (
-          <Line key={l.id} label={getService(s, l.serviceId).name} detail={`${clock(l.start)}, ${getStaff(s, l.staffId).name}${l.done && b.status === "checked_in" ? ", finished" : ""}`}>{b.lines.length > 1 && peso(l.price)}</Line>
+          <Line key={l.id} label={getService(s, l.serviceId).name} detail={`${clock(l.start)}, ${whoDoes(s, b.loungeId, l.staffId)}${l.done && b.status === "checked_in" ? ", finished" : ""}`}>{b.lines.length > 1 && peso(l.price)}</Line>
         ))}
         <div className="flex flex-col gap-3 border-t pt-4">
           <Line label="Estimate" detail="At the booked prices">{peso(total)}</Line>

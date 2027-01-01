@@ -79,6 +79,20 @@ test("customers can have Mija and Asia's at the same time", () => {
   assert.throws(() => r.createBooking(s, now, { ...input, start: start + 120 }), /Call us to combine/);
 });
 
+test("a customer can't hold two visits at the same time", () => {
+  const s = fresh();
+  const input = { ...bookingInput, health: undefined, source: "pwa" as const, together: false };
+  const id = r.createBooking(s, now, { ...input, picks: nails, start: 840 });
+  const lash = [{ serviceId: "asia-classic", staffId: "rina" }];
+  assert.ok(r.openSlots(s, now, later, lash, false).includes(840), "Rina is free");
+  assert.ok(!r.openSlots(s, now, later, lash, false, false, "bea").includes(840), "but Bea isn't");
+  assert.throws(() => r.createBooking(s, now, { ...input, picks: lash, start: 840 }), /already have a visit/);
+  const second = r.createBooking(s, now, { ...input, picks: lash, start: 960 });
+  assert.throws(() => r.reschedule(s, now, second, later, 840, "customer"), /just taken/);
+  r.cancelBooking(s, now, id, "customer");
+  r.reschedule(s, now, second, later, 840, "customer");
+});
+
 test("a manager's PIN approves a large voucher, with five tries", () => {
   const s = fresh();
   const v = s.vouchers.find((x) => x.status === "awaiting_approval")!;
