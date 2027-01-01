@@ -1,6 +1,6 @@
 # Brief coverage
 
-Checked 2026-12-22 against *MAD Beauty Developer Briefer v1.0*. Every screen runs on sample data kept in the browser. Nothing is sent, charged or stored on a server.
+Checked 2026-12-22 against *MAD Beauty Developer Briefer v1.0*. Every screen runs on sample data kept in the browser. Nothing is sent, charged or stored on a server. The sample data starts over the first time someone opens or returns to the app on a new day, and keeps only their language.
 
 ## Screens
 

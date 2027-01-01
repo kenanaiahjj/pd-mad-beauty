@@ -336,6 +336,8 @@ export type LogArea = "Bookings" | "Customers" | "Points" | "Money" | "Settings"
 export type LogEntry = { id: string; at: number; accountId: string; who: string; area: LogArea; loungeId: string; text: string };
 
 export type State = {
+  /** The day this sample data was made. It starts over on a later day. */
+  seededOn?: string;
   previewFailures?: { push?: boolean; messenger?: boolean };
   day: string;
   nextId: number;

@@ -68,6 +68,7 @@ export function seed(now: number): State {
 
   const s: State = {
     day: today,
+    seededOn: today,
     nextId: 1000,
     customerId: "bea",
     staffId: "joy",

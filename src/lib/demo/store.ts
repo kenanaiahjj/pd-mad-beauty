@@ -44,10 +44,16 @@ function read(): State | null {
   }
 }
 
+/** Visits are dated around the day the sample data was made, so a day later they look overdue. */
+const isOld = (s: State) => s.seededOn !== dayOf(Date.now());
+/** New sample data in the language already chosen. */
+const fresh = (old: State | null): State => ({ ...seed(Date.now()), ...(old && { lang: old.lang }) });
+
 function snapshot(): Snapshot | null {
   if (!current) {
-    const saved = read();
-    current = { state: saved ?? seed(Date.now()), now: Date.now() };
+    const found = read();
+    const saved = found && !isOld(found) ? found : null;
+    current = { state: saved ?? fresh(found), now: Date.now() };
     if (!saved) queueMicrotask(() => publish(current!.state, true));
   }
   return current;
@@ -67,10 +73,18 @@ const onStorage = (e: StorageEvent) => {
   if (saved) publish(saved, false);
 };
 
+/** Coming back to a page left open overnight. Never while someone is using it. */
+function onReturn() {
+  if (document.hidden) return;
+  const saved = latest();
+  if (isOld(saved)) publish(fresh(saved), true);
+}
+
 function subscribe(listener: () => void) {
   if (!listeners.size) {
     timer = window.setInterval(tick, 1000);
     window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onReturn);
   }
   listeners.add(listener);
   return () => {
@@ -78,6 +92,7 @@ function subscribe(listener: () => void) {
     if (!listeners.size) {
       clearInterval(timer);
       window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onReturn);
     }
   };
 }
