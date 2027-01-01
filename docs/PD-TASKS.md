@@ -1,6 +1,6 @@
 # MAD Beauty: product design tasks
 
-2027-01-01. 83 tasks: 66 done, 2 in progress, 15 to do. Tasks 1 to 82 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah. Task 83 is not on it yet. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
+2027-01-01. All 83 are on the [Asbir Teams board](https://teams.asbir.tech/projects/b2b655b6-9d8d-455b-b1e9-8b0c76119b3a), assigned to Kenanaiah: 66 done, 2 in progress, 15 to do. ✓ marks the done ones. Screen codes refer to the developer brief v1.0.
 
 ## Foundations
 1. [PD] Review and sign off the new look (neutral, with rose accents)
